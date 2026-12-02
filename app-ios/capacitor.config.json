@@ -1,0 +1,21 @@
+{
+  "appId": "fr.matsafe.app",
+  "appName": "MatSafe",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F2F0EC"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1100,
+      "backgroundColor": "#C83F32",
+      "showSpinner": false,
+      "launchAutoHide": true
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#F2F0EC"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# Dépendances installées (réinstallées avec « npm install » sur le Mac)
+node_modules/
+
+# Plateformes natives générées sur le Mac (créées avec « npx cap add ios »)
+/ios/
+/android/
+
+# Divers
+.DS_Store
+*.log
