@@ -54,6 +54,16 @@
     border:1px solid var(--line); background:var(--panel); border-radius:14px; padding:11px 18px}
   .scanlink svg{width:19px; height:19px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; color:var(--brand)}
   .foot{text-align:center; margin-top:18px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.14em; font-size:10.5px; font-weight:700; color:var(--muted)}
+  /* Entrée en douceur (fill backwards : l'état :active des cartes reste intact) */
+  @keyframes ms-in{from{opacity:0; transform:translateY(16px)} to{opacity:1; transform:none}}
+  .hero{animation:ms-in .6s cubic-bezier(.2,.8,.2,1) .04s backwards}
+  .resume{animation:ms-in .6s cubic-bezier(.2,.8,.2,1) .10s backwards}
+  .choices .choice{animation:ms-in .6s cubic-bezier(.2,.8,.2,1) backwards}
+  .choices .choice:nth-of-type(1){animation-delay:.14s}
+  .choices .choice:nth-of-type(2){animation-delay:.20s}
+  .scanrow{animation:ms-in .6s cubic-bezier(.2,.8,.2,1) .26s backwards}
+  .foot{animation:ms-in .6s ease .32s backwards}
+  @media (prefers-reduced-motion: reduce){ .hero,.resume,.choice,.scanrow,.foot{animation:none!important} }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
     :root:not([data-theme="light"]) body{background:var(--page)}
@@ -92,8 +102,8 @@
 
   <div class="foot">Le Cube Fight Club · réseau MatSafe</div>
 
-<script>
-  "use strict";
+<script type="module">
+  import { haptic, leaveTo } from './native.js';
   // Coque MatSafe : une seule appli, interface selon le rôle.
   // - adhérent  -> MatSafe Fighter (fighter.html)
   // - coach/gérant -> MatSafe Club (club.html)  [connexion réelle ajoutée à l'étape "rôles"]
@@ -104,7 +114,7 @@
   var DEST={ adherent:'fighter.html', staff:'club.html' };
   var LABEL={ adherent:'adhérent', staff:'coach / gérant' };
 
-  function go(role){ try{ localStorage.setItem(KEY, role); }catch(_){ } location.href = DEST[role] || 'fighter.html'; }
+  function go(role){ try{ localStorage.setItem(KEY, role); }catch(_){ } leaveTo(DEST[role] || 'fighter.html'); }
 
   // Reprise rapide du dernier rôle (sans forcer : on peut toujours rechoisir).
   try{
@@ -120,6 +130,10 @@
   Array.prototype.forEach.call(document.querySelectorAll('.choice[data-role]'), function(btn){
     btn.addEventListener('click', function(){ go(btn.getAttribute('data-role')); });
   });
+
+  // Petit retour haptique sur l'accès au scanner (navigation normale, page légère).
+  var sl = document.querySelector('.scanlink');
+  if(sl) sl.addEventListener('click', function(){ haptic('light'); });
 </script>
 </body>
 </html>

@@ -102,6 +102,7 @@
 <script type="module">
 "use strict";
 import { parseMatsafeQR, validateDestination } from './qr.js';
+import { haptic } from './native.js';
 
 const $ = (id)=>document.getElementById(id);
 const Cap = window.Capacitor || null;
@@ -111,6 +112,7 @@ $('back').addEventListener('click', ()=>{ if(history.length>1) history.back(); e
 
 function result(kind, tag, msg){
   const r=$('result'); r.className='result on '+(kind||''); $('resTag').textContent=tag; $('resMsg').textContent=msg;
+  haptic(kind==='ok' ? 'success' : (kind==='err' ? 'warning' : 'light'));
 }
 
 /* --- Aiguillage après lecture d'un QR ---
@@ -205,7 +207,7 @@ $('manualGo').addEventListener('click', ()=>{ const v=$('manualInput').value.tri
 $('manualInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const v=e.target.value.trim(); if(v) handle(v, true); } });
 
 /* --- Bouton principal --- */
-$('scanBtn').addEventListener('click', ()=>{ $('result').classList.remove('on'); if(isNative) scanNative(); else scanWeb(); });
+$('scanBtn').addEventListener('click', ()=>{ haptic('light'); $('result').classList.remove('on'); if(isNative) scanNative(); else scanWeb(); });
 window.addEventListener('pagehide', stopCam);
 
 /* Adaptation du texte selon le contexte */
