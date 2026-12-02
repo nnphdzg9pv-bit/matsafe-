@@ -48,6 +48,11 @@
   .resume{width:100%; max-width:560px; margin:0 auto 14px; }
   .resume button{width:100%; display:flex; align-items:center; justify-content:center; gap:9px; background:none; border:1px dashed var(--line); border-radius:14px; padding:12px; color:var(--ink2); font-family:var(--disp); text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:13px; cursor:pointer}
   .resume b{color:var(--brand)}
+  .scanrow{width:100%; max-width:560px; margin:14px auto 0; display:flex; justify-content:center}
+  .scanlink{display:inline-flex; align-items:center; gap:9px; text-decoration:none; color:var(--ink2);
+    font-family:var(--disp); text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:13px;
+    border:1px solid var(--line); background:var(--panel); border-radius:14px; padding:11px 18px}
+  .scanlink svg{width:19px; height:19px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; color:var(--brand)}
   .foot{text-align:center; margin-top:18px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.14em; font-size:10.5px; font-weight:700; color:var(--muted)}
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
@@ -79,6 +84,10 @@
       <span class="ct"><b>Coach / Gérant</b><span>Gérer le club et valider les nettoyages</span></span>
       <span class="arr"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
     </button>
+  </div>
+
+  <div class="scanrow">
+    <a class="scanlink" href="scan.html"><svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M4 12h16"/></svg> Scanner un QR du tatami</a>
   </div>
 
   <div class="foot">Le Cube Fight Club · réseau MatSafe</div>
