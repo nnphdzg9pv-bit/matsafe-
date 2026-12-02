@@ -64,7 +64,10 @@
   .choices .choice:nth-of-type(2){animation-delay:.20s}
   .scanrow{animation:ms-in .6s cubic-bezier(.2,.8,.2,1) .26s backwards}
   .foot{animation:ms-in .6s ease .32s backwards}
-  @media (prefers-reduced-motion: reduce){ .hero,.resume,.choice,.scanrow,.foot,.wc-logo,.wc-slogan,.wc-feats li,.wc-btn{animation:none!important} }
+  .footlinks{display:flex; justify-content:center; align-items:center; gap:11px; margin-top:16px; animation:ms-in .6s cubic-bezier(.2,.8,.2,1) .30s backwards}
+  .footlinks a{color:var(--ink2); text-decoration:none; font-family:var(--disp); text-transform:uppercase; letter-spacing:.06em; font-weight:700; font-size:12px}
+  .footlinks i{width:3px; height:3px; border-radius:50%; background:var(--muted); opacity:.6}
+  @media (prefers-reduced-motion: reduce){ .hero,.resume,.choice,.scanrow,.footlinks,.foot,.wc-logo,.wc-slogan,.wc-feats li,.wc-btn{animation:none!important} }
 
   /* Écran de première ouverture (affiché une seule fois) */
   .welcome{position:fixed; inset:0; z-index:1000; background:var(--brand); color:#fff;
@@ -125,6 +128,10 @@
 
   <div class="scanrow">
     <a class="scanlink" href="scan.html"><svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M4 12h16"/></svg> Scanner un QR du tatami</a>
+  </div>
+
+  <div class="footlinks">
+    <a href="aide.html">Aide</a><i></i><a href="apropos.html">À propos</a>
   </div>
 
   <div class="foot">Le Cube Fight Club · réseau MatSafe</div>

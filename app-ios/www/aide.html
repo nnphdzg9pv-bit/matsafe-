@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#F2F0EC">
+<title>Aide · MatSafe</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root{
+    --brand:#C83F32; --ink:#1C1C1E; --ink2:#4F4840; --muted:#8A857C;
+    --page:#F2F0EC; --panel:#FDFCFA; --line:#E7E4DB;
+    --disp:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+    --body:'Barlow','Segoe UI',system-ui,sans-serif;
+    --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overscroll-behavior:none}
+  body{font-family:var(--body); color:var(--ink); background:var(--page); -webkit-font-smoothing:antialiased;
+    min-height:100%; padding:calc(var(--safe-t) + 6px) 0 calc(var(--safe-b) + 28px);
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+  .top{display:flex; align-items:center; gap:10px; padding:8px 16px 4px; max-width:620px; margin:0 auto}
+  .back{flex:none; width:40px; height:40px; border-radius:12px; border:1px solid var(--line);
+    background:var(--panel); display:grid; place-items:center; color:var(--ink); cursor:pointer}
+  .back svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .top h1{font-family:var(--disp); text-transform:uppercase; letter-spacing:.02em; font-weight:800; font-size:24px; margin:0; line-height:1}
+  .wrap{max-width:620px; margin:0 auto; padding:10px 18px 0}
+  .intro{font-size:15px; line-height:1.55; color:var(--ink2); margin:6px 2px 18px}
+  details{background:var(--panel); border:1px solid var(--line); border-radius:16px; margin:0 0 12px; overflow:hidden}
+  summary{list-style:none; cursor:pointer; padding:16px 16px; display:flex; align-items:center; gap:12px;
+    font-family:var(--disp); text-transform:uppercase; letter-spacing:.01em; font-weight:800; font-size:17px; color:var(--ink)}
+  summary::-webkit-details-marker{display:none}
+  .q-ic{flex:none; width:34px; height:34px; border-radius:10px; background:rgba(200,63,50,.10); color:var(--brand); display:grid; place-items:center}
+  .q-ic svg{width:19px; height:19px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round}
+  .chev{margin-left:auto; color:var(--muted); transition:transform .2s ease}
+  .chev svg{width:20px; height:20px; stroke:currentColor; stroke-width:2.2; fill:none; stroke-linecap:round; stroke-linejoin:round}
+  details[open] .chev{transform:rotate(180deg)}
+  .a{padding:0 16px 16px; font-size:14.5px; line-height:1.6; color:var(--ink2)}
+  .a b{color:var(--ink)}
+  .foot{text-align:center; margin:22px auto 0; max-width:620px; font-family:var(--disp); text-transform:uppercase;
+    letter-spacing:.14em; font-size:10.5px; font-weight:700; color:var(--muted)}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
+    :root:not([data-theme="light"]) body{background:var(--page)}
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <button class="back" id="back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Aide</h1>
+  </div>
+
+  <div class="wrap">
+    <p class="intro">Tout ce qu'il faut savoir sur MatSafe, en quelques questions. Touchez une question pour voir la réponse.</p>
+
+    <details open>
+      <summary><span class="q-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 17v-5"/><path d="M12 8h.01"/></svg></span>C'est quoi MatSafe ?<span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="a">MatSafe est <b>le label d'hygiène des sports de combat</b>. L'appli permet de suivre la propreté de la salle : chaque nettoyage d'un tatami est validé en scannant un QR, et tout le monde peut voir que la salle est bien entretenue.</div>
+    </details>
+
+    <details>
+      <summary><span class="q-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Je suis adhérent, à quoi ça sert ?<span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="a">Vous voyez en un coup d'œil <b>l'état d'hygiène de votre salle</b> : le dernier nettoyage, les infos publiées par le club, et vous pouvez signaler vos passages. Plus besoin d'affiches QR partout : l'appli les remplace.</div>
+    </details>
+
+    <details>
+      <summary><span class="q-ic"><svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M4 12h16"/></svg></span>Comment valider un nettoyage ?<span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="a">Depuis l'accueil, touchez <b>« Scanner un QR du tatami »</b>, puis visez le QR de la zone. L'enregistrement se fait tout seul. Un seul QR discret par zone suffit.</div>
+    </details>
+
+    <details>
+      <summary><span class="q-ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>Je suis coach ou gérant<span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="a">Choisissez <b>« Coach / Gérant »</b> sur l'accueil. Vous gérez le club, validez les nettoyages, publiez des infos et suivez l'hygiène de la salle. (La connexion sécurisée arrive dans une prochaine version.)</div>
+    </details>
+
+    <details>
+      <summary><span class="q-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h7v7h-7z"/></svg></span>Les QR déjà affichés fonctionnent-ils ?<span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="a"><b>Oui, à 100 %.</b> Les QR déjà imprimés et affichés dans la salle restent valables : l'appli les reconnaît et ouvre directement la validation du nettoyage.</div>
+    </details>
+
+    <details>
+      <summary><span class="q-ic"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Mes données sont-elles protégées ?<span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="a">MatSafe ne collecte que le strict nécessaire au suivi d'hygiène. La <b>caméra sert uniquement à lire les QR</b> ; aucune photo n'est conservée. Détails dans « À propos ».</div>
+    </details>
+  </div>
+
+  <div class="foot">Le Cube Fight Club · réseau MatSafe</div>
+
+<script src="offline.js"></script>
+<script>
+  document.getElementById('back').addEventListener('click', function(){
+    if(history.length>1) history.back(); else location.href='index.html';
+  });
+</script>
+</body>
+</html>
