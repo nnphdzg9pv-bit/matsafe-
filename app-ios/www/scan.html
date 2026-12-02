@@ -130,7 +130,7 @@ const $ = (id)=>document.getElementById(id);
 const Cap = window.Capacitor || null;
 const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 
-$('back').addEventListener('click', ()=>{ if(history.length>1) history.back(); else location.href='index.html'; });
+$('back').addEventListener('click', ()=>{ haptic('light'); if(history.length>1) history.back(); else location.href='index.html'; });
 
 function result(kind, tag, msg){
   const r=$('result'); r.className='result on '+(kind||''); $('resTag').textContent=tag; $('resMsg').textContent=msg;

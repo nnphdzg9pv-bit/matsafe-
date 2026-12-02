@@ -198,9 +198,12 @@
     btn.addEventListener('click', function(){ go(btn.getAttribute('data-role')); });
   });
 
-  // Petit retour haptique sur l'accès au scanner (navigation normale, page légère).
+  // Petit retour haptique sur l'accès au scanner et les liens de bas de page.
   var sl = document.querySelector('.scanlink');
   if(sl) sl.addEventListener('click', function(){ haptic('light'); });
+  Array.prototype.forEach.call(document.querySelectorAll('.footlinks a'), function(a){
+    a.addEventListener('click', function(){ haptic('light'); });
+  });
 </script>
 </body>
 </html>

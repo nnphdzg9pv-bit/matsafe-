@@ -24,7 +24,10 @@
     background:var(--panel); display:grid; place-items:center; color:var(--ink); cursor:pointer}
   .back svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
   .top h1{font-family:var(--disp); text-transform:uppercase; letter-spacing:.02em; font-weight:800; font-size:24px; margin:0; line-height:1}
-  .wrap{max-width:560px; margin:0 auto; padding:16px 22px 0; text-align:center}
+  .wrap{max-width:560px; margin:0 auto; padding:16px 22px 0; text-align:center; animation:ms-up .5s cubic-bezier(.2,.8,.2,1) .04s backwards}
+  @keyframes ms-up{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+  @media (prefers-reduced-motion: reduce){ .wrap{animation:none} }
+  .lk:active{transform:scale(.99)}
   .logo{width:min(52vw,220px); height:auto; display:block; margin:14px auto 0}
   .slogan{font-family:var(--disp); text-transform:uppercase; letter-spacing:.07em; font-weight:700;
     font-size:12.5px; color:var(--muted); margin:14px 0 0}
@@ -82,9 +85,14 @@
   </div>
 
 <script src="offline.js"></script>
-<script>
+<script type="module">
+  import { haptic } from './native.js';
   document.getElementById('back').addEventListener('click', function(){
+    haptic('light');
     if(history.length>1) history.back(); else location.href='index.html';
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.lk'), function(a){
+    a.addEventListener('click', function(){ haptic('light'); });
   });
 </script>
 </body>
