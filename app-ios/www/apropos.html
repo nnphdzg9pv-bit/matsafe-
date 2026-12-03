@@ -79,6 +79,14 @@
 
     <div class="priv">
       <b>Confidentialité.</b> MatSafe ne collecte que le strict nécessaire au suivi d'hygiène de la salle. La caméra est utilisée uniquement pour lire les QR codes ; aucune photo n'est enregistrée ni envoyée. Aucune donnée n'est revendue.
+      <br><a href="https://nnphdzg9pv-bit.github.io/matsafe-/docs/confidentialite.html" target="_blank" rel="noopener" style="color:var(--brand); font-weight:600">Lire la politique de confidentialité complète</a>
+    </div>
+
+    <div style="margin-top:22px; text-align:left">
+      <p style="text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:12px; color:var(--muted); margin:0 0 7px">Cet appareil</p>
+      <button id="dissocBtn" type="button" style="appearance:none; width:100%; border:1px solid rgba(200,63,50,.45); background:none; color:var(--brand); border-radius:13px; padding:13px 16px; font-weight:700; font-size:15px; cursor:pointer; font-family:inherit">Dissocier cet appareil</button>
+      <p style="font-size:12.5px; color:var(--muted); margin:8px 0 0; line-height:1.5">Retire la liaison de cet appareil avec votre club (utile si vous changez de téléphone ou prêtez l'appareil). Vous pourrez le relier à nouveau avec un code d'activation.</p>
+      <div id="dissocMsg" style="font-size:13.5px; margin-top:10px; min-height:1px"></div>
     </div>
 
     <div class="copy">© Réseau MatSafe</div>
@@ -94,6 +102,42 @@
   Array.prototype.forEach.call(document.querySelectorAll('.lk'), function(a){
     a.addEventListener('click', function(){ haptic('light'); });
   });
+
+  // Dissocier cet appareil : révoque la liaison serveur (binding_self_revoke) + efface l'enrôlement local
+  (function(){
+    var SUPA_URL='https://enhyrejspgjywnqgmoth.supabase.co';
+    var SUPA_KEY='sb_publishable_XpZfOO9EvD9REVqvYoSp4Q_bLY7-MLc';   // clé PUBLIQUE
+    var SESS_KEY='matsafe_club_auth_session_v1';
+    var ENROLL_KEY='matsafe_club_auth_session_v1_enroll';
+    var btn=document.getElementById('dissocBtn'), msg=document.getElementById('dissocMsg');
+    function readSession(){ try{ return JSON.parse(localStorage.getItem(SESS_KEY)||'null'); }catch(_){ return null; } }
+    async function getToken(s){
+      if(!s || !s.access_token) return null;
+      if(s.expires_at && (s.expires_at-30000)>Date.now()) return s.access_token;
+      if(s.refresh_token){
+        try{
+          var r=await fetch(SUPA_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+          var j=await r.json(); if(r.ok && j.access_token) return j.access_token;
+        }catch(_){}
+      }
+      return s.access_token;
+    }
+    if(btn) btn.addEventListener('click', async function(){
+      if(!confirm('Dissocier cet appareil de votre club ?\n\nIl ne sera plus relié à un membre. Vous pourrez le relier à nouveau avec un code d’activation.')) return;
+      haptic('warning'); msg.style.color='var(--muted)'; msg.textContent='Dissociation en cours…';
+      var s=readSession();
+      if(s){
+        var token=await getToken(s);
+        if(token){
+          try{ await fetch(SUPA_URL+'/rest/v1/rpc/binding_self_revoke',{method:'POST',headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:'{}'}); }catch(_){}
+        }
+      }
+      try{ localStorage.removeItem(ENROLL_KEY); localStorage.removeItem(SESS_KEY); }catch(_){}
+      haptic('success'); msg.style.color='var(--ok,#2F7D4F)';
+      msg.textContent='Appareil dissocié. Il n’est plus relié à un club.';
+      btn.disabled=true; btn.style.opacity='.55';
+    });
+  })();
 </script>
 </body>
 </html>
