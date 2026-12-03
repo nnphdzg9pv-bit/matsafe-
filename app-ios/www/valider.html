@@ -116,7 +116,7 @@ let CTX=null, who=null;
 let _supa=null;
 async function supa(){
   if(_supa) return _supa;
-  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+  const { createClient } = await import('./vendor/supabase.js');
   _supa = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON, { auth:{ persistSession:true, autoRefreshToken:true } });
   return _supa;
 }
