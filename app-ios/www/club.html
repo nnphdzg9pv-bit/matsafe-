@@ -1625,7 +1625,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   /** Enrôle CE poste : code d'activation + membre choisi. */
   function redeem(code, memberId, zoneToken) {
     zoneToken = zoneToken || CONFIG.enrollZoneToken;
-    if (!code || !memberId) return Promise.resolve({ ok: false, error: "missing_fields" });
+    if (!code) return Promise.resolve({ ok: false, error: "missing_fields" });
     return callFunction("activation-redeem", {
       zoneToken: zoneToken, code: String(code).trim(), memberId: memberId
     }).then(function (res) {
@@ -2749,6 +2749,22 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
     } else { secret(); }
   }
 
+
+  /* Enrôlement automatique depuis un QR d'activation scanné (?activate=CODE&z=ZONE). */
+  (function(){
+    try{
+      var p = new URLSearchParams(location.search);
+      var code = p.get('activate'); if(!code) return;
+      var z = p.get('z') || undefined;
+      try{ history.replaceState(null,'',location.pathname + location.hash); }catch(_){ }
+      if(!window.MatSafeAuth){ try{ toast('Activation indisponible.'); }catch(_){ } return; }
+      try{ toast('Activation en cours…'); }catch(_){ }
+      MatSafeAuth.redeem(code, null, z).then(function(r){
+        if(r && r.ok){ try{ renderAuthStatus(); }catch(_){ } try{ toast('Accès activé — '+((r.member&&r.member.name)||'')); }catch(_){ } }
+        else { try{ toast('Activation impossible : '+authErrText(r&&r.error, r&&r.remainingAttempts)); }catch(_){ } }
+      }).catch(function(){ try{ toast('Activation impossible.'); }catch(_){ } });
+    }catch(_){ }
+  })();
 
   try{ pubLoadServer(); }catch(_){ }                        // infos publiées (multi-appareils), au chargement
   try{ renderHomeMessages(); }catch(_){ }

@@ -96,7 +96,7 @@
   </div>
 
   <div class="wrap">
-    <p class="lead" id="lead">Scannez le QR du tatami pour valider un nettoyage. Les QR déjà affichés dans la salle fonctionnent.</p>
+    <p class="lead" id="lead">Scannez un QR MatSafe : le QR du tatami (valider un nettoyage) ou le QR d’activation remis par votre club.</p>
 
     <div class="viewer" id="viewer">
       <video id="video" playsinline muted></video>
@@ -112,8 +112,8 @@
 
     <button class="btn ghost" id="manualToggle">Saisir le code à la main</button>
     <div class="manual" id="manual">
-      <label for="manualInput">Contenu du QR ou code de la zone</label>
-      <input id="manualInput" type="text" inputmode="text" autocapitalize="characters" placeholder="ex. TAT-A1B2 ou …/valider.html?z=…">
+      <label for="manualInput">Code d’activation (6 chiffres) ou contenu du QR</label>
+      <input id="manualInput" type="text" inputmode="text" autocapitalize="characters" placeholder="ex. 048213, ou …/valider.html?z=…">
       <button class="btn primary" id="manualGo">Valider</button>
     </div>
 
@@ -143,6 +143,17 @@ function result(kind, tag, msg){
  * (la page de validation affiche une erreur claire si le jeton est invalide). */
 function handle(raw, fromManual){
   const r = parseMatsafeQR(raw);
+  if(r.kind==='activate'){
+    result('ok','Activation reconnue','Activation de votre accès…');
+    const dest='club.html?activate='+encodeURIComponent(r.code)+(r.zoneToken?('&z='+encodeURIComponent(r.zoneToken)):'');
+    setTimeout(()=>{ location.href = dest; }, 650);
+    return;
+  }
+  if(fromManual && /^\d{6}$/.test(raw)){
+    result('ok','Code d’activation','Activation de votre accès…');
+    setTimeout(()=>{ location.href = 'club.html?activate='+encodeURIComponent(raw); }, 650);
+    return;
+  }
   if(r.kind==='validate'){
     result('ok','Zone reconnue','Ouverture de la validation du nettoyage…');
     setTimeout(()=>{ location.href = validateDestination(r.token); }, 450);

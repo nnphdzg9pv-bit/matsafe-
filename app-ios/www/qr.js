@@ -52,10 +52,22 @@ function joinInfoFrom(s){
   return null;
 }
 
+/* QR d'activation coach (app) : « MATSAFE-ACT:1:<jeton de zone>:<code> ».
+ * Texte volontairement non-URL : un appareil photo classique n'y voit pas de lien,
+ * donc le code ne fuite pas. Lu uniquement par l'app. */
+function activationFrom(s){
+  const m = /^MATSAFE-ACT:1:([^:]+):([0-9]{4,8})$/i.exec(String(s).trim());
+  if(m) return { zoneToken: m[1], code: m[2] };
+  return null;
+}
+
 /* Analyse principale : renvoie un objet décrivant le QR scanné. */
 export function parseMatsafeQR(text){
   const raw = text == null ? '' : String(text).trim();
   if(!raw) return { kind:'empty', raw };
+
+  const act = activationFrom(raw);
+  if(act) return { kind:'activate', zoneToken: act.zoneToken, code: act.code, raw };
 
   if(looksLikeValidation(raw)){
     const token = zoneTokenFrom(raw);
