@@ -35,6 +35,8 @@
   .btn.primary{background:var(--brand); color:#fff; box-shadow:0 14px 30px -18px rgba(200,63,50,.7)}
   .btn.primary:active{transform:scale(.99)}
   .btn.ghost{background:none; border:1px solid var(--line); color:var(--ink2); font-size:14px; box-shadow:none}
+  .btn.danger{background:none; border:1px solid rgba(200,63,50,.45); color:var(--brand); font-size:14px; box-shadow:none}
+  .danger-note{font-size:12px; line-height:1.5; color:var(--muted); text-align:center; margin:14px auto 0; max-width:34ch}
   .btn[disabled]{opacity:.55; pointer-events:none}
   .btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
   .msg{font-size:13.5px; line-height:1.5; margin-top:12px; min-height:1px}
@@ -111,6 +113,9 @@
 
     <button class="btn primary" id="openClub"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Ouvrir l'espace Club</button>
     <button class="btn ghost" id="logoutBtn">Se déconnecter</button>
+    <button class="btn danger" id="deleteBtn">Supprimer mon compte</button>
+    <p class="danger-note">La suppression efface définitivement votre compte gérant et vos accès. Cette action est irréversible.</p>
+    <div class="msg" id="deleteMsg"></div>
   </div>
 
   <div class="foot">Réseau MatSafe</div>
@@ -238,6 +243,24 @@ async function removeMember(id, name){
 
 /* --- Déconnexion --- */
 $('logoutBtn').addEventListener('click', async ()=>{ haptic('light'); await sb.auth.signOut(); CLUB=null; show('login'); $('email').value=''; $('password').value=''; });
+
+/* --- Suppression de compte (exigence Apple : l'utilisateur peut supprimer son compte depuis l'appli) --- */
+$('deleteBtn').addEventListener('click', async ()=>{
+  if(!confirm('Supprimer définitivement votre compte gérant ?\n\nVos accès et vos données de compte seront effacés. Cette action est irréversible.')) return;
+  haptic('warning');
+  $('deleteMsg').className='msg'; $('deleteMsg').textContent='Suppression en cours…';
+  const { data, error } = await sb.functions.invoke('account-delete', { body:{} });
+  if(error || !data || !data.ok){
+    $('deleteMsg').className='msg err';
+    $('deleteMsg').textContent="Suppression impossible pour le moment. Réessayez, ou contactez MatSafe.";
+    haptic('error'); return;
+  }
+  try{ await sb.auth.signOut(); }catch(_){ }
+  try{ localStorage.removeItem('matsafe_club_slug'); localStorage.removeItem('matsafe_club_name'); }catch(_){ }
+  haptic('success');
+  alert('Votre compte a été supprimé.');
+  location.href = 'index.html';
+});
 
 /* --- Au chargement : session existante ? --- */
 (async()=>{ try{ const { data:{ session } } = await sb.auth.getSession(); if(session && session.user && !session.user.is_anonymous){ await loadDash(); } else { show('login'); } }catch(_){ show('login'); } })();
