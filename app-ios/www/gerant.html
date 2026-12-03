@@ -249,10 +249,14 @@ $('deleteBtn').addEventListener('click', async ()=>{
   if(!confirm('Supprimer définitivement votre compte gérant ?\n\nVos accès et vos données de compte seront effacés. Cette action est irréversible.')) return;
   haptic('warning');
   $('deleteMsg').className='msg'; $('deleteMsg').textContent='Suppression en cours…';
-  const { data, error } = await sb.functions.invoke('account-delete', { body:{} });
-  if(error || !data || !data.ok){
+  const { error } = await sb.rpc('account_self_delete');
+  if(error){
     $('deleteMsg').className='msg err';
-    $('deleteMsg').textContent="Suppression impossible pour le moment. Réessayez, ou contactez MatSafe.";
+    if(/sole_director|un autre g[ée]rant/i.test(error.message || '')){
+      $('deleteMsg').textContent="Désignez un autre gérant avant de supprimer votre compte.";
+    } else {
+      $('deleteMsg').textContent="Suppression impossible pour le moment. Réessayez, ou contactez MatSafe.";
+    }
     haptic('error'); return;
   }
   try{ await sb.auth.signOut(); }catch(_){ }
