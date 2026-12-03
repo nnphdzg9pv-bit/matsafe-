@@ -57,6 +57,11 @@
   .addrow{display:flex; gap:9px; margin-top:14px; align-items:stretch}
   .addrow input{flex:1 1 auto; min-width:0} .addrow select{flex:0 0 120px; padding-right:8px}
   .addrow .add{flex:none; width:48px; padding:0; margin:0; border-radius:12px}
+  .qrtile{display:flex; justify-content:center; margin:6px 0 2px}
+  .qrimg{background:#fff; padding:14px; border-radius:16px; border:1px solid var(--line); width:min(68vw,250px)}
+  .qrimg svg{display:block; width:100%; height:auto}
+  .countdown{text-align:center; font-family:var(--disp); text-transform:uppercase; letter-spacing:.06em; font-weight:700; font-size:13px; color:var(--muted); margin:12px 0 0}
+  .countdown.warn{color:var(--brand)}
   .hidden{display:none!important}
   .foot{text-align:center; margin:18px auto 0; max-width:560px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.1em; font-size:10.5px; font-weight:700; color:var(--muted)}
   @media (prefers-color-scheme: dark){
@@ -92,11 +97,9 @@
     <p class="clubline">Salle : <b id="clubName">—</b> · rôle Direction</p>
 
     <div class="card">
-      <h2>Code d'activation</h2>
-      <p class="sub">Générez un code à 6 chiffres à communiquer à vos coachs pour qu'ils activent leur accès. Un seul code actif à la fois (valable 12 h).</p>
-      <button class="btn primary" id="genBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Générer un code</button>
-      <div class="codebox hidden" id="codeBox"><div class="cd" id="codeVal">——————</div><div class="ex" id="codeEx"></div></div>
-      <div class="msg" id="genMsg"></div>
+      <h2>Activer un coach</h2>
+      <p class="sub">Donnez accès à un membre de l'équipe : un QR à usage unique (valable 10 minutes) qu'il scanne dans MatSafe. Un code de secours à 6 chiffres est aussi affiché.</p>
+      <button class="btn primary" id="toActivate"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3"/><path d="M20 14v.01"/><path d="M14 20v.01"/><path d="M20 20v.01"/><path d="M17 17h.01"/></svg> Activer un coach</button>
     </div>
 
     <div class="card">
@@ -118,12 +121,39 @@
     <div class="msg" id="deleteMsg"></div>
   </div>
 
+  <!-- VUE ACTIVER UN COACH -->
+  <div class="wrap hidden" id="view-activate">
+    <p class="hello">Activer un coach</p>
+    <p class="clubline">Salle : <b id="actClub">—</b></p>
+
+    <div class="card">
+      <h2>Choisir le coach</h2>
+      <p class="sub">Sélectionnez la personne à activer. Un QR à usage unique (valable 10 minutes) sera généré pour elle.</p>
+      <label for="actMember">Membre</label>
+      <select id="actMember"></select>
+      <button class="btn primary" id="actGen"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3"/><path d="M20 20v.01"/><path d="M17 17h.01"/></svg> Générer le QR</button>
+      <div class="msg" id="actMsg"></div>
+    </div>
+
+    <div class="card hidden" id="actResult">
+      <h2 id="actName">QR d'activation</h2>
+      <p class="sub">Le coach ouvre <b>MatSafe → Scanner</b> et vise ce QR. Il est relié à son compte, puis le QR cesse de fonctionner.</p>
+      <div class="qrtile"><div id="qrimg" class="qrimg"></div></div>
+      <div class="codebox"><div class="cd" id="actCode">——————</div><div class="ex">Code de secours — à saisir à la main si le scan ne marche pas</div></div>
+      <p class="countdown" id="actCd">—</p>
+      <button class="btn ghost" id="actRegen"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg> Régénérer</button>
+    </div>
+
+    <button class="btn ghost" id="actBack2"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Retour</button>
+  </div>
+
   <div class="foot">Réseau MatSafe</div>
 
 <script src="offline.js"></script>
 <script type="module">
 import { createClient } from './vendor/supabase.js';
 import { haptic } from './native.js';
+import { toString as qrToString } from './vendor/qrcode.js';
 
 const CFG = {
   URL: 'https://enhyrejspgjywnqgmoth.supabase.co',
@@ -134,12 +164,13 @@ const $ = (id)=>document.getElementById(id);
 const ROLE_LABEL = { club_direction:'Direction', hygiene_referent:'Référent', coach:'Coach', cleaning_staff:'Intervenant' };
 
 let CLUB = null; // { id, name, slug }
+let TEAM = [];   // membres actifs (pour le sélecteur « Activer un coach »)
 
-$('back').addEventListener('click', ()=>{ haptic('light'); if(history.length>1) history.back(); else location.href='index.html'; });
+$('back').addEventListener('click', ()=>{ haptic('light'); if(!$('view-activate').classList.contains('hidden')){ leaveActivate(); show('dash'); return; } if(history.length>1) history.back(); else location.href='index.html'; });
 $('toClub').addEventListener('click', ()=>{ haptic('light'); location.href='club.html'; });
 $('openClub').addEventListener('click', ()=>{ haptic('medium'); location.href='club.html'; });
 
-function show(view){ $('view-login').classList.toggle('hidden', view!=='login'); $('view-dash').classList.toggle('hidden', view!=='dash'); }
+function show(view){ ['login','dash','activate'].forEach(v=>{ const el=$('view-'+v); if(el) el.classList.toggle('hidden', v!==view); }); try{ window.scrollTo(0,0); }catch(_){} }
 
 /* --- Connexion --- */
 $('loginBtn').addEventListener('click', doLogin);
@@ -185,17 +216,65 @@ async function loadDash(){
   loadTeam();
 }
 
-/* --- Générer un code --- */
-$('genBtn').addEventListener('click', async ()=>{
-  if(!CLUB) return;
-  haptic('medium'); $('genBtn').disabled=true; $('genMsg').className='msg'; $('genMsg').textContent='Génération…';
-  const { data, error } = await sb.functions.invoke('activation-generate', { body:{ clubId: CLUB.id } });
-  $('genBtn').disabled=false;
-  if(error || !data || !data.code){ $('genMsg').className='msg err'; $('genMsg').textContent="Impossible de générer le code. Réessayez."; haptic('warning'); return; }
-  $('codeVal').textContent = data.code;
-  try{ const d=new Date(data.expiresAt); $('codeEx').textContent = 'Valable jusqu’à ' + d.toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}); }catch(_){ $('codeEx').textContent=''; }
-  $('codeBox').classList.remove('hidden'); $('genMsg').textContent=''; haptic('success');
+/* --- Activer un coach (QR à usage unique + code de secours) --- */
+let actTimer = null, actMemberName = '';
+function qrPayload(zoneToken, code){ return 'MATSAFE-ACT:1:' + zoneToken + ':' + code; }
+function leaveActivate(){ if(actTimer){ clearInterval(actTimer); actTimer=null; } }
+
+$('toActivate').addEventListener('click', ()=>{
+  if(!CLUB) return; haptic('light');
+  $('actClub').textContent = CLUB.name;
+  const sel = $('actMember'); sel.innerHTML='';
+  if(!TEAM.length){
+    const o=document.createElement('option'); o.value=''; o.textContent='Ajoutez d’abord un membre à l’équipe'; sel.appendChild(o);
+    $('actGen').disabled=true;
+  } else {
+    $('actGen').disabled=false;
+    TEAM.forEach(m=>{ const o=document.createElement('option'); o.value=m.id; o.textContent=(m.display_name||'—')+' · '+(m.role_label||ROLE_LABEL[m.role_in_club]||''); sel.appendChild(o); });
+  }
+  $('actResult').classList.add('hidden'); $('actMsg').className='msg'; $('actMsg').textContent='';
+  leaveActivate(); show('activate');
 });
+$('actBack2').addEventListener('click', ()=>{ haptic('light'); leaveActivate(); show('dash'); });
+$('actGen').addEventListener('click', ()=> genActivation());
+$('actRegen').addEventListener('click', ()=> genActivation());
+
+async function genActivation(){
+  if(!CLUB) return;
+  const sel=$('actMember'); const memberId=sel.value; if(!memberId) return;
+  actMemberName = (sel.options[sel.selectedIndex]?.textContent || '').split(' · ')[0];
+  haptic('medium'); $('actGen').disabled=true; $('actRegen').disabled=true;
+  $('actMsg').className='msg'; $('actMsg').textContent='Génération…';
+  const { data, error } = await sb.functions.invoke('activation-generate', { body:{ clubId: CLUB.id, memberId, singleUse:true, ttlMinutes:10 } });
+  $('actGen').disabled=false; $('actRegen').disabled=false;
+  if(error || !data || !data.code || !data.zoneToken){
+    $('actMsg').className='msg err'; $('actMsg').textContent="Impossible de générer le QR. Réessayez."; haptic('warning'); return;
+  }
+  $('actMsg').textContent='';
+  try{
+    const svg = await qrToString(qrPayload(data.zoneToken, data.code), { type:'svg', margin:1, errorCorrectionLevel:'M', color:{ dark:'#1C1C1E', light:'#ffffff' } });
+    $('qrimg').innerHTML = svg;
+  }catch(_){ $('qrimg').innerHTML=''; }
+  $('actCode').textContent = data.code;
+  $('actName').textContent = actMemberName ? ('QR pour ' + actMemberName) : 'QR d’activation';
+  $('actResult').classList.remove('hidden');
+  startCountdown(data.expiresAt);
+  haptic('success');
+}
+
+function startCountdown(expiresAt){
+  leaveActivate();
+  const end = new Date(expiresAt).getTime();
+  const el = $('actCd');
+  const tick = ()=>{
+    const ms = end - Date.now();
+    if(ms <= 0){ leaveActivate(); el.className='countdown warn'; el.textContent='Expiré — appuyez sur Régénérer'; return; }
+    const s=Math.floor(ms/1000), mm=Math.floor(s/60), ss=s%60;
+    el.className = 'countdown' + (ms < 60000 ? ' warn' : '');
+    el.textContent = 'Expire dans ' + mm + ':' + String(ss).padStart(2,'0');
+  };
+  tick(); actTimer = setInterval(tick, 1000);
+}
 
 /* --- Équipe --- */
 async function loadTeam(){
@@ -205,6 +284,7 @@ async function loadTeam(){
     .order('role_in_club').order('display_name');
   const ul = $('teamList'); ul.innerHTML='';
   if(error){ $('teamMsg').className='msg err'; $('teamMsg').textContent='Lecture de l’équipe impossible.'; return; }
+  TEAM = data || [];
   (data||[]).forEach(m=>{
     const li=document.createElement('li');
     const role = m.role_label || ROLE_LABEL[m.role_in_club] || '';
