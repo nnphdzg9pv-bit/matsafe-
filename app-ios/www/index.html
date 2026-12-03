@@ -198,7 +198,7 @@
   // Multi-salles / multi-clubs : la salle active est gérée par Fighter/Club (contexte club),
   // la coque ne fait qu'aiguiller vers la bonne interface.
   var KEY='matsafe_app_role';
-  var DEST={ adherent:'fighter.html', staff:'club.html' };
+  var DEST={ adherent:'fighter.html', staff:'gerant.html' };
   var LABEL={ adherent:'adhérent', staff:'coach / gérant' };
 
   function go(role){ try{ localStorage.setItem(KEY, role); }catch(_){ } leaveTo(DEST[role] || 'fighter.html'); }

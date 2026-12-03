@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#F2F0EC">
+<title>Espace gérant · MatSafe</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root{
+    --brand:#C83F32; --brand-d:#B7351F; --ink:#1C1C1E; --ink2:#4F4840; --muted:#8A857C;
+    --page:#F2F0EC; --panel:#FDFCFA; --line:#E7E4DB; --ok:#2F7D4F;
+    --disp:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+    --body:'Barlow','Segoe UI',system-ui,sans-serif;
+    --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overscroll-behavior:none}
+  body{font-family:var(--body); color:var(--ink); background:var(--page); -webkit-font-smoothing:antialiased;
+    min-height:100%; padding:calc(var(--safe-t) + 6px) 0 calc(var(--safe-b) + 26px);
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+  input{-webkit-user-select:text; user-select:text}
+  .top{display:flex; align-items:center; gap:10px; padding:8px 16px 4px; max-width:560px; margin:0 auto}
+  .back{flex:none; width:40px; height:40px; border-radius:12px; border:1px solid var(--line); background:var(--panel); display:grid; place-items:center; color:var(--ink); cursor:pointer}
+  .back svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .top h1{font-family:var(--disp); text-transform:uppercase; letter-spacing:.02em; font-weight:800; font-size:23px; margin:0; line-height:1}
+  .wrap{max-width:560px; margin:0 auto; padding:14px 20px 0}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; margin:0 0 14px}
+  .card h2{font-family:var(--disp); text-transform:uppercase; letter-spacing:.02em; font-weight:800; font-size:18px; margin:0 0 4px}
+  .card p.sub{font-size:13.5px; line-height:1.5; color:var(--ink2); margin:0 0 14px}
+  label{display:block; font-family:var(--disp); text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:12px; color:var(--muted); margin:12px 0 6px}
+  label:first-of-type{margin-top:0}
+  input, select{width:100%; border:1px solid var(--line); border-radius:12px; padding:13px; font-size:15px; font-family:var(--body); background:var(--page); color:var(--ink)}
+  .btn{appearance:none; border:0; cursor:pointer; width:100%; font-family:var(--disp); text-transform:uppercase; letter-spacing:.03em; font-weight:800; font-size:16px; padding:15px; border-radius:14px; margin-top:14px; display:flex; align-items:center; justify-content:center; gap:9px}
+  .btn.primary{background:var(--brand); color:#fff; box-shadow:0 14px 30px -18px rgba(200,63,50,.7)}
+  .btn.primary:active{transform:scale(.99)}
+  .btn.ghost{background:none; border:1px solid var(--line); color:var(--ink2); font-size:14px; box-shadow:none}
+  .btn[disabled]{opacity:.55; pointer-events:none}
+  .btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .msg{font-size:13.5px; line-height:1.5; margin-top:12px; min-height:1px}
+  .msg.err{color:var(--brand)} .msg.ok{color:var(--ok)}
+  .hello{font-family:var(--disp); text-transform:uppercase; letter-spacing:.01em; font-weight:800; font-size:26px; margin:2px 0 2px}
+  .clubline{font-size:14px; color:var(--ink2); margin:0 0 16px}
+  .clubline b{color:var(--brand)}
+  .codebox{text-align:center; padding:18px; border-radius:16px; background:rgba(200,63,50,.07); border:1px dashed rgba(200,63,50,.4); margin-top:14px}
+  .codebox .cd{font-family:var(--disp); font-weight:800; font-size:46px; letter-spacing:.12em; color:var(--brand); line-height:1}
+  .codebox .ex{font-size:12.5px; color:var(--muted); margin-top:8px}
+  .team{list-style:none; padding:0; margin:0}
+  .team li{display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--line)}
+  .team li:first-child{border-top:0}
+  .team .nm{flex:1 1 auto; min-width:0}
+  .team .nm b{display:block; font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .team .nm span{display:block; font-size:12.5px; color:var(--muted); font-family:var(--disp); text-transform:uppercase; letter-spacing:.04em; font-weight:700}
+  .team .rm{flex:none; border:1px solid var(--line); background:none; color:var(--brand); border-radius:10px; padding:8px 12px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.03em; font-weight:700; font-size:12px; cursor:pointer}
+  .addrow{display:flex; gap:9px; margin-top:14px}
+  .addrow input{flex:2 1 auto} .addrow select{flex:1 1 90px}
+  .addrow .add{flex:none; width:48px; padding:0; margin:0; border-radius:12px}
+  .hidden{display:none!important}
+  .foot{text-align:center; margin:18px auto 0; max-width:560px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.1em; font-size:10.5px; font-weight:700; color:var(--muted)}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
+    :root:not([data-theme="light"]) body{background:var(--page)}
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <button class="back" id="back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Espace gérant</h1>
+  </div>
+
+  <!-- VUE CONNEXION -->
+  <div class="wrap" id="view-login">
+    <div class="card">
+      <h2>Connexion gérant</h2>
+      <p class="sub">Connectez-vous avec l'e-mail et le mot de passe de votre compte gérant MatSafe.</p>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" inputmode="email" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="vous@club.fr">
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button class="btn primary" id="loginBtn"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg> Se connecter</button>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+    <button class="btn ghost" id="toClub"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Je suis coach — espace équipe</button>
+  </div>
+
+  <!-- VUE TABLEAU DE BORD -->
+  <div class="wrap hidden" id="view-dash">
+    <p class="hello" id="hello">Bonjour</p>
+    <p class="clubline">Salle : <b id="clubName">—</b> · rôle Direction</p>
+
+    <div class="card">
+      <h2>Code d'activation</h2>
+      <p class="sub">Générez un code à 6 chiffres à communiquer à vos coachs pour qu'ils activent leur accès. Un seul code actif à la fois (valable 12 h).</p>
+      <button class="btn primary" id="genBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Générer un code</button>
+      <div class="codebox hidden" id="codeBox"><div class="cd" id="codeVal">——————</div><div class="ex" id="codeEx"></div></div>
+      <div class="msg" id="genMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Équipe</h2>
+      <p class="sub">Ajoutez vos coachs, ou retirez un accès (l'appareil concerné perd aussitôt l'accès).</p>
+      <ul class="team" id="teamList"></ul>
+      <div class="addrow">
+        <input id="newName" type="text" placeholder="Nom du coach" autocapitalize="words">
+        <select id="newRole"><option value="coach">Coach</option><option value="hygiene_referent">Référent</option><option value="cleaning_staff">Intervenant</option><option value="club_direction">Direction</option></select>
+        <button class="btn primary add" id="addBtn" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+      </div>
+      <div class="msg" id="teamMsg"></div>
+    </div>
+
+    <button class="btn primary" id="openClub"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Ouvrir l'espace Club</button>
+    <button class="btn ghost" id="logoutBtn">Se déconnecter</button>
+  </div>
+
+  <div class="foot">Réseau MatSafe</div>
+
+<script src="offline.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { haptic } from './native.js';
+
+const CFG = {
+  URL: 'https://enhyrejspgjywnqgmoth.supabase.co',
+  KEY: 'sb_publishable_XpZfOO9EvD9REVqvYoSp4Q_bLY7-MLc', // clé PUBLIQUE uniquement
+};
+const sb = createClient(CFG.URL, CFG.KEY, { auth:{ persistSession:true, autoRefreshToken:true } });
+const $ = (id)=>document.getElementById(id);
+const ROLE_LABEL = { club_direction:'Direction', hygiene_referent:'Référent', coach:'Coach', cleaning_staff:'Intervenant' };
+
+let CLUB = null; // { id, name, slug }
+
+$('back').addEventListener('click', ()=>{ haptic('light'); if(history.length>1) history.back(); else location.href='index.html'; });
+$('toClub').addEventListener('click', ()=>{ haptic('light'); location.href='club.html'; });
+$('openClub').addEventListener('click', ()=>{ haptic('medium'); location.href='club.html'; });
+
+function show(view){ $('view-login').classList.toggle('hidden', view!=='login'); $('view-dash').classList.toggle('hidden', view!=='dash'); }
+
+/* --- Connexion --- */
+$('loginBtn').addEventListener('click', doLogin);
+$('password').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+async function doLogin(){
+  const email = $('email').value.trim(), password = $('password').value;
+  if(!email || !password){ $('loginMsg').className='msg err'; $('loginMsg').textContent='Entrez votre e-mail et votre mot de passe.'; return; }
+  $('loginBtn').disabled = true; $('loginMsg').className='msg'; $('loginMsg').textContent='Connexion…';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  $('loginBtn').disabled = false;
+  if(error){
+    $('loginMsg').className='msg err';
+    $('loginMsg').textContent = /confirm/i.test(error.message) ? "Compte non confirmé : validez l'e-mail reçu, puis réessayez."
+      : "E-mail ou mot de passe incorrect.";
+    haptic('warning'); return;
+  }
+  haptic('success'); await loadDash();
+}
+
+/* --- Chargement du tableau de bord --- */
+async function loadDash(){
+  const { data:{ user } } = await sb.auth.getUser();
+  if(!user){ show('login'); return; }
+  // Club(s) où je suis Direction
+  const { data: mems, error } = await sb.from('club_members')
+    .select('club_id, role_in_club, display_name, clubs(name, public_slug, matsafe_code)')
+    .eq('user_id', user.id).eq('active', true).eq('role_in_club','club_direction');
+  if(error){ show('login'); $('loginMsg').className='msg err'; $('loginMsg').textContent='Connexion établie, mais lecture impossible. Réessayez.'; return; }
+  if(!mems || !mems.length){
+    show('login');
+    $('loginMsg').className='msg err';
+    $('loginMsg').textContent="Ce compte n'est pas (encore) gérant d'une salle. Contactez MatSafe pour être rattaché.";
+    await sb.auth.signOut();
+    return;
+  }
+  const m = mems[0];
+  CLUB = { id:m.club_id, name:(m.clubs?.name||'Ma salle'), slug:(m.clubs?.public_slug||m.clubs?.matsafe_code||'') };
+  $('hello').textContent = 'Bonjour, ' + (m.display_name || 'Direction');
+  $('clubName').textContent = CLUB.name;
+  // Mémorise la salle active pour que l'espace Club ouvre la bonne salle
+  try{ if(CLUB.slug){ localStorage.setItem('matsafe_club_slug', CLUB.slug); localStorage.setItem('matsafe_club_name', CLUB.name); } }catch(_){}
+  show('dash');
+  loadTeam();
+}
+
+/* --- Générer un code --- */
+$('genBtn').addEventListener('click', async ()=>{
+  if(!CLUB) return;
+  haptic('medium'); $('genBtn').disabled=true; $('genMsg').className='msg'; $('genMsg').textContent='Génération…';
+  const { data, error } = await sb.functions.invoke('activation-generate', { body:{ clubId: CLUB.id } });
+  $('genBtn').disabled=false;
+  if(error || !data || !data.code){ $('genMsg').className='msg err'; $('genMsg').textContent="Impossible de générer le code. Réessayez."; haptic('warning'); return; }
+  $('codeVal').textContent = data.code;
+  try{ const d=new Date(data.expiresAt); $('codeEx').textContent = 'Valable jusqu’à ' + d.toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}); }catch(_){ $('codeEx').textContent=''; }
+  $('codeBox').classList.remove('hidden'); $('genMsg').textContent=''; haptic('success');
+});
+
+/* --- Équipe --- */
+async function loadTeam(){
+  if(!CLUB) return;
+  const { data, error } = await sb.from('club_members')
+    .select('id, display_name, role_in_club, role_label').eq('club_id', CLUB.id).eq('active', true)
+    .order('role_in_club').order('display_name');
+  const ul = $('teamList'); ul.innerHTML='';
+  if(error){ $('teamMsg').className='msg err'; $('teamMsg').textContent='Lecture de l’équipe impossible.'; return; }
+  (data||[]).forEach(m=>{
+    const li=document.createElement('li');
+    const role = m.role_label || ROLE_LABEL[m.role_in_club] || '';
+    li.innerHTML = '<span class="nm"><b></b><span></span></span>';
+    li.querySelector('b').textContent = m.display_name || '—';
+    li.querySelector('.nm span').textContent = role;
+    const btn=document.createElement('button'); btn.className='rm'; btn.textContent='Retirer';
+    btn.addEventListener('click', ()=>removeMember(m.id, m.display_name));
+    li.appendChild(btn); ul.appendChild(li);
+  });
+  if(!(data||[]).length){ ul.innerHTML='<li style="border:0;color:var(--muted)">Aucun membre pour l’instant.</li>'; }
+}
+$('addBtn').addEventListener('click', addMember);
+$('newName').addEventListener('keydown', e=>{ if(e.key==='Enter') addMember(); });
+async function addMember(){
+  if(!CLUB) return;
+  const name = $('newName').value.trim(); const role = $('newRole').value;
+  if(!name){ $('teamMsg').className='msg err'; $('teamMsg').textContent='Entrez un nom.'; return; }
+  haptic('light'); $('addBtn').disabled=true; $('teamMsg').className='msg'; $('teamMsg').textContent='Ajout…';
+  const { error } = await sb.from('club_members').insert({ club_id:CLUB.id, display_name:name, role_in_club:role, role_label:(ROLE_LABEL[role]||'Coach'), active:true });
+  $('addBtn').disabled=false;
+  if(error){ $('teamMsg').className='msg err'; $('teamMsg').textContent="Ajout impossible."; haptic('warning'); return; }
+  $('newName').value=''; $('teamMsg').textContent=''; haptic('success'); loadTeam();
+}
+async function removeMember(id, name){
+  if(!CLUB || !id) return;
+  if(!confirm('Retirer '+(name||'ce membre')+' ? Son appareil perdra l’accès.')) return;
+  haptic('medium'); $('teamMsg').className='msg'; $('teamMsg').textContent='Retrait…';
+  // 1) couper l'accès des appareils reliés (fonction sécurisée, direction uniquement)
+  await sb.functions.invoke('binding-revoke', { body:{ clubId:CLUB.id, memberId:id } }).catch(()=>{});
+  // 2) désactiver le membre
+  const { error } = await sb.from('club_members').update({ active:false }).eq('id', id).eq('club_id', CLUB.id);
+  if(error){ $('teamMsg').className='msg err'; $('teamMsg').textContent="Retrait impossible."; haptic('warning'); return; }
+  $('teamMsg').textContent=''; haptic('success'); loadTeam();
+}
+
+/* --- Déconnexion --- */
+$('logoutBtn').addEventListener('click', async ()=>{ haptic('light'); await sb.auth.signOut(); CLUB=null; show('login'); $('email').value=''; $('password').value=''; });
+
+/* --- Au chargement : session existante ? --- */
+(async()=>{ try{ const { data:{ session } } = await sb.auth.getSession(); if(session && session.user && !session.user.is_anonymous){ await loadDash(); } else { show('login'); } }catch(_){ show('login'); } })();
+</script>
+</body>
+</html>
