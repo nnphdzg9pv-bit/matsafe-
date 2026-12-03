@@ -1346,11 +1346,17 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   "use strict";
 
   // ---- Configuration (valeurs réelles du projet pilote) --------------
+  // Club actif (multi-salles) : valeurs PUBLIQUES fournies par config.js.
+  // Cube ou aucun choix → valeurs du Cube (comportement STRICTEMENT inchangé).
+  // Slug inconnu → null → l'enrôlement échoue proprement (jamais relié au Cube).
+  var _MC = (typeof window !== "undefined" && window.MATSAFE_CONFIG) || {};
+  var _slug = _MC.MATSAFE_SLUG || "cube-fight-club";
+  var _isCube = (_slug === "cube-fight-club");
   var CONFIG = {
     url: "https://enhyrejspgjywnqgmoth.supabase.co",
     // Clé publique côté client (publishable). Sûre à embarquer.
     publishableKey: "sb_publishable_XpZfOO9EvD9REVqvYoSp4Q_bLY7-MLc",
-    clubId: "ffb26482-63c5-4ca2-b543-56907bcedaa4",
+    clubId: _MC.MATSAFE_CLUB_ID || (_isCube ? "ffb26482-63c5-4ca2-b543-56907bcedaa4" : null),
     // Jetons de zone (QR) — un par zone physique du club.
     zones: {
       "mat 1":                { token: "f96271edff10494cbf325095d50ced74", type: "tatami" },
@@ -1364,7 +1370,8 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
     // Zone utilisée par défaut pour l'enrôlement / lecture de contexte
     // (n'importe quelle zone du club convient ; q-context renvoie la
     //  liste des membres du club quelle que soit la zone).
-    enrollZoneToken: "f96271edff10494cbf325095d50ced74",
+    // Multi-salles : jeton de la salle active (config.js) ; défaut = Cube.
+    enrollZoneToken: _MC.MATSAFE_ENROLL_ZONE || (_isCube ? "f96271edff10494cbf325095d50ced74" : null),
     storageKey: "matsafe_club_auth_session_v1",
     // Marge (ms) avant expiration pour rafraîchir le jeton de façon anticipée.
     refreshSkewMs: 60000,
