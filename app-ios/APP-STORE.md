@@ -2,7 +2,7 @@
 
 > Document de référence : tout est déjà rédigé et vérifié. Copie-colle directement dans App Store Connect.
 >
-> ⚠️ **Ce fichier contient le mot de passe d'un COMPTE DE DÉMONSTRATION** (salle de démo uniquement, aucune donnée réelle). Ne pas réutiliser ce mot de passe ailleurs. Il peut être changé à tout moment (demande-le-moi).
+> ℹ️ Le **mot de passe du compte de démonstration n'est pas stocké ici** (dépôt public). Il est communiqué à part. Reporte-le dans App Store Connect au moment de la soumission.
 
 ---
 
@@ -74,7 +74,7 @@ et, si proposé, le jeu 6,7″ (1290×2796). Ordre recommandé :
 
 ### Compte de démonstration (salle de démo uniquement — aucune donnée réelle)
 - **Email** : `apple.review@matsafe.fr`
-- **Mot de passe** : `MatSafe-Demo-2026`
+- **Mot de passe** : voir mes notes (communiqué séparément — non stocké dans le dépôt)
 
 ### Notes pour le testeur (à coller dans « Notes », en anglais)
 ```
@@ -88,7 +88,7 @@ On the home screen, tap the club-name chip and enter: demo-matsafe
 DEMO MANAGER ACCOUNT (test club only)
 Home screen → "Je suis coach / gérant" → "Espace gérant" → log in with:
   Email:    apple.review@matsafe.fr
-  Password: MatSafe-Demo-2026
+  Password: (see my private notes)
 
 HOW TO TEST ON A SINGLE DEVICE
 1) Member side: home screen → "Adhérent". Browse the club's cleanliness status and
