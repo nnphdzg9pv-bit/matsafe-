@@ -54,7 +54,7 @@ puis relance avec ▶ dans Xcode.
   splash sombre au logo blanc).
 - Fighter et Club embarqués dans l'appli (copies).
 - **Scan QR intégré** (bouton « Scanner un QR du tatami » sur l'accueil et écran `scan.html`) :
-  - utilise l'appareil photo natif sur iPhone (moteur Google ML Kit, rapide et fiable) ;
+  - utilise l'appareil photo via la WebView et un décodeur QR intégré (jsQR) — **sans plugin natif ni CocoaPods**, compatible Swift Package Manager ;
   - **reconnaît les QR déjà imprimés** (`…/valider.html?z=…` et `…/q/…`) et ouvre
     directement la validation du nettoyage, sans rien changer aux QR existants ;
   - repli par saisie manuelle du code si besoin.
@@ -67,7 +67,8 @@ puis relance avec ▶ dans Xcode.
 
 ## Détails techniques (pour information)
 - Capacitor **9** (dernière version stable). Plugins : App, Preferences, SplashScreen,
-  StatusBar, et **@capacitor-mlkit/barcode-scanning** (scan QR).
+  StatusBar. Le scan QR est fait **dans la WebView** (caméra + jsQR), **sans plugin natif**
+  (compatible Swift Package Manager, pas besoin de CocoaPods).
 - `appId` : `fr.matsafe.app` · `appName` : `MatSafe` · dossier web : `www/`.
 - Aucun mot de passe ni clé secrète dans le code (les pages utilisent uniquement la clé
   **publique** Supabase, comme les apps web actuelles).

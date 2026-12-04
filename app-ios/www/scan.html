@@ -125,6 +125,7 @@
 "use strict";
 import { parseMatsafeQR, validateDestination } from './qr.js';
 import { haptic } from './native.js';
+import jsQR from './vendor/jsqr.js';
 
 const $ = (id)=>document.getElementById(id);
 const Cap = window.Capacitor || null;
@@ -178,56 +179,54 @@ function handle(raw, fromManual){
   result('err','Non reconnu','Ce QR n’est pas un QR MatSafe. Scannez le QR d’une zone de la salle.');
 }
 
-/* --- 1) iPhone / Android : scanner natif MLKit --- */
-async function scanNative(){
-  const BarcodeScanner = Cap.registerPlugin('BarcodeScanner');
-  try{
-    const sup = await BarcodeScanner.isSupported();
-    if(sup && sup.supported===false){ result('err','Indisponible','Le scan n’est pas disponible sur cet appareil. Utilisez la saisie manuelle.'); openManual(); return; }
-  }catch(_){}
-  // Autorisation caméra
-  let perm;
-  try{ perm = await BarcodeScanner.requestPermissions(); }catch(_){ perm=null; }
-  const cam = perm && perm.camera;
-  if(cam && cam!=='granted' && cam!=='limited'){
-    result('err','Caméra refusée','Autorisez la caméra pour MatSafe dans Réglages, puis réessayez.'); return;
-  }
-  // Android : installe le module Google si besoin (sans effet sur iPhone)
-  try{
-    const mod = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
-    if(mod && mod.available===false){ await BarcodeScanner.installGoogleBarcodeScannerModule(); }
-  }catch(_){}
-  // Scan
-  try{
-    const res = await BarcodeScanner.scan({ formats:['QR_CODE'] });
-    const b = res && res.barcodes && res.barcodes[0];
-    if(b && (b.rawValue || b.displayValue)){ handle(b.rawValue || b.displayValue); }
-    else { result('err','Aucun QR lu','Aucun QR détecté. Réessayez en cadrant bien le QR.'); }
-  }catch(e){
-    result('err','Scan interrompu','Le scan a été annulé ou a échoué. Réessayez, ou saisissez le code.');
-  }
-}
-
-/* --- 2) Navigateur / PWA : caméra + BarcodeDetector --- */
+/* --- Scan QR dans la WebView : caméra (getUserMedia) + décodage intégré ---
+ * Aucun plugin natif (compatible Swift Package Manager, sans CocoaPods).
+ * BarcodeDetector si le navigateur le propose (rapide) ; sinon jsQR (embarqué),
+ * ce qui couvre la WebView iOS. Les QR imprimés se décodent à l'identique. */
 let stream=null, rafId=null;
-function stopCam(){ try{ if(rafId) cancelAnimationFrame(rafId); }catch(_){}
+function stopCam(){ try{ if(rafId) cancelAnimationFrame(rafId); rafId=null; }catch(_){}
   try{ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } }catch(_){}
+  const vd=$('video'); try{ if(vd) vd.srcObject=null; }catch(_){}
   $('viewer').classList.remove('live'); const sb=$('scanBtn'); if(sb) sb.textContent='Lancer le scan'; }
-async function scanWeb(){
-  if(!('BarcodeDetector' in window)){ result('err','Scan non pris en charge','Ce navigateur ne sait pas scanner. Saisissez le code à la main.'); openManual(); return; }
-  let detector;
-  try{ detector = new window.BarcodeDetector({ formats:['qr_code'] }); }
-  catch(_){ result('err','Scan non pris en charge','Saisissez le code à la main.'); openManual(); return; }
+
+async function startScan(){
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
+    result('err','Caméra indisponible','Saisissez le code à la main.'); openManual(); return;
+  }
   try{
-    stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } });
-  }catch(_){ result('err','Caméra indisponible','Autorisez la caméra ou saisissez le code à la main.'); openManual(); return; }
-  const v=$('video'); v.srcObject=stream; await v.play().catch(()=>{});
+    stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
+  }catch(_){ result('err','Caméra indisponible','Autorisez la caméra pour MatSafe, ou saisissez le code à la main.'); openManual(); return; }
+  const v=$('video'); v.setAttribute('playsinline',''); v.muted=true; v.srcObject=stream;
+  try{ await v.play(); }catch(_){}
   $('viewer').classList.add('live'); $('scanBtn').textContent='Scan en cours…';
-  const tick=async()=>{
-    try{
-      const codes = await detector.detect(v);
-      if(codes && codes.length){ const val=codes[0].rawValue; stopCam(); handle(val); return; }
-    }catch(_){}
+
+  let detector=null;
+  if('BarcodeDetector' in window){ try{ detector=new window.BarcodeDetector({ formats:['qr_code'] }); }catch(_){ detector=null; } }
+  const canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d',{ willReadFrequently:true });
+  let busy=false, lastT=0;
+
+  const tick=async(t)=>{
+    if(!stream) return;
+    if(!busy && (t-lastT)>120 && v.videoWidth){
+      busy=true; lastT=t;
+      try{
+        let value=null;
+        if(detector){
+          const codes=await detector.detect(v);
+          if(codes && codes.length) value=codes[0].rawValue;
+        }
+        if(!value){
+          const w=Math.min(540, v.videoWidth), h=Math.round(v.videoHeight*(w/v.videoWidth));
+          canvas.width=w; canvas.height=h; ctx.drawImage(v,0,0,w,h);
+          const img=ctx.getImageData(0,0,w,h);
+          const code=jsQR(img.data, w, h, { inversionAttempts:'dontInvert' });
+          if(code && code.data) value=code.data;
+        }
+        if(value){ stopCam(); handle(value); return; }
+      }catch(_){}
+      busy=false;
+    }
     rafId=requestAnimationFrame(tick);
   };
   rafId=requestAnimationFrame(tick);
@@ -240,12 +239,12 @@ $('manualGo').addEventListener('click', ()=>{ const v=$('manualInput').value.tri
 $('manualInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const v=e.target.value.trim(); if(v) handle(v, true); } });
 
 /* --- Bouton principal --- */
-$('scanBtn').addEventListener('click', ()=>{ haptic('light'); $('result').classList.remove('on'); if(isNative) scanNative(); else scanWeb(); });
+$('scanBtn').addEventListener('click', ()=>{ haptic('light'); $('result').classList.remove('on'); startScan(); });
 window.addEventListener('pagehide', stopCam);
 
 /* Adaptation du texte selon le contexte */
 if(isNative){ $('note').textContent='Astuce : un seul QR discret par zone suffit — plus besoin d’afficher des affiches partout.'; }
-else{ $('note').textContent='Sur iPhone, le scan utilisera l’appareil photo de l’appli. Ici (navigateur), vous pouvez tester avec la caméra ou la saisie manuelle.'; }
+else{ $('note').textContent='Autorisez la caméra au premier scan. Vous pouvez aussi saisir le code à la main.'; }
 </script>
 </body>
 </html>

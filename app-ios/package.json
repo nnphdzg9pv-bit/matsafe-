@@ -10,7 +10,6 @@
     "ios:perms": "plutil -remove NSCameraUsageDescription ios/App/App/Info.plist 2>/dev/null; plutil -insert NSCameraUsageDescription -string \"MatSafe utilise la caméra uniquement pour scanner les QR codes MatSafe.\" ios/App/App/Info.plist"
   },
   "dependencies": {
-    "@capacitor-mlkit/barcode-scanning": "^8.2.2",
     "@capacitor/android": "^9.0.0",
     "@capacitor/app": "^9.0.0",
     "@capacitor/core": "^9.0.0",
