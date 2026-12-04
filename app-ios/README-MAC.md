@@ -22,6 +22,7 @@ cd chemin/vers/le/projet/app-ios     # place-toi dans ce dossier
 npm install                          # télécharge les composants (1 fois)
 npm run assets                       # génère l'icône et l'écran de démarrage MatSafe
 npx cap add ios                      # crée le projet iPhone (1 fois)
+npm run ios:perms                    # pose l'autorisation caméra (texte MatSafe)
 npx cap sync ios                     # copie l'appli dans le projet iPhone
 npx cap open ios                     # ouvre Xcode
 ```
@@ -30,9 +31,10 @@ Dans **Xcode** (qui vient de s'ouvrir) :
 1. En haut, choisis ton **iPhone** (branché en USB) comme destination.
 2. Clique sur le projet « App » à gauche → onglet **Signing & Capabilities** →
    coche **Automatically manage signing** → choisis ton **équipe** (ton identifiant Apple).
-3. **Autorisation caméra (obligatoire pour le scan QR)** : onglet **Info** du projet « App »,
-   ajoute une ligne **« Privacy - Camera Usage Description »** avec par exemple le texte :
-   *« MatSafe utilise l'appareil photo pour scanner les QR des zones et valider les nettoyages. »*
+3. **Autorisation caméra** : déjà posée automatiquement par `npm run ios:perms`
+   (texte montré à l'utilisateur : *« MatSafe utilise la caméra uniquement pour scanner les QR codes MatSafe. »*).
+   Pour vérifier dans Xcode : onglet **Info** du projet « App » → la ligne
+   **« Privacy - Camera Usage Description »** doit être présente.
    (Sans ce texte, Apple refuse l'accès caméra et le scan ne démarre pas.)
 4. Clique sur le bouton **▶ (Run)**. L'appli s'installe et se lance sur ton iPhone.
    - La première fois, iPhone demandera d'« autoriser le développeur » :
