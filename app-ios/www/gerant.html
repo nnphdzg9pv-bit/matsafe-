@@ -218,7 +218,7 @@ async function loadDash(){
 
 /* --- Activer un coach (QR à usage unique + code de secours) --- */
 let actTimer = null, actMemberName = '';
-function qrPayload(zoneToken, code){ return 'MATSAFE-ACT:1:' + zoneToken + ':' + code; }
+function qrPayload(zoneToken, code, slug){ return slug ? ('MATSAFE-ACT:2:' + slug + ':' + zoneToken + ':' + code) : ('MATSAFE-ACT:1:' + zoneToken + ':' + code); }
 function leaveActivate(){ if(actTimer){ clearInterval(actTimer); actTimer=null; } }
 
 $('toActivate').addEventListener('click', ()=>{
@@ -252,7 +252,7 @@ async function genActivation(){
   }
   $('actMsg').textContent='';
   try{
-    const svg = await qrToString(qrPayload(data.zoneToken, data.code), { type:'svg', margin:1, errorCorrectionLevel:'M', color:{ dark:'#1C1C1E', light:'#ffffff' } });
+    const svg = await qrToString(qrPayload(data.zoneToken, data.code, CLUB.slug), { type:'svg', margin:1, errorCorrectionLevel:'M', color:{ dark:'#1C1C1E', light:'#ffffff' } });
     $('qrimg').innerHTML = svg;
   }catch(_){ $('qrimg').innerHTML=''; }
   $('actCode').textContent = data.code;

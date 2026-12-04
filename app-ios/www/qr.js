@@ -56,8 +56,13 @@ function joinInfoFrom(s){
  * Texte volontairement non-URL : un appareil photo classique n'y voit pas de lien,
  * donc le code ne fuite pas. Lu uniquement par l'app. */
 function activationFrom(s){
-  const m = /^MATSAFE-ACT:1:([^:]+):([0-9]{4,8})$/i.exec(String(s).trim());
-  if(m) return { zoneToken: m[1], code: m[2] };
+  s = String(s).trim();
+  // v2 : MATSAFE-ACT:2:<slug salle>:<jeton de zone>:<code>
+  const m2 = /^MATSAFE-ACT:2:([^:]+):([^:]+):([0-9]{4,8})$/i.exec(s);
+  if(m2) return { slug: m2[1], zoneToken: m2[2], code: m2[3] };
+  // v1 : MATSAFE-ACT:1:<jeton de zone>:<code>
+  const m1 = /^MATSAFE-ACT:1:([^:]+):([0-9]{4,8})$/i.exec(s);
+  if(m1) return { slug: null, zoneToken: m1[1], code: m1[2] };
   return null;
 }
 
@@ -67,7 +72,7 @@ export function parseMatsafeQR(text){
   if(!raw) return { kind:'empty', raw };
 
   const act = activationFrom(raw);
-  if(act) return { kind:'activate', zoneToken: act.zoneToken, code: act.code, raw };
+  if(act) return { kind:'activate', slug: act.slug, zoneToken: act.zoneToken, code: act.code, raw };
 
   if(looksLikeValidation(raw)){
     const token = zoneTokenFrom(raw);

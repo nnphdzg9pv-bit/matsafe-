@@ -145,7 +145,7 @@ function handle(raw, fromManual){
   const r = parseMatsafeQR(raw);
   if(r.kind==='activate'){
     result('ok','Activation reconnue','Activation de votre accès…');
-    const dest='club.html?activate='+encodeURIComponent(r.code)+(r.zoneToken?('&z='+encodeURIComponent(r.zoneToken)):'');
+    const dest='club.html?activate='+encodeURIComponent(r.code)+(r.zoneToken?('&z='+encodeURIComponent(r.zoneToken)):'')+(r.slug?('&slug='+encodeURIComponent(r.slug)):'');
     setTimeout(()=>{ location.href = dest; }, 650);
     return;
   }

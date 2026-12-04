@@ -25,6 +25,8 @@
     C.MATSAFE_CLUB_NAME   = e.name;
     C.MATSAFE_CLUB_ID     = e.clubId;
     C.MATSAFE_ENROLL_ZONE = e.enrollZone;
+    // Nom officiel de la salle connue (cohérence de l'affichage, ex. après bascule).
+    try{ localStorage.setItem('matsafe_club_name', e.name); }catch(_){ }
   }
   // Slug inconnu : on n'expose ni clubId ni jeton → l'enrôlement échoue
   // proprement (« club inconnu ») au lieu de relier l'appareil au mauvais club.

@@ -2750,17 +2750,31 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   }
 
 
-  /* Enrôlement automatique depuis un QR d'activation scanné (?activate=CODE&z=ZONE). */
+  /* Enrôlement automatique depuis un QR d'activation scanné (?activate=CODE&z=ZONE&slug=SLUG).
+     Si le QR porte une autre salle que celle affichée, on bascule l'affichage dessus. */
+  function _prettySlug(s){ return (!s || s==='cube-fight-club') ? 'Le Cube Fight Club' : String(s).replace(/[-_]+/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase();}); }
   (function(){
+    // Au rechargement après bascule de salle : confirme l'activation.
+    try{ var done = sessionStorage.getItem('ms_activated'); if(done!==null){ sessionStorage.removeItem('ms_activated'); setTimeout(function(){ try{ renderAuthStatus(); }catch(_){ } try{ toast('Accès activé'+(done?(' — '+done):'')); }catch(_){ } }, 500); } }catch(_){ }
     try{
       var p = new URLSearchParams(location.search);
       var code = p.get('activate'); if(!code) return;
       var z = p.get('z') || undefined;
-      try{ history.replaceState(null,'',location.pathname + location.hash); }catch(_){ }
+      var slug = p.get('slug') || '';
+      var curSlug = (window.MATSAFE_CONFIG && (window.MATSAFE_CONFIG.slug || window.MATSAFE_CONFIG.MATSAFE_SLUG)) || 'cube-fight-club';
+      try{ history.replaceState(null,'',location.pathname); }catch(_){ }
       if(!window.MatSafeAuth){ try{ toast('Activation indisponible.'); }catch(_){ } return; }
       try{ toast('Activation en cours…'); }catch(_){ }
       MatSafeAuth.redeem(code, null, z).then(function(r){
-        if(r && r.ok){ try{ renderAuthStatus(); }catch(_){ } try{ toast('Accès activé — '+((r.member&&r.member.name)||'')); }catch(_){ } }
+        if(r && r.ok){
+          if(slug && slug!==curSlug){
+            // Bascule vers la salle du QR puis recharge pour tout réafficher proprement.
+            try{ localStorage.setItem('matsafe_club_slug', slug); localStorage.setItem('matsafe_club_name', _prettySlug(slug)); }catch(_){ }
+            try{ sessionStorage.setItem('ms_activated', (r.member&&r.member.name)||''); }catch(_){ }
+            location.reload(); return;
+          }
+          try{ renderAuthStatus(); }catch(_){ } try{ toast('Accès activé — '+((r.member&&r.member.name)||'')); }catch(_){ }
+        }
         else { try{ toast('Activation impossible : '+authErrText(r&&r.error, r&&r.remainingAttempts)); }catch(_){ } }
       }).catch(function(){ try{ toast('Activation impossible.'); }catch(_){ } });
     }catch(_){ }
