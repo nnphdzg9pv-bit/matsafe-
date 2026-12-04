@@ -190,8 +190,8 @@ async function start(){
   if(!TOKEN && !DEMO){ return fail('QR invalide','Ce lien ne correspond à aucune zone. Scannez le QR du tatami.'); }
   if(DEMO){
     CTX={ zone:{ name:'Tatami' }, members:[
-      {id:'1',name:'Simon',role:'Référent hygiène'},{id:'2',name:'Fabio',role:'Coach'},
-      {id:'3',name:'François',role:'Coach'},{id:'4',name:'Thierry',role:'Coach'}] };
+      {id:'1',name:'Alex',role:'Référent hygiène'},{id:'2',name:'Sam',role:'Coach'},
+      {id:'3',name:'Noa',role:'Coach'},{id:'4',name:'Jo',role:'Coach'}] };
     return renderValidate();
   }
   try{
