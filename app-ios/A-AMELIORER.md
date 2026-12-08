@@ -12,12 +12,11 @@
   nom renvoyé par le serveur dès que possible.
 
 ## Formulations / conformité (à relire avant publication)
-- **[P1] Mot « label ».** `index.html` (slogan + écran de bienvenue) : « Le **label** d'hygiène des sports
-  de combat ». La règle interdit « label officiel » et « certifié » ; « label » seul peut encore laisser
-  croire à une certification. → Reformuler (ex. « Le suivi d'hygiène… », « L'app d'hygiène… ») et
-  **valider le texte public avant diffusion**.
-- **[P2] « QR du tatami ».** `scan.html`, `index.html` — on parle de « tatami » alors que le protocole
-  couvre d'autres zones (vestiaires, douches, matériel…). → Formulation plus neutre (« QR de la zone »).
+- ~~**[P1] Mot « label ».**~~ ✅ **Fait** — slogan reformulé en « **Le suivi d'hygiène des sports de
+  combat** » (choix validé) partout dans l'appli : accueil, écran de bienvenue, Aide, À propos.
+  *(Note : le site public `/docs` utilise peut-être encore « label » — à traiter séparément, hors appli.)*
+- ~~**[P2] « QR du tatami ».**~~ ✅ **Fait** — remplacé par « **QR de la zone** » dans Scanner, l'accueil,
+  l'Aide et le message d'erreur de validation.
 - **[P2] Téléconsultation (Kry).** `fighter.html` — en France, Kry opère sous la marque **Livi**
   (kry.fr redirige). Vérifier le **lien** et le **nom affiché** du partenaire, et que le lien est actif,
   avant publication. (Le texte reste conforme : aucune promesse de gratuité ni d'efficacité.)

@@ -187,7 +187,7 @@ function finishDone(t){
 /* ---------- Démarrage ---------- */
 async function start(){
   show('s-loading');
-  if(!TOKEN && !DEMO){ return fail('QR invalide','Ce lien ne correspond à aucune zone. Scannez le QR du tatami.'); }
+  if(!TOKEN && !DEMO){ return fail('QR invalide','Ce lien ne correspond à aucune zone. Scannez le QR de la zone.'); }
   if(DEMO){
     CTX={ zone:{ name:'Tatami' }, members:[
       {id:'1',name:'Alex',role:'Référent hygiène'},{id:'2',name:'Sam',role:'Coach'},
