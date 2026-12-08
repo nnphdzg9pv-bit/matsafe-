@@ -5,10 +5,8 @@
 > Chaque point indique le **fichier / écran** concerné et une **priorité** indicative (P1 = gênant, P2 = moyen, P3 = cosmétique).
 
 ## Cohérence du nom de salle (multi-salles)
-- **[P1] Pied de page figé sur « Le Cube Fight Club ».** `index.html` — le bas de l'accueil affiche
-  « Le Cube Fight Club · réseau MatSafe » en dur : il **ne suit pas** la salle sélectionnée (seule la
-  pastille se met à jour). Après avoir basculé sur une autre salle, le pied reste « Le Cube Fight Club ».
-  → Faire suivre le nom de la salle active (ou retirer le nom du pied).
+- ~~**[P1] Pied de page figé sur « Le Cube Fight Club ».**~~ ✅ **Fait** (`52f33f8`) — le pied de page
+  suit maintenant la salle active, en cohérence avec la pastille.
 - **[P3] Nom de salle « joli » générique.** `index.html` / `club.html` — une salle inconnue est affichée en
   transformant le slug (`ma-salle` → « Ma Salle »). Acceptable en dépannage, mais à remplacer par le vrai
   nom renvoyé par le serveur dès que possible.
@@ -25,9 +23,8 @@
   avant publication. (Le texte reste conforme : aucune promesse de gratuité ni d'efficacité.)
 
 ## Résidus de développement
-- **[P1] Numéro de version « brut ».** `club.html` — le panneau latéral affiche
-  « MatSafe Club · v13.20-17h11 » (horodatage de dev). → Retirer ou remplacer par une vraie version
-  d'appli (ex. v1.0).
+- ~~**[P1] Numéro de version « brut ».**~~ ✅ **Fait** (`52f33f8`) — l'horodatage de dev retiré de
+  l'affichage (« MatSafe Club »). Le marqueur interne de détection de mise à jour est conservé.
 - **[P2] En-tête « Espace coach / MatSafe » + libellé photo.** `club.html` (panneau latéral) — l'intitulé
   est générique et l'aperçu de profil garde l'`aria-label` « Agrandir la photo du référent » alors que la
   photo a été retirée. → Nettoyer le libellé.
