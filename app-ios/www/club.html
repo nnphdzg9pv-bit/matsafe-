@@ -2061,7 +2061,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   // Message d'état (non autorisé / erreur réseau) ; '' si tout va bien.
   // En mode pilote, le bandeau « non autorisé » est supprimé (jamais affiché).
   function clubStateMsg(state){
-    if(state==='unauth') return pilotOpen() ? '' : 'Cet appareil n’est pas autorisé à voir les données du club. Réglages → Authentification du poste.';
+    if(state==='unauth') return pilotOpen() ? '' : 'Activez ce poste pour afficher les données du club : Réglages → Authentification du poste.';
     if(state==='neterror') return 'Connexion impossible, réessayez.';
     return '';
   }
