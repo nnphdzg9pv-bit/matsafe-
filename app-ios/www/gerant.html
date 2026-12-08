@@ -164,17 +164,64 @@
 
 <script src="offline.js"></script>
 <script type="module">
-import { createClient } from './vendor/supabase.js';
 import { haptic } from './native.js';
-import { toString as qrToString } from './vendor/qrcode.js';
+// Librairie Supabase (~250 Ko) RETIRÉE de l'écran gérant : on parle directement aux API
+// REST (GoTrue + PostgREST) via fetch, comme le reste de l'appli. qrcode.js est chargé
+// à la demande (seulement au moment de générer un QR). -> démarrage bien plus léger.
 
 const CFG = {
   URL: 'https://enhyrejspgjywnqgmoth.supabase.co',
   KEY: 'sb_publishable_XpZfOO9EvD9REVqvYoSp4Q_bLY7-MLc', // clé PUBLIQUE uniquement
 };
-const sb = createClient(CFG.URL, CFG.KEY, { auth:{ persistSession:true, autoRefreshToken:true } });
 const $ = (id)=>document.getElementById(id);
 const ROLE_LABEL = { club_direction:'Direction', hygiene_referent:'Référent', coach:'Coach', cleaning_staff:'Intervenant' };
+
+/* ===== Authentification légère (GoTrue + PostgREST via fetch) =====================
+   Session persistée en local ; jeton d'accès rafraîchi à l'expiration. Aucune grosse
+   librairie chargée. Clé PUBLIQUE uniquement. */
+const SKEY = 'ms_gerant_session_v1';
+let SESSION = null;
+function _loadSess(){ try{ var r=localStorage.getItem(SKEY); if(r){ var s=JSON.parse(r); if(s && s.access_token && s.refresh_token) return s; } }catch(_){} return null; }
+function _saveSess(s){ SESSION=s; try{ localStorage.setItem(SKEY, JSON.stringify(s)); }catch(_){} }
+function _clearSess(){ SESSION=null; try{ localStorage.removeItem(SKEY); }catch(_){} }
+function _norm(raw){ var now=Date.now(); var exp = raw.expires_at ? Number(raw.expires_at)*1000 : (now + (Number(raw.expires_in||3600))*1000); return { access_token:raw.access_token, refresh_token:raw.refresh_token, expires_at:exp, user:raw.user || (SESSION&&SESSION.user) || null }; }
+function _authHeaders(bearer){ return { 'apikey':CFG.KEY, 'Authorization':'Bearer '+(bearer||CFG.KEY), 'Content-Type':'application/json' }; }
+async function _goTrue(path, body){
+  const res = await fetch(CFG.URL+'/auth/v1'+path, { method:'POST', headers:{ 'apikey':CFG.KEY, 'Content-Type':'application/json' }, body: JSON.stringify(body||{}) });
+  const j = await res.json().catch(()=>({}));
+  if(!res.ok){ const e=new Error(String((j&&(j.error_description||j.msg||j.error_code||j.error))||('http_'+res.status))); e.status=res.status; e.body=j; throw e; }
+  return j;
+}
+async function signInPassword(email, password){
+  const raw = await _goTrue('/token?grant_type=password', { email, password });
+  if(!raw.access_token) throw new Error('no_token');
+  _saveSess(_norm(raw)); return SESSION;
+}
+async function _refresh(s){
+  const raw = await _goTrue('/token?grant_type=refresh_token', { refresh_token:s.refresh_token });
+  if(!raw.access_token) throw new Error('refresh_failed');
+  _saveSess(_norm(raw)); return SESSION;
+}
+async function accessToken(){
+  if(!SESSION) SESSION=_loadSess();
+  if(!SESSION) return null;
+  if(SESSION.expires_at - 60000 > Date.now()) return SESSION.access_token;   // encore valide
+  try{ await _refresh(SESSION); return SESSION.access_token; }catch(_){ _clearSess(); return null; }
+}
+async function rest(method, pathQuery, body, extra){
+  const tok = await accessToken(); if(!tok) return { ok:false, status:401, body:null };
+  const h = Object.assign(_authHeaders(tok), extra||{});
+  const res = await fetch(CFG.URL+'/rest/v1'+pathQuery, { method, headers:h, body: (body!=null?JSON.stringify(body):undefined) });
+  let j=null; try{ j=await res.json(); }catch(_){}
+  return { ok:res.ok, status:res.status, body:j };
+}
+async function callFn(slug, body){
+  const tok = await accessToken();
+  const res = await fetch(CFG.URL+'/functions/v1/'+slug, { method:'POST', headers:_authHeaders(tok), body: JSON.stringify(body||{}) });
+  let j=null; try{ j=await res.json(); }catch(_){}
+  return { ok:res.ok, status:res.status, body:j };
+}
+function doSignOut(){ var t=SESSION&&SESSION.access_token; _clearSess(); if(t){ try{ fetch(CFG.URL+'/auth/v1/logout?scope=local', { method:'POST', headers:_authHeaders(t) }); }catch(_){} } }
 
 let CLUB = null; // { id, name, slug }
 let TEAM = [];   // membres actifs (pour le sélecteur « Activer un coach »)
@@ -192,40 +239,42 @@ async function doLogin(){
   const email = $('email').value.trim(), password = $('password').value;
   if(!email || !password){ $('loginMsg').className='msg err'; $('loginMsg').textContent='Entrez votre e-mail et votre mot de passe.'; return; }
   $('loginBtn').disabled = true; $('loginMsg').className='msg'; $('loginMsg').textContent='Connexion…';
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  $('loginBtn').disabled = false;
-  if(error){
+  try{ await signInPassword(email, password); }
+  catch(err){
+    $('loginBtn').disabled = false;
+    const msg = ((err && err.message)||'') + ' ' + ((err && err.body && (err.body.error_description||err.body.msg||err.body.error_code))||'');
     $('loginMsg').className='msg err';
-    $('loginMsg').textContent = /confirm/i.test(error.message) ? "Compte non confirmé : validez l'e-mail reçu, puis réessayez."
+    $('loginMsg').textContent = /confirm/i.test(msg) ? "Compte non confirmé : validez l'e-mail reçu, puis réessayez."
       : "E-mail ou mot de passe incorrect.";
     haptic('warning'); return;
   }
+  $('loginBtn').disabled = false;
   try{ localStorage.setItem('ms_gerant_email', email); }catch(_){}
   haptic('success'); show('loading'); await loadDash();
 }
 
 /* --- Chargement du tableau de bord --- */
 async function loadDash(){
-  // Session locale (aucun aller-retour réseau) : l'utilisateur vient d'être authentifié
-  // (login) ou la session a été restaurée au démarrage. getUser() ferait un appel réseau
-  // redondant ; getSession() lit en local → chargement bien plus rapide.
-  const { data:{ session } } = await sb.auth.getSession();
-  const user = session && session.user;
-  if(!user){ show('login'); return; }
-  // Club(s) où je suis Direction
-  const { data: mems, error } = await sb.from('club_members')
-    .select('club_id, role_in_club, display_name, clubs(name, public_slug, matsafe_code)')
-    .eq('user_id', user.id).eq('active', true).eq('role_in_club','club_direction');
-  if(error){ show('login'); $('loginMsg').className='msg err'; $('loginMsg').textContent='Connexion établie, mais lecture impossible. Réessayez.'; return; }
-  if(!mems || !mems.length){
+  // Session locale (aucun aller-retour inutile) ; rafraîchit le jeton seulement si expiré.
+  const tok = await accessToken();
+  const user = SESSION && SESSION.user;
+  if(!tok || !user){ show('login'); return; }
+  // Club(s) où je suis Direction (PostgREST : embed clubs(...)).
+  const q = '/club_members?select=club_id,role_in_club,display_name,clubs(name,public_slug,matsafe_code)'
+          + '&user_id=eq.' + encodeURIComponent(user.id) + '&active=eq.true&role_in_club=eq.club_direction';
+  const r = await rest('GET', q);
+  if(!r.ok){ show('login'); $('loginMsg').className='msg err'; $('loginMsg').textContent='Connexion établie, mais lecture impossible. Réessayez.'; return; }
+  const mems = r.body || [];
+  if(!mems.length){
     show('login');
     $('loginMsg').className='msg err';
     $('loginMsg').textContent="Ce compte n'est pas (encore) gérant d'une salle. Contactez MatSafe pour être rattaché.";
-    await sb.auth.signOut();
+    doSignOut();
     return;
   }
   const m = mems[0];
-  CLUB = { id:m.club_id, name:(m.clubs?.name||'Ma salle'), slug:(m.clubs?.public_slug||m.clubs?.matsafe_code||'') };
+  const cl = Array.isArray(m.clubs) ? m.clubs[0] : m.clubs;   // PostgREST : objet (to-one) ou tableau selon la version
+  CLUB = { id:m.club_id, name:((cl&&cl.name)||'Ma salle'), slug:((cl&&(cl.public_slug||cl.matsafe_code))||'') };
   $('hello').textContent = 'Bonjour, ' + (m.display_name || 'Direction');
   $('clubName').textContent = CLUB.name;
   // Mémorise la salle active pour que l'espace Club ouvre la bonne salle
@@ -278,13 +327,15 @@ async function genActivation(){
   actMemberName = (sel.options[sel.selectedIndex]?.textContent || '').split(' · ')[0];
   haptic('medium'); $('actGen').disabled=true; $('actRegen').disabled=true;
   $('actMsg').className='msg'; $('actMsg').textContent='Génération…';
-  const { data, error } = await sb.functions.invoke('activation-generate', { body:{ clubId: CLUB.id, memberId, singleUse:true, ttlMinutes:10 } });
+  const resp = await callFn('activation-generate', { clubId: CLUB.id, memberId, singleUse:true, ttlMinutes:10 });
   $('actGen').disabled=false; $('actRegen').disabled=false;
-  if(error || !data || !data.code || !data.zoneToken){
+  const data = resp.body;
+  if(!resp.ok || !data || !data.code || !data.zoneToken){
     $('actMsg').className='msg err'; $('actMsg').textContent="Impossible de générer le QR. Réessayez."; haptic('warning'); return;
   }
   $('actMsg').textContent='';
   try{
+    const { toString: qrToString } = await import('./vendor/qrcode.js');   // chargé à la demande
     const svg = await qrToString(qrPayload(data.zoneToken, data.code, CLUB.slug), { type:'svg', margin:1, errorCorrectionLevel:'M', color:{ dark:'#1C1C1E', light:'#ffffff' } });
     $('qrimg').innerHTML = svg;
   }catch(_){ $('qrimg').innerHTML=''; }
@@ -312,12 +363,13 @@ function startCountdown(expiresAt){
 /* --- Équipe --- */
 async function loadTeam(){
   if(!CLUB) return;
-  const { data, error } = await sb.from('club_members')
-    .select('id, display_name, role_in_club, role_label').eq('club_id', CLUB.id).eq('active', true)
-    .order('role_in_club').order('display_name');
+  const q = '/club_members?select=id,display_name,role_in_club,role_label'
+          + '&club_id=eq.' + encodeURIComponent(CLUB.id) + '&active=eq.true&order=role_in_club,display_name';
+  const r = await rest('GET', q);
   const ul = $('teamList'); ul.innerHTML='';
-  if(error){ $('teamMsg').className='msg err'; $('teamMsg').textContent='Lecture de l’équipe impossible.'; return; }
-  TEAM = data || [];
+  if(!r.ok){ $('teamMsg').className='msg err'; $('teamMsg').textContent='Lecture de l’équipe impossible.'; return; }
+  const data = r.body || [];
+  TEAM = data;
   (data||[]).forEach(m=>{
     const li=document.createElement('li');
     const role = m.role_label || ROLE_LABEL[m.role_in_club] || '';
@@ -337,9 +389,9 @@ async function addMember(){
   const name = $('newName').value.trim(); const role = $('newRole').value;
   if(!name){ $('teamMsg').className='msg err'; $('teamMsg').textContent='Entrez un nom.'; return; }
   haptic('light'); $('addBtn').disabled=true; $('teamMsg').className='msg'; $('teamMsg').textContent='Ajout…';
-  const { error } = await sb.from('club_members').insert({ club_id:CLUB.id, display_name:name, role_in_club:role, role_label:(ROLE_LABEL[role]||'Coach'), active:true });
+  const r = await rest('POST', '/club_members', { club_id:CLUB.id, display_name:name, role_in_club:role, role_label:(ROLE_LABEL[role]||'Coach'), active:true }, { 'Prefer':'return=minimal' });
   $('addBtn').disabled=false;
-  if(error){ $('teamMsg').className='msg err'; $('teamMsg').textContent="Ajout impossible."; haptic('warning'); return; }
+  if(!r.ok){ $('teamMsg').className='msg err'; $('teamMsg').textContent="Ajout impossible."; haptic('warning'); return; }
   $('newName').value=''; $('teamMsg').textContent=''; haptic('success'); loadTeam();
 }
 async function removeMember(id, name){
@@ -347,32 +399,33 @@ async function removeMember(id, name){
   if(!confirm('Retirer '+(name||'ce membre')+' ? Son appareil perdra l’accès.')) return;
   haptic('medium'); $('teamMsg').className='msg'; $('teamMsg').textContent='Retrait…';
   // 1) couper l'accès des appareils reliés (fonction sécurisée, direction uniquement)
-  await sb.functions.invoke('binding-revoke', { body:{ clubId:CLUB.id, memberId:id } }).catch(()=>{});
+  try{ await callFn('binding-revoke', { clubId:CLUB.id, memberId:id }); }catch(_){}
   // 2) désactiver le membre
-  const { error } = await sb.from('club_members').update({ active:false }).eq('id', id).eq('club_id', CLUB.id);
-  if(error){ $('teamMsg').className='msg err'; $('teamMsg').textContent="Retrait impossible."; haptic('warning'); return; }
+  const r = await rest('PATCH', '/club_members?id=eq.' + encodeURIComponent(id) + '&club_id=eq.' + encodeURIComponent(CLUB.id), { active:false }, { 'Prefer':'return=minimal' });
+  if(!r.ok){ $('teamMsg').className='msg err'; $('teamMsg').textContent="Retrait impossible."; haptic('warning'); return; }
   $('teamMsg').textContent=''; haptic('success'); loadTeam();
 }
 
 /* --- Déconnexion --- */
-$('logoutBtn').addEventListener('click', async ()=>{ haptic('light'); await sb.auth.signOut(); CLUB=null; show('login'); $('email').value=''; $('password').value=''; });
+$('logoutBtn').addEventListener('click', ()=>{ haptic('light'); doSignOut(); CLUB=null; show('login'); $('password').value=''; });
 
 /* --- Suppression de compte (exigence Apple : l'utilisateur peut supprimer son compte depuis l'appli) --- */
 $('deleteBtn').addEventListener('click', async ()=>{
   if(!confirm('Supprimer définitivement votre compte gérant ?\n\nVos accès et vos données de compte seront effacés. Cette action est irréversible.')) return;
   haptic('warning');
   $('deleteMsg').className='msg'; $('deleteMsg').textContent='Suppression en cours…';
-  const { error } = await sb.rpc('account_self_delete');
-  if(error){
+  const r = await rest('POST', '/rpc/account_self_delete', {});
+  if(!r.ok){
     $('deleteMsg').className='msg err';
-    if(/sole_director|un autre g[ée]rant/i.test(error.message || '')){
+    const emsg = (r.body && (r.body.message||r.body.error||r.body.hint)) || '';
+    if(/sole_director|un autre g[ée]rant/i.test(emsg)){
       $('deleteMsg').textContent="Désignez un autre gérant avant de supprimer votre compte.";
     } else {
       $('deleteMsg').textContent="Suppression impossible pour le moment. Réessayez, ou contactez MatSafe.";
     }
     haptic('error'); return;
   }
-  try{ await sb.auth.signOut(); }catch(_){ }
+  doSignOut();
   try{ localStorage.removeItem('matsafe_club_slug'); localStorage.removeItem('matsafe_club_name'); }catch(_){ }
   haptic('success');
   alert('Votre compte a été supprimé.');
@@ -380,14 +433,14 @@ $('deleteBtn').addEventListener('click', async ()=>{
 });
 
 /* --- Au chargement : session existante ? --- */
-// Jeton de session Supabase présent en local ? (clé « sb-<ref>-auth-token »)
-function hasStoredSession(){ try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(/^sb-.*-auth-token$/.test(k)){ var v=localStorage.getItem(k); if(v && v!=='null' && v!=='undefined') return true; } } }catch(_){} return false; }
+// Session légère présente en local ? (clé ms_gerant_session_v1)
+function hasStoredSession(){ try{ return !!localStorage.getItem(SKEY); }catch(_){ return false; } }
 // Pré-remplit l'e-mail du dernier gérant (confort ; aucun mot de passe stocké).
 try{ var _ge=localStorage.getItem('ms_gerant_email'); if(_ge && $('email') && !$('email').value) $('email').value=_ge; }catch(_){}
 // Pas de session -> formulaire tout de suite. Session -> on garde l'écran de chargement
 // (jamais le formulaire) pour l'effet « reste connecté », puis on charge le tableau de bord.
 if(!hasStoredSession()) show('login');
-(async()=>{ try{ const { data:{ session } } = await sb.auth.getSession(); if(session && session.user && !session.user.is_anonymous){ await loadDash(); } else { show('login'); } }catch(_){ show('login'); } })();
+(async()=>{ try{ const tok = await accessToken(); if(tok && SESSION && SESSION.user){ await loadDash(); } else { show('login'); } }catch(_){ show('login'); } })();
 </script>
 </body>
 </html>
