@@ -88,6 +88,17 @@ Tables : `shop_products` (catalogue), `shop_stock` (un compteur par produit : en
 
 ---
 
+### Simulation sur la vraie base (08/12, annulée à la fin, rien conservé)
+
+- **[FAIT]** Scénario rejoué dans un bloc annulé (« SIMULATION_ANNULEE ») sur le projet réel, compte gérant du Cube Fight Club :
+  départ 10/0 → commande de 2 (2,00 € TTC) : 10/2 bloqués → paiement : 8/0, statut « payée », 1 paiement, 1 seule vente au journal →
+  même notification : « déjà traité » → autre notification : « déjà payée » → abandon d'une commande de 1 : 8/1 puis rendu 8/0 →
+  remboursement total avant expédition : 10/0, « remboursée » → 2e avis du même remboursement : « déjà enregistré » →
+  commande de 4 (max 3) : refusée.
+- **[FAIT]** Vérifié après coup : 0 commande, 0 paiement, 0 notification, stock 10/0 (tout a été annulé).
+- Effet visible : les numéros de commande MS-2026-00001 à 00003 ont été consommés par la simulation ; la première vraie commande portera le numéro **MS-2026-00004**.
+- **Reste non testé** : la partie Stripe (page de paiement, notifications réelles, signature). Elle demande un paiement fait par le client sur un **ordinateur** (la page de test ne fonctionne pas sur iPhone). Le client ne connaissait pas son mot de passe : il peut en définir un lui-même dans Supabase → SQL Editor (voir la conversation), ou attendre l'onglet Boutique de l'appli.
+
 ## 6. Réglages TEMPORAIRES à retirer
 
 ### `SHOP_ALLOWED_ORIGINS = null`  **[TEMPORAIRE]**
