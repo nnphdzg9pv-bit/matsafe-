@@ -56,6 +56,11 @@
 - [ ] **5.7** **Se déconnecter** ramène à l'écran de connexion.
 
 ## 6. Activation d'un coach (QR à usage unique)
+> Sur la **démo**, le poste **doit être activé** pour que l'espace Club affiche les données
+> (c'est voulu : l'activation est réellement testée). Deux façons d'activer le poste :
+> **Scanner** (code/QR) **ou** **Club → Réglages → Authentification du poste → Activer**
+> (choisir le membre + saisir le code). *(Sur le Cube, mode pilote : cet écran reste masqué.)*
+
 - [ ] **6.1** Gérant → **Activer un coach** → choisir un membre → **Générer le QR**.
 - [ ] **6.2** Le **QR** s'affiche + un **code de secours à 6 chiffres** + un **compte à rebours (10 min)**.
 - [ ] **6.3** **Régénérer** produit un nouveau code (l'ancien ne doit plus marcher).

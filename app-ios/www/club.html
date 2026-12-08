@@ -1253,7 +1253,12 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
     //         SECURITY DEFINER et la seule clé publishable (jamais de service_role).
     // true  = réactive l'authentification du poste (Réglages → Authentification),
     //         comportement d'avant-pilote. (Repasser aussi clubs.pilot_open=false.)
-    requireEnrollment: (C.MATSAFE_REQUIRE_ENROLLMENT === undefined ? false : !!C.MATSAFE_REQUIRE_ENROLLMENT)
+    // Défaut PAR SALLE : Cube (pilote) = false ; toute autre salle = true → activation du
+    // poste requise + écran « Authentification du poste » visible dans Réglages.
+    // Surcharge explicite toujours possible via MATSAFE_CONFIG.MATSAFE_REQUIRE_ENROLLMENT.
+    requireEnrollment: (C.MATSAFE_REQUIRE_ENROLLMENT === undefined
+      ? ((C.MATSAFE_SLUG || 'cube-fight-club') !== 'cube-fight-club')
+      : !!C.MATSAFE_REQUIRE_ENROLLMENT)
   };
   function rpc(fn, body){
     return fetch(CFG.url+'/rest/v1/rpc/'+fn, {
@@ -2065,6 +2070,9 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   function clubRead(fn){
     var A = window.MatSafeAuth;
     if(!(A && A.callRpc)) return Promise.resolve({ state:'unauth' });
+    // Hors pilote ET poste non activé : la lecture serait refusée (403). On l'évite
+    // (état « unauth » → l'UI invite à activer le poste). Le Cube (pilote) n'est pas concerné.
+    try{ if(!pilotOpen() && A.isEnrolled && !A.isEnrolled()) return Promise.resolve({ state:'unauth' }); }catch(_){ }
     var slug = (window.MATSAFE_CONFIG && window.MATSAFE_CONFIG.slug) || 'cube-fight-club';
     return A.callRpc(fn, { p_slug:slug }).then(function(res){
       if(res && res.ok && !(res.body && res.body.error)) return { state:'ok', rows:(Array.isArray(res.body)?res.body:[]) };
@@ -2630,6 +2638,8 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
     });
   }
   function refreshTeam(){
+    // Hors pilote ET poste non activé : lecture refusée → on garde le cache (pas de 403).
+    try{ if(!pilotOpen() && window.MatSafeAuth && MatSafeAuth.isEnrolled && !MatSafeAuth.isEnrolled()) return; }catch(_){ }
     teamApi({action:'list'}).then(function(rows){ saveTeam(teamFromRows(rows)); renderTeam(); }).catch(function(){ /* garde le cache */ });
   }
 
