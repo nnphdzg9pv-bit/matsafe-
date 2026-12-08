@@ -113,7 +113,9 @@ Sert uniquement à la page de test ouverte depuis l'ordinateur (le navigateur se
    (adresses exactes séparées par une virgule, sans espace, sans « / » final ; ajouter seulement les adresses réellement utilisées).
 4. Enregistrer. Effet immédiat, sans redéploiement.
 
-**L'appli :** une appli mobile native n'est pas soumise à ce réglage (il ne concerne que les pages web ouvertes dans un navigateur). Il n'y a donc rien à y ajouter pour l'appli. Seulement si l'appli était une page web (version navigateur), ajouter son adresse exacte (ex. `https://app.matsafe.fr`). **À confirmer** : nature de l'appli (code non trouvé, voir §8).
+**L'appli (CORRIGÉ après lecture du code) :** l'appli est une appli Capacitor : ses pages tournent dans une vue web dont l'adresse sur iPhone est `capacitor://localhost`. Ses appels à `shop-checkout` **sont donc soumis à ce réglage**. Il faut ajouter `capacitor://localhost` (et `http://localhost` si une version Android est publiée un jour).
+Valeur finale recommandée : `https://matsafe.fr,https://www.matsafe.fr,capacitor://localhost`
+(à mettre en place au plus tard avec la version 1.1 de l'appli ; la valeur `null` est retirée à ce moment-là).
 
 Dans tous les cas, chaque commande exige la connexion d'un gérant : ce réglage n'est pas la protection principale.
 
@@ -147,7 +149,12 @@ Dans tous les cas, chaque commande exige la connexion d'un gérant : ce réglage
 1. **[À FAIRE]** Réussir le test de paiement de bout en bout (§5), puis abandon et remboursement.
 2. **[À FAIRE]** Vrai catalogue : produits, prix HT, TVA, taille de palette, délai fournisseur, seuil d'alerte, stock actuel (SQL à montrer avant).
 3. **[À FAIRE]** Fiches de facturation / livraison des clubs (`shop_club_accounts`).
-4. **[À FAIRE]** Onglet Boutique dans l'espace gérant de l'appli : **code de l'appli introuvable** (seul le dépôt `matsafe-` est accessible, il ne contient que des maquettes HTML) → demander où il se trouve.
+4. **[DÉCISION 08/12]** Onglet Boutique dans l'espace gérant de l'appli = **version 1.1**, publiée **après** la première version sur l'App Store.
+   - Code de l'appli : dépôt `nnphdzg9pv-bit/matsafe-`, branche **`app-ios`**, dossier `app-ios/www` (`gerant.html` = espace gérant, `club.html` = coach, `fighter.html` = adhérent). Appli Capacitor 9, identifiant `fr.matsafe.app`.
+   - **Ne pas modifier la branche `app-ios`** tant que la 1.0 n'est pas publiée.
+   - **Ne jamais toucher au dossier `/docs`** (pages publiques des QR du Cube, sur une autre branche).
+   - Travail préparé sur une branche séparée **`boutique-app`**, créée à partir de `app-ios`, après validation du plan par le client.
+   - À prévoir pour la 1.1 : `capacitor://localhost` dans `SHOP_ALLOWED_ORIGINS` ; mise à jour de la fiche App Store (confidentialité : « Achats / historique d'achats » ; note pour la revue Apple : produits physiques payés via Stripe, hors achat intégré).
 5. **[À FAIRE, avec accord]** Page Boutique sur matsafe.fr (connexion gérant, même fonction `shop-checkout`, canal « site »).
 6. **[À FAIRE]** Activer le filet de sécurité pg_cron (rend toutes les 10 min les réservations expirées si Stripe n'a pas prévenu), voir section 19 du SQL de migration (à montrer avant).
 7. **[À FAIRE]** Frais de livraison / transporteur, CGV, mentions légales, factures (option Stripe `SHOP_STRIPE_INVOICES=1`, payante).
