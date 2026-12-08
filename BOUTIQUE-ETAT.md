@@ -154,6 +154,7 @@ Dans tous les cas, chaque commande exige la connexion d'un gérant : ce réglage
    - **Ne pas modifier la branche `app-ios`** tant que la 1.0 n'est pas publiée.
    - **Ne jamais toucher au dossier `/docs`** (pages publiques des QR du Cube, sur une autre branche).
    - Travail préparé sur une branche séparée **`boutique-app`**, créée à partir de `app-ios`, après validation du plan par le client.
+   - **[FAIT 08/12, en attente]** Onglet codé sur `boutique-app` (commit 405db0f) : carte « Boutique » + écran (produits, + / −, total TTC, « Payer par carte », Mes commandes). Paiement dans une fenêtre Safari par-dessus l'appli (module `@capacitor/browser`, option A choisie par le client). Testé dans un navigateur avec de fausses données : OK. Détails et étapes Mac dans `app-ios/BOUTIQUE-V1.1.md` sur cette branche. Reste : `npm install` + `npx cap sync ios` sur le Mac, test TestFlight.
    - À prévoir pour la 1.1 : `capacitor://localhost` dans `SHOP_ALLOWED_ORIGINS` ; mise à jour de la fiche App Store (confidentialité : « Achats / historique d'achats » ; note pour la revue Apple : produits physiques payés via Stripe, hors achat intégré).
 5. **[À FAIRE, avec accord]** Page Boutique sur matsafe.fr (connexion gérant, même fonction `shop-checkout`, canal « site »).
 6. **[À FAIRE]** Activer le filet de sécurité pg_cron (rend toutes les 10 min les réservations expirées si Stripe n'a pas prévenu), voir section 19 du SQL de migration (à montrer avant).
