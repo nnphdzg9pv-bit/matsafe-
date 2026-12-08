@@ -147,7 +147,11 @@ Dans tous les cas, chaque commande exige la connexion d'un gérant : ce réglage
 
 ### Version 1
 1. **[À FAIRE]** Réussir le test de paiement de bout en bout (§5), puis abandon et remboursement.
-2. **[À FAIRE]** Vrai catalogue : produits, prix HT, TVA, taille de palette, délai fournisseur, seuil d'alerte, stock actuel (SQL à montrer avant).
+2. **[FAIT 08/12, mode test]** Catalogue enregistré dans Supabase (aucun nom de fabricant affiché) :
+   - `MS-DESINF-5L-EUCA` Désinfectant MatSafe 5 L Eucalyptus et `MS-DESINF-5L-PAMP` Désinfectant MatSafe 5 L Pamplemousse ;
+   - 25,00 € HT, TVA 20 % (30,00 € TTC), max 10 bidons par commande, palette de 128, stock de départ 0, délai fournisseur 14 j + préparation 2 j.
+   - ⚠️ **À valider avant la première vraie vente : le nom « Désinfectant MatSafe »** (produit en marque blanche Hagral). Ne pas vendre en réel tant que ce nom n'est pas validé.
+   - Reste : retirer le produit `TEST-1EUR` après les tests (SQL à montrer avant).
 3. **[À FAIRE]** Fiches de facturation / livraison des clubs (`shop_club_accounts`).
 4. **[DÉCISION 08/12]** Onglet Boutique dans l'espace gérant de l'appli = **version 1.1**, publiée **après** la première version sur l'App Store.
    - Code de l'appli : dépôt `nnphdzg9pv-bit/matsafe-`, branche **`app-ios`**, dossier `app-ios/www` (`gerant.html` = espace gérant, `club.html` = coach, `fighter.html` = adhérent). Appli Capacitor 9, identifiant `fr.matsafe.app`.
