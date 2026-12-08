@@ -140,6 +140,7 @@
       <p class="sub">Le coach ouvre <b>MatSafe → Scanner</b> et vise ce QR. Il est relié à son compte, puis le QR cesse de fonctionner.</p>
       <div class="qrtile"><div id="qrimg" class="qrimg"></div></div>
       <div class="codebox"><div class="cd" id="actCode">——————</div><div class="ex">Code de secours — à saisir à la main si le scan ne marche pas</div></div>
+      <button class="btn ghost" id="actCopy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg> Copier le code</button>
       <p class="countdown" id="actCd">—</p>
       <button class="btn ghost" id="actRegen"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg> Régénérer</button>
     </div>
@@ -238,6 +239,21 @@ $('toActivate').addEventListener('click', ()=>{
 $('actBack2').addEventListener('click', ()=>{ haptic('light'); leaveActivate(); show('dash'); });
 $('actGen').addEventListener('click', ()=> genActivation());
 $('actRegen').addEventListener('click', ()=> genActivation());
+
+/* Copier le code à 6 chiffres (pratique sur simulateur et pour le transmettre). */
+const COPY_HTML = ($('actCopy') ? $('actCopy').innerHTML : 'Copier le code');
+async function copyCode(){
+  const code = ((($('actCode')||{}).textContent)||'').trim();
+  if(!/^[0-9]{4,8}$/.test(code)) return;
+  let ok=false;
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(code); ok=true; } }catch(_){}
+  if(!ok){ try{ const ta=document.createElement('textarea'); ta.value=code; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); ok=document.execCommand('copy'); document.body.removeChild(ta); }catch(_){} }
+  const btn=$('actCopy'); if(!btn) return;
+  btn.textContent = ok ? 'Code copié ✓' : 'Copie impossible';
+  haptic(ok?'success':'warning');
+  setTimeout(()=>{ btn.innerHTML = COPY_HTML; }, 1600);
+}
+$('actCopy').addEventListener('click', copyCode);
 
 async function genActivation(){
   if(!CLUB) return;
