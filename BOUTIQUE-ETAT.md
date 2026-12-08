@@ -74,7 +74,8 @@ Tables : `shop_products` (catalogue), `shop_stock` (un compteur par produit : en
 
 ## 5. Test de paiement : PAS ENCORE ABOUTI
 
-- **[CONSTAT 08/12, ~15h20 UTC]** Le client indique avoir payé, mais **rien n'est arrivé côté Supabase** :
+- **[MISE À JOUR]** Le client a précisé ensuite qu'il **n'avait pas encore fait le test** via `matsafe-boutique-test.html` : l'absence de commande est donc normale. Les hypothèses ci-dessous ne servent que si le test échoue. Vérification Stripe (clé `sk_test_`, Mode test, webhook) : **non encore communiquée**.
+- **[CONSTAT 08/12, ~15h20 UTC]** Rien n'est arrivé côté Supabase :
   aucune commande dans `shop_orders`, aucun paiement, aucune notification Stripe, stock toujours **10 / 0**,
   et **aucun appel** à `shop-checkout` ni à `stripe-webhook` dans les journaux depuis 15h00 UTC.
 - Comme une commande est créée dans la base **avant** l'ouverture de la page Stripe, un paiement fait via la page de test aurait forcément laissé une commande. Le paiement constaté par le client n'est donc pas passé par notre chemin. Hypothèses à vérifier :
