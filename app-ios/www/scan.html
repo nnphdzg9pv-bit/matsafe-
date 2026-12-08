@@ -64,6 +64,9 @@
   .btn.primary:active{transform:scale(.99)}
   .btn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
   .btn.ghost{background:none; color:var(--ink2); border:1px dashed var(--line); font-size:14px; padding:13px; margin-top:14px}
+  .demopick{margin:0 0 12px}
+  .btn.demo{background:rgba(200,63,50,.07); color:var(--brand); border:1px solid rgba(200,63,50,.4); font-size:14px; padding:13px; margin-top:0}
+  .btn.demo:active{transform:scale(.99)}
 
   .manual{width:100%; max-width:360px; margin-top:10px; display:none}
   .manual.on{display:block}
@@ -112,6 +115,9 @@
 
     <button class="btn ghost" id="manualToggle">Saisir le code à la main</button>
     <div class="manual" id="manual">
+      <div class="demopick" id="demoPick" hidden>
+        <button type="button" class="btn demo" id="demoValidate">Démo — valider le tatami (sans saisie)</button>
+      </div>
       <label for="manualInput">Code d’activation (6 chiffres) ou contenu du QR</label>
       <input id="manualInput" type="text" inputmode="text" autocapitalize="characters" placeholder="ex. 048213, ou …/valider.html?z=…">
       <button class="btn primary" id="manualGo">Valider</button>
@@ -237,6 +243,15 @@ function openManual(){ $('manual').classList.add('on'); $('manualInput').focus()
 $('manualToggle').addEventListener('click', openManual);
 $('manualGo').addEventListener('click', ()=>{ const v=$('manualInput').value.trim(); if(v) handle(v, true); });
 $('manualInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const v=e.target.value.trim(); if(v) handle(v, true); } });
+
+/* Aide aux tests : sur la salle de démo uniquement, valider le tatami sans rien saisir
+ * (jeton public demo-matsafe-tatami-0001 = config.js enrollZone de la démo). */
+try{
+  if(localStorage.getItem('matsafe_club_slug')==='demo-matsafe'){
+    const dp=$('demoPick'); if(dp) dp.hidden=false;
+    const dv=$('demoValidate'); if(dv) dv.addEventListener('click', ()=>{ haptic('light'); handle('demo-matsafe-tatami-0001', true); });
+  }
+}catch(_){}
 
 /* --- Bouton principal --- */
 $('scanBtn').addEventListener('click', ()=>{ haptic('light'); $('result').classList.remove('on'); startScan(); });
