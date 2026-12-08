@@ -63,6 +63,10 @@
   .countdown{text-align:center; font-family:var(--disp); text-transform:uppercase; letter-spacing:.06em; font-weight:700; font-size:13px; color:var(--muted); margin:12px 0 0}
   .countdown.warn{color:var(--brand)}
   .hidden{display:none!important}
+  .loadwrap{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:70px 0 40px; color:var(--muted)}
+  .loadwrap .spin{width:34px; height:34px; border:3px solid var(--line); border-top-color:var(--brand); border-radius:50%; animation:msspin .9s linear infinite}
+  .loadwrap .loadtxt{font-family:var(--disp); text-transform:uppercase; letter-spacing:.06em; font-weight:700; font-size:13px}
+  @keyframes msspin{to{transform:rotate(360deg)}}
   .foot{text-align:center; margin:18px auto 0; max-width:560px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.1em; font-size:10.5px; font-weight:700; color:var(--muted)}
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
@@ -76,8 +80,13 @@
     <h1>Espace gérant</h1>
   </div>
 
+  <!-- VUE CHARGEMENT -->
+  <div class="wrap" id="view-loading">
+    <div class="loadwrap"><div class="spin"></div><p class="loadtxt">Connexion…</p></div>
+  </div>
+
   <!-- VUE CONNEXION -->
-  <div class="wrap" id="view-login">
+  <div class="wrap hidden" id="view-login">
     <div class="card">
       <h2>Connexion gérant</h2>
       <p class="sub">Connectez-vous avec l'e-mail et le mot de passe de votre compte gérant MatSafe.</p>
@@ -171,7 +180,7 @@ $('back').addEventListener('click', ()=>{ haptic('light'); if(!$('view-activate'
 $('toClub').addEventListener('click', ()=>{ haptic('light'); location.href='club.html'; });
 $('openClub').addEventListener('click', ()=>{ haptic('medium'); location.href='club.html'; });
 
-function show(view){ ['login','dash','activate'].forEach(v=>{ const el=$('view-'+v); if(el) el.classList.toggle('hidden', v!==view); }); try{ window.scrollTo(0,0); }catch(_){} }
+function show(view){ ['login','dash','activate','loading'].forEach(v=>{ const el=$('view-'+v); if(el) el.classList.toggle('hidden', v!==view); }); try{ window.scrollTo(0,0); }catch(_){} }
 
 /* --- Connexion --- */
 $('loginBtn').addEventListener('click', doLogin);
@@ -188,12 +197,17 @@ async function doLogin(){
       : "E-mail ou mot de passe incorrect.";
     haptic('warning'); return;
   }
-  haptic('success'); await loadDash();
+  try{ localStorage.setItem('ms_gerant_email', email); }catch(_){}
+  haptic('success'); show('loading'); await loadDash();
 }
 
 /* --- Chargement du tableau de bord --- */
 async function loadDash(){
-  const { data:{ user } } = await sb.auth.getUser();
+  // Session locale (aucun aller-retour réseau) : l'utilisateur vient d'être authentifié
+  // (login) ou la session a été restaurée au démarrage. getUser() ferait un appel réseau
+  // redondant ; getSession() lit en local → chargement bien plus rapide.
+  const { data:{ session } } = await sb.auth.getSession();
+  const user = session && session.user;
   if(!user){ show('login'); return; }
   // Club(s) où je suis Direction
   const { data: mems, error } = await sb.from('club_members')
@@ -363,6 +377,13 @@ $('deleteBtn').addEventListener('click', async ()=>{
 });
 
 /* --- Au chargement : session existante ? --- */
+// Jeton de session Supabase présent en local ? (clé « sb-<ref>-auth-token »)
+function hasStoredSession(){ try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(/^sb-.*-auth-token$/.test(k)){ var v=localStorage.getItem(k); if(v && v!=='null' && v!=='undefined') return true; } } }catch(_){} return false; }
+// Pré-remplit l'e-mail du dernier gérant (confort ; aucun mot de passe stocké).
+try{ var _ge=localStorage.getItem('ms_gerant_email'); if(_ge && $('email') && !$('email').value) $('email').value=_ge; }catch(_){}
+// Pas de session -> formulaire tout de suite. Session -> on garde l'écran de chargement
+// (jamais le formulaire) pour l'effet « reste connecté », puis on charge le tableau de bord.
+if(!hasStoredSession()) show('login');
 (async()=>{ try{ const { data:{ session } } = await sb.auth.getSession(); if(session && session.user && !session.user.is_anonymous){ await loadDash(); } else { show('login'); } }catch(_){ show('login'); } })();
 </script>
 </body>
