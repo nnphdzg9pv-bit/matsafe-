@@ -17,9 +17,10 @@
   *(Note : le site public `/docs` utilise peut-être encore « label » — à traiter séparément, hors appli.)*
 - ~~**[P2] « QR du tatami ».**~~ ✅ **Fait** — remplacé par « **QR de la zone** » dans Scanner, l'accueil,
   l'Aide et le message d'erreur de validation.
-- **[P2] Téléconsultation (Kry).** `fighter.html` — en France, Kry opère sous la marque **Livi**
-  (kry.fr redirige). Vérifier le **lien** et le **nom affiché** du partenaire, et que le lien est actif,
-  avant publication. (Le texte reste conforme : aucune promesse de gratuité ni d'efficacité.)
+- ~~**[P2] Téléconsultation (Kry).**~~ ✅ **Vérifié — rien à changer.** Depuis **septembre 2026**,
+  « Livi » a été **rebaptisé Kry** en France. Le nom affiché par l'appli (« Kry ») et le lien
+  (`kry.fr`) sont donc **corrects et à jour**. Le texte reste conforme (aucune promesse de gratuité
+  ni d'efficacité). *(À confirmer une fois sur l'appareil : que le lien ouvre bien la page partenaire.)*
 
 ## Résidus de développement
 - ~~**[P1] Numéro de version « brut ».**~~ ✅ **Fait** (`52f33f8`) — l'horodatage de dev retiré de
