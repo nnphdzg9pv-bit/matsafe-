@@ -163,7 +163,7 @@
     <a href="aide.html">Aide</a><i></i><a href="apropos.html">À propos</a>
   </div>
 
-  <div class="foot">Le Cube Fight Club · réseau MatSafe</div>
+  <div class="foot" id="foot">Le Cube Fight Club · réseau MatSafe</div>
 
   <!-- Feuille « changer de salle » (multi-salles) -->
   <div class="sheet" id="clubSheet" role="dialog" aria-modal="true" aria-label="Changer de salle">
@@ -226,7 +226,9 @@
   }
   (function initClub(){
     var c=currentClub();
-    var nameEl=document.getElementById('clubName'); if(nameEl) nameEl.textContent=c.name;
+    var nameEl=document.getElementById('clubName'), footEl=document.getElementById('foot');
+    function setClubName(nm){ if(nameEl) nameEl.textContent=nm; if(footEl) footEl.textContent=nm+' · réseau MatSafe'; }
+    setClubName(c.name);
     var chip=document.getElementById('clubChip'), sheet=document.getElementById('clubSheet'),
         inp=document.getElementById('clubInput'), ok=document.getElementById('clubSave'), cancel=document.getElementById('clubCancel');
     // Salles connues du réseau : choix en un tap, aucune saisie (noms officiels = config.js).
@@ -238,7 +240,7 @@
       if(!v) v='cube-fight-club';
       nm = nm || QUICK_NAMES[v] || prettyClub(v);
       try{ localStorage.setItem(SLUG_KEY,v); localStorage.setItem(NAME_KEY,nm); }catch(_){ }
-      c={slug:v,name:nm}; if(nameEl) nameEl.textContent=nm;
+      c={slug:v,name:nm}; setClubName(nm);
       haptic('success'); closeSheet();
     }
     function saveClub(){
