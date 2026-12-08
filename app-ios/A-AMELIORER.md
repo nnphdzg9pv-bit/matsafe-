@@ -33,8 +33,8 @@
 - **[P2] « Dernier nettoyage — » très vide.** `club.html` (accueil coach) — quand il n'y a pas encore de
   nettoyage, la carte n'affiche qu'un tiret et laisse un **grand vide**. → État vide plus clair
   (« Aucun nettoyage enregistré pour l'instant »).
-- **[P2] Carte « Faire un retour » trop haute.** `fighter.html` — beaucoup d'espace vide avant le bouton
-  « Commencer ». → Resserrer la hauteur de la carte.
+- ~~**[P2] Carte « Faire un retour » trop haute.**~~ ✅ **Fait** (`fcb8c9f`) — `.tile.big` min-height
+  290px → 200px, plus de grand vide avant « Commencer ». *(Version brute de Fighter aussi nettoyée.)*
 - **[P2] Accueil coach non activé = lectures serveur refusées (403).** `club.html` — tant que le poste
   n'est **pas activé**, plusieurs lectures serveur renvoient 403 et l'accueil reste vide (placeholders).
   → Afficher un message clair invitant à **activer le poste** (au lieu de cartes vides), et vérifier que
