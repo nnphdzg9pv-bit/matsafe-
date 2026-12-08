@@ -63,6 +63,15 @@
   cours… » ; le retoucher relance `getUserMedia`. → Ajouter un vrai bouton « Arrêter », éviter le
   redémarrage caméra.
 
+## Robustesse / fonctionnel (relevé en revue de code — phase 2)
+- **[P2] Validation depuis le planning Club = optimiste.** `club.html` (`confirmVal`) — l'écran
+  « Nettoyage enregistré » s'affiche **même si l'écriture serveur échoue** (envoi « au mieux », sans
+  attente du résultat). Le chemin principal (Scanner → `valider.html`) attend, lui, la réponse et
+  affiche une erreur en cas d'échec. → Attendre le résultat serveur ici aussi et signaler l'échec.
+- **[P3] `callFunction` renvoie un champ interne au serveur.** `club.html` (module auth) — lors d'un
+  retry après 401, le drapeau `__retried:true` part dans le corps JSON de la requête réessayée
+  (inoffensif, ignoré côté serveur). → Le retirer du corps avant l'envoi.
+
 ---
 
 > Rappel méthode : **phase 1** = tout fonctionne ; **phase 2** = esthétique & prise en main (cette liste) ;
