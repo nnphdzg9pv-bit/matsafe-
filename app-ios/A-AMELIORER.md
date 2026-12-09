@@ -60,6 +60,15 @@
   cours… » ; le retoucher relance `getUserMedia`. → Ajouter un vrai bouton « Arrêter », éviter le
   redémarrage caméra.
 
+## Mises à jour en direct (en attente d'une dépendance externe)
+- **[EN ATTENTE] Capgo — mises à jour « en direct » (OTA) sans repasser par Apple.** Décision client
+  (09/12/2026) : **attendre le support Capacitor 9** du plugin `@capgo/capacitor-updater` (officiellement
+  Capacitor 4 → 8 à cette date). Revérifier avec `npm view @capgo/capacitor-updater peerDependencies`.
+  Dès que la 9 est prise en charge : intégrer le plugin dans un build soumis à Apple (idéalement le build
+  1.1), avec un canal `test` (iPhone du gérant) + `production`, et la **clé API hors dépôt** (secret).
+  Règle Apple : uniquement du contenu web (HTML/JS/CSS), pas de code natif, pas de changement de finalité.
+  Plan détaillé déjà établi (voir conversation).
+
 ## Robustesse / fonctionnel (relevé en revue de code — phase 2)
 - **[P2] Validation depuis le planning Club = optimiste.** `club.html` (`confirmVal`) — l'écran
   « Nettoyage enregistré » s'affiche **même si l'écriture serveur échoue** (envoi « au mieux », sans
