@@ -204,7 +204,7 @@ async function startScan(){
   }catch(_){ result('err','Caméra indisponible','Autorisez la caméra pour MatSafe, ou saisissez le code à la main.'); openManual(); return; }
   const v=$('video'); v.setAttribute('playsinline',''); v.muted=true; v.srcObject=stream;
   try{ await v.play(); }catch(_){}
-  $('viewer').classList.add('live'); $('scanBtn').textContent='Scan en cours…';
+  $('viewer').classList.add('live'); $('scanBtn').textContent='Arrêter le scan';
 
   let detector=null;
   if('BarcodeDetector' in window){ try{ detector=new window.BarcodeDetector({ formats:['qr_code'] }); }catch(_){ detector=null; } }
@@ -254,7 +254,7 @@ try{
 }catch(_){}
 
 /* --- Bouton principal --- */
-$('scanBtn').addEventListener('click', ()=>{ haptic('light'); $('result').classList.remove('on'); startScan(); });
+$('scanBtn').addEventListener('click', ()=>{ haptic('light'); if(stream){ stopCam(); return; } $('result').classList.remove('on'); startScan(); });
 window.addEventListener('pagehide', stopCam);
 
 /* Adaptation du texte selon le contexte */

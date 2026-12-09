@@ -27,18 +27,18 @@
     'top:calc(env(safe-area-inset-top) + 8px)',
     'right:10px',
     'z-index:50',
-    'width:40px','height:40px',
-    'border:0','border-radius:13px','padding:0','cursor:pointer',
+    'width:34px','height:34px',
+    'border:0','border-radius:11px','padding:0','cursor:pointer',
     'display:grid','place-items:center',
     'background:#C83F32','color:#fff',
-    'box-shadow:0 8px 20px -8px rgba(0,0,0,.45)',
-    'opacity:.94',
+    'box-shadow:0 8px 20px -8px rgba(0,0,0,.4)',
+    'opacity:.8',
     '-webkit-tap-highlight-color:transparent',
     'transition:transform .12s ease, opacity .12s ease'
   ].join(';');
   // Marque « M » MatSafe (blanche) : ramène à l'accueil MatSafe (choix du rôle).
   btn.innerHTML = '<img src="m-mark.png" alt="MatSafe" '
-    + 'style="height:22px;width:auto;display:block;pointer-events:none">';
+    + 'style="height:18px;width:auto;display:block;pointer-events:none">';
 
   btn.addEventListener('click', function(){
     haptic();
