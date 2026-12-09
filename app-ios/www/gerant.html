@@ -70,6 +70,42 @@
   .loadwrap .spin{width:34px; height:34px; border:3px solid var(--line); border-top-color:var(--brand); border-radius:50%; animation:msspin .9s linear infinite}
   .loadwrap .loadtxt{font-family:var(--disp); text-transform:uppercase; letter-spacing:.06em; font-weight:700; font-size:13px}
   @keyframes msspin{to{transform:rotate(360deg)}}
+  /* Boutique (v1.1) */
+  .prod{display:flex; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--line)}
+  .prod:first-child{border-top:0; padding-top:4px}
+  .prod-fam{align-items:stretch}
+  .prod-img{flex:none; width:54px; height:54px; border-radius:12px; object-fit:cover; background:var(--page); border:1px solid var(--line)}
+  .prod-info{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
+  .prod-name{font-size:15px; font-weight:700}
+  .prod-unit{font-size:12.5px; color:var(--muted)}
+  .prod-desc{font-size:12.5px; line-height:1.45; color:var(--ink2); margin:2px 0}
+  .prod-price{font-family:var(--disp); font-weight:800; font-size:16px; letter-spacing:.01em}
+  .prod-row{display:flex; align-items:center; gap:10px; justify-content:space-between; margin-top:2px}
+  .parfums{display:flex; gap:8px; margin:6px 0 2px; flex-wrap:wrap}
+  .parfum{border:1px solid var(--line); background:var(--page); color:var(--ink2); border-radius:999px; padding:7px 13px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.03em; font-weight:700; font-size:12px; cursor:pointer}
+  .parfum.on{border-color:var(--brand); color:var(--brand); background:rgba(200,63,50,.07)}
+  .badge{align-self:flex-start; font-family:var(--disp); text-transform:uppercase; letter-spacing:.04em; font-weight:700; font-size:11px; padding:3px 8px; border-radius:8px; background:rgba(0,0,0,.06); color:var(--ink2)}
+  .badge.ok{background:rgba(47,125,79,.12); color:var(--ok)}
+  .badge.wait{background:rgba(200,140,30,.15); color:#9A6A10}
+  .badge.off{background:rgba(200,63,50,.1); color:var(--brand)}
+  .badge.reco{background:rgba(200,63,50,.1); color:var(--brand)}
+  .stepper{flex:none; display:flex; align-items:center; gap:6px}
+  .stepper button{width:36px; height:36px; border-radius:11px; border:1px solid var(--line); background:var(--page); color:var(--ink); font-size:20px; line-height:1; cursor:pointer}
+  .stepper button[disabled]{opacity:.35; pointer-events:none}
+  .st-qty{min-width:22px; text-align:center; font-family:var(--disp); font-weight:800; font-size:18px}
+  .shop-total{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding-top:14px; margin-top:4px; border-top:1px solid var(--line)}
+  .shop-total span{font-size:13px; color:var(--muted)}
+  .shop-total b{font-family:var(--disp); font-weight:800; font-size:24px}
+  .shop-note{font-size:12px; line-height:1.5; color:var(--muted); text-align:center; margin:10px 0 0}
+  .shop-empty{font-size:13.5px; color:var(--muted); margin:4px 0; list-style:none}
+  .orders{list-style:none; padding:0; margin:0}
+  .orders li{padding:12px 0; border-top:1px solid var(--line)}
+  .orders li:first-child{border-top:0}
+  .ord-head{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .ord-num{font-family:var(--disp); font-weight:800; font-size:16px; letter-spacing:.02em}
+  .ord-meta{font-size:12.5px; color:var(--muted); margin-top:3px}
+  .ord-lines{font-size:13.5px; color:var(--ink2); margin-top:3px}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .badge{background:rgba(255,255,255,.08)} :root:not([data-theme="light"]) .badge.wait{color:#E0B050} }
   .foot{text-align:center; margin:18px auto 0; max-width:560px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.1em; font-size:10.5px; font-weight:700; color:var(--muted)}
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
@@ -126,6 +162,12 @@
       <div class="msg" id="teamMsg"></div>
     </div>
 
+    <div class="card">
+      <h2>Boutique</h2>
+      <p class="sub">Commandez vos produits d'entretien MatSafe. Paiement sécurisé par carte, livraison à la salle.</p>
+      <button class="btn primary" id="toShop"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Commander des produits</button>
+    </div>
+
     <button class="btn primary" id="openClub"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Ouvrir l'espace Club</button>
     <button class="btn ghost" id="logoutBtn">Se déconnecter</button>
     <button class="btn danger" id="deleteBtn">Supprimer mon compte</button>
@@ -160,11 +202,36 @@
     <button class="btn ghost" id="actBack2"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Retour</button>
   </div>
 
+  <!-- VUE BOUTIQUE (v1.1) -->
+  <div class="wrap hidden" id="view-shop">
+    <p class="hello">Boutique</p>
+    <p class="clubline">Salle : <b id="shopClub">—</b></p>
+
+    <div class="card">
+      <h2>Produits</h2>
+      <p class="sub">Choisissez les quantités, puis payez par carte. Prix TTC.</p>
+      <div id="shopList"></div>
+      <div class="shop-total"><span id="shopCount">Panier vide</span><b id="shopTotal">0,00 €</b></div>
+      <button class="btn primary" id="shopPay" disabled><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Payer par carte</button>
+      <p class="shop-note">Le paiement s'ouvre sur la page sécurisée de Stripe. MatSafe ne voit jamais votre numéro de carte.</p>
+      <div class="msg" id="shopMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Mes commandes</h2>
+      <ul class="orders" id="shopOrders"></ul>
+      <button class="btn ghost" id="shopRefresh"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg> Actualiser</button>
+    </div>
+
+    <button class="btn ghost" id="shopBack2"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Retour</button>
+  </div>
+
   <div class="foot">Réseau MatSafe</div>
 
 <script src="offline.js"></script>
 <script type="module">
 import { haptic } from './native.js';
+import { initShop } from './boutique.js';
 // Librairie Supabase (~250 Ko) RETIRÉE de l'écran gérant : on parle directement aux API
 // REST (GoTrue + PostgREST) via fetch, comme le reste de l'appli. qrcode.js est chargé
 // à la demande (seulement au moment de générer un QR). -> démarrage bien plus léger.
@@ -226,11 +293,17 @@ function doSignOut(){ var t=SESSION&&SESSION.access_token; _clearSess(); if(t){ 
 let CLUB = null; // { id, name, slug }
 let TEAM = [];   // membres actifs (pour le sélecteur « Activer un coach »)
 
-$('back').addEventListener('click', ()=>{ haptic('light'); if(!$('view-activate').classList.contains('hidden')){ leaveActivate(); show('dash'); return; } if(history.length>1) history.back(); else location.href='index.html'; });
+$('back').addEventListener('click', ()=>{ haptic('light'); if(!$('view-shop').classList.contains('hidden')){ try{ SHOP.leave(); }catch(_){} show('dash'); return; } if(!$('view-activate').classList.contains('hidden')){ leaveActivate(); show('dash'); return; } if(history.length>1) history.back(); else location.href='index.html'; });
 $('toClub').addEventListener('click', ()=>{ haptic('light'); location.href='club.html'; });
 $('openClub').addEventListener('click', ()=>{ haptic('medium'); location.href='club.html'; });
 
-function show(view){ ['login','dash','activate','loading'].forEach(v=>{ const el=$('view-'+v); if(el) el.classList.toggle('hidden', v!==view); }); try{ window.scrollTo(0,0); }catch(_){} }
+function show(view){ ['login','dash','activate','loading','shop'].forEach(v=>{ const el=$('view-'+v); if(el) el.classList.toggle('hidden', v!==view); }); try{ window.scrollTo(0,0); }catch(_){} }
+
+/* --- Boutique (v1.1) : helpers légers (aucun client Supabase lourd) --- */
+async function shopRpc(name, params){ const r = await rest('POST','/rpc/'+name, params||{}); return r.ok ? { data:r.body, error:null } : { data:null, error:{ status:r.status, body:r.body } }; }
+async function shopCheckout(body){ const r = await callFn('shop-checkout', body); return r.ok ? { data:r.body, error:null } : { data:null, error:{ status:r.status, body:r.body } }; }
+const SHOP = initShop({ rpc: shopRpc, checkout: shopCheckout, getClub: ()=>CLUB, show, haptic });
+$('shopBack2').addEventListener('click', ()=>{ haptic('light'); SHOP.leave(); show('dash'); });
 
 /* --- Connexion --- */
 $('loginBtn').addEventListener('click', doLogin);
