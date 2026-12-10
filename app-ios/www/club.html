@@ -260,6 +260,7 @@ tbody tr:hover{background:#F7F6F4}
 .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px}
 .day{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
 .day h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin-bottom:12px}
+.day-nav,.planning-mobile{display:none}
 .slot{border-left:3px solid var(--brand);background:#FAF9F7;border-radius:8px;padding:8px 10px;margin-bottom:9px;cursor:pointer;transition:background .15s}
 .slot:hover{background:#F2F0EC}
 .slot .st{font-weight:700;font-size:13.5px;padding-right:42px}
@@ -713,8 +714,9 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 .gm-inp:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(200,63,50,.12)}
 .gm-ta{min-height:96px;resize:vertical;line-height:1.5}
 .msgpub-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
-.gm-submit{font-family:var(--font-body);font-weight:500;font-size:14px;color:#fff;background:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:13px 30px;cursor:pointer;transition:background .15s}
-.gm-submit:hover{background:#000}
+.gm-submit{font-family:var(--font-disp);text-transform:uppercase;letter-spacing:.05em;font-weight:600;font-size:14.5px;color:#fff;background:var(--brand);border:0;border-radius:var(--r-sm);padding:14px 26px;cursor:pointer;transition:background .15s,transform .12s;box-shadow:0 12px 26px -14px rgba(201,62,50,.6)}
+.gm-submit:hover{background:var(--brand-d)}
+.gm-submit:active{transform:scale(.98)}
 .gm-ghost{font-family:var(--font-body);font-weight:600;font-size:13.5px;color:var(--ink);background:transparent;border:1px solid var(--line2);border-radius:999px;padding:12px 22px;cursor:pointer}
 .gm-ghost:hover{border-color:var(--ink)}
 .gm-current{border-top:1px solid var(--line);padding-top:16px;margin-bottom:14px}
@@ -825,6 +827,48 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   /* Série : conteneur pleine largeur, contenu centré (plus de colonne « ordinateur »). */
   [data-screen="serie"]{align-items:stretch}
   .srk{width:100%}
+  /* Planning téléphone : sélecteur de jour (chips) + timeline du jour (une colonne). */
+  .day-nav{display:block;margin:0 0 14px}
+  .day-month{font-family:var(--font-disp);text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:13px;color:var(--ink2);margin:0 0 9px}
+  .day-tabs{display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .day-tabs::-webkit-scrollbar{display:none}
+  .day-tab{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:48px;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:10px 11px;cursor:pointer;box-shadow:0 6px 16px -13px rgba(30,25,20,.5)}
+  .day-tab .dt-n{font-family:var(--font-disp);text-transform:uppercase;letter-spacing:.03em;font-weight:700;font-size:11px;color:var(--ink2)}
+  .day-tab .dt-d{font-family:var(--font-disp);font-weight:800;font-size:17px;color:var(--ink)}
+  .day-tab.on{border-color:var(--brand);background:var(--brand)}
+  .day-tab.on .dt-n,.day-tab.on .dt-d{color:#fff}
+  .days{display:none}
+  .planning-mobile{display:block;position:relative;margin-top:2px}
+  .pm-row{display:grid;grid-template-columns:48px 1fr;column-gap:16px;position:relative;padding-bottom:12px}
+  .pm-row::before{content:'';position:absolute;left:55px;top:9px;bottom:0;width:2px;background:var(--line)}
+  .pm-row:last-child::before{display:none}
+  .pm-mark{position:absolute;left:48px;top:7px;width:16px;height:16px;border-radius:50%;background:var(--dot,var(--brand));border:3px solid var(--page);z-index:1;display:grid;place-items:center}
+  .pm-mark.done{background:#2F7D4F}
+  .pm-mark svg{width:9px;height:9px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .pm-time{grid-column:1;text-align:right;font-family:var(--font-disp);font-weight:800;font-size:13px;color:var(--ink2);padding-top:4px}
+  .pm-block{grid-column:2;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 15px;box-shadow:0 10px 22px -18px rgba(30,25,20,.4)}
+  .pm-block.is-todo{background:rgba(224,162,60,.10);border-color:rgba(224,162,60,.35)}
+  .pm-block.is-late{background:rgba(200,63,50,.07);border-color:rgba(200,63,50,.28)}
+  .pm-block.is-cancelled{opacity:.55}
+  .pm-name{font-family:var(--font-disp);font-weight:700;font-size:15px;color:var(--ink);letter-spacing:.01em}
+  .pm-block.is-done .pm-name{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
+  .pm-meta{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12.5px;margin-top:4px}
+  .pm-clock{width:14px;height:14px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.8}
+  .pm-foot{display:flex;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap}
+  .pm-st{font-family:var(--font-disp);text-transform:uppercase;letter-spacing:.03em;font-weight:700;font-size:10.5px;padding:3px 9px;border-radius:999px}
+  .pm-st.todo{background:rgba(224,162,60,.18);color:#9A6B16}
+  .pm-st.late{background:rgba(200,63,50,.12);color:var(--brand)}
+  .pm-st.done{background:rgba(47,125,79,.14);color:#2F7D4F}
+  .pm-st.soon{background:#EDEAE3;color:var(--muted)}
+  .pm-st.cancelled{background:#EDEAE3;color:var(--muted)}
+  .pm-x{background:none;border:0;color:var(--muted);font-family:var(--font-disp);text-transform:uppercase;letter-spacing:.03em;font-weight:700;font-size:11px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:0}
+  .pm-empty{color:var(--ink2);font-size:14px;padding:16px 2px}
+  /* Boutons de formulaire (Ajouter / Publier) en pleine largeur sur téléphone. */
+  .gm-submit{width:100%;text-align:center}
+  /* Filtres (Historique) sur une seule ligne défilable. */
+  .filters{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .filters::-webkit-scrollbar{display:none}
+  .fbtn{flex:0 0 auto}
   /* --- Barre de navigation fixe en bas (style appli) --- */
   .mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--panel);border-top:1px solid var(--line2);padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;align-items:stretch;box-shadow:0 -6px 20px -14px rgba(20,20,25,.4)}
   .mnav-i{flex:1 1 0;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;cursor:pointer;color:var(--ink2);font-family:var(--font-disp);text-transform:uppercase;letter-spacing:.02em;font-weight:600;font-size:10px;position:relative;padding:5px 2px;border-radius:10px;-webkit-tap-highlight-color:transparent}
@@ -965,6 +1009,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
     <!-- PLANNING -->
     <section class="screen" data-screen="planning">
       <div class="head"><div><h1>Planning des cours</h1><p>Retrouvez les cours de la semaine et validez le nettoyage du tatami après chaque séance.</p></div></div>
+      <div class="day-nav"><div class="day-month" id="dayMonth"></div><div class="day-tabs" id="dayTabs"></div></div>
       <div class="days">
         <div class="day"><h4>Lundi</h4><div class="slot"><span class="mat">Tatami</span><div class="st">07:00</div><div class="sd">JJB</div></div><div class="slot mma"><span class="mat">Tatami</span><div class="st">11:00</div><div class="sd">MMA · Confirmés</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">11:00</div><div class="sd">Accès libre / Drills · Sans coach</div></div><div class="slot lutte"><span class="mat">Tatami</span><div class="st">12:30</div><div class="sd">Lutte</div></div><div class="slot boxe"><span class="mat">Tatami</span><div class="st">12:30</div><div class="sd">Boxe pieds-poings</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">14:00</div><div class="sd">Compétition · Gi / No Gi</div></div><div class="slot mma"><span class="mat">Tatami</span><div class="st">18:00</div><div class="sd">MMA · Confirmés</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">18:45</div><div class="sd">No Gi · Fondamentaux</div></div><div class="slot mma"><span class="mat">Tatami</span><div class="st">19:00</div><div class="sd">MMA · Tous niveaux</div></div><div class="slot boxe"><span class="mat">Tatami</span><div class="st">19:45</div><div class="sd">Boxe anglaise</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">20:00</div><div class="sd">JJB · Tous niveaux</div></div></div>
         <div class="day"><h4>Mardi</h4><div class="slot"><span class="mat">Tatami</span><div class="st">07:00</div><div class="sd">No Gi</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">12:30</div><div class="sd">JJB</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">12:30</div><div class="sd">No Gi</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">18:00</div><div class="sd">Accès libre / Drills · Sans coach</div></div><div class="slot boxe"><span class="mat">Tatami</span><div class="st">19:00</div><div class="sd">Boxe pieds-poings</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">19:00</div><div class="sd">JJB · Fondamentaux</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">20:00</div><div class="sd">No Gi</div></div><div class="slot boxe"><span class="mat">Tatami</span><div class="st">20:00</div><div class="sd">Boxe anglaise</div></div></div>
@@ -974,6 +1019,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
         <div class="day"><h4>Samedi</h4><div class="slot"><span class="mat">Tatami</span><div class="st">10:00</div><div class="sd">Kids · 4–10 ans</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">10:00</div><div class="sd">JJB</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">11:00</div><div class="sd">No Gi Sparring</div></div><div class="slot mma"><span class="mat">Tatami</span><div class="st">11:00</div><div class="sd">MMA · Féminin</div></div><div class="slot mma"><span class="mat">Tatami</span><div class="st">12:00</div><div class="sd">MMA · Tous niveaux</div></div><div class="slot mma"><span class="mat">Tatami</span><div class="st">13:15</div><div class="sd">MMA Sparring</div></div></div>
         <div class="day"><h4>Dimanche</h4><div class="slot"><span class="mat">Tatami</span><div class="st">11:00</div><div class="sd">No Gi</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">11:00</div><div class="sd">JJB</div></div><div class="slot"><span class="mat">Tatami</span><div class="st">12:00</div><div class="sd">Sparring · JJB / No Gi</div></div></div>
       </div>
+      <div class="planning-mobile" id="planningMobile"></div>
     </section>
 
 
@@ -2220,6 +2266,66 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   renderWeekStrip();
   renderDay(TODAY);
 
+  // Planning (téléphone) : sélecteur de jour horizontal + affichage d'un seul jour à la fois.
+  function renderDayTabs(){
+    var tabs=document.getElementById('dayTabs'); if(!tabs) return;
+    var cur=tabs.getAttribute('data-sel')||TODAY;
+    var mo=document.getElementById('dayMonth');
+    if(mo){ var mN=['JANVIER','FÉVRIER','MARS','AVRIL','MAI','JUIN','JUILLET','AOÛT','SEPTEMBRE','OCTOBRE','NOVEMBRE','DÉCEMBRE']; mo.textContent=mN[NOW.getMonth()]+' '+NOW.getFullYear(); }
+    var DN3=['LUN','MAR','MER','JEU','VEN','SAM','DIM'];
+    var html='';
+    for(var i=0;i<7;i++){ var day=DAYS[i], d=dateOfIdx(i);
+      html+='<button type="button" class="day-tab'+(day===cur?' on':'')+'" data-day="'+day+'"><span class="dt-n">'+DN3[i]+'</span><span class="dt-d">'+d.getDate()+'</span></button>';
+    }
+    tabs.innerHTML=html;
+    tabs.querySelectorAll('.day-tab').forEach(function(el){ el.addEventListener('click', function(){ selectPlanningDay(el.getAttribute('data-day')); }); });
+    selectPlanningDay(cur, true);
+  }
+  function selectPlanningDay(day, silent){
+    var tabs=document.getElementById('dayTabs');
+    if(tabs){ tabs.setAttribute('data-sel', day); tabs.querySelectorAll('.day-tab').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-day')===day); }); }
+    renderPlanningMobile(day);
+  }
+  // Agenda mobile du jour : rail horaire à gauche + bloc du cours à droite. Mêmes
+  // données que la grille desktop (créneaux statiques + statusOf) et mêmes actions
+  // (valider / annuler / rétablir via la délégation sur data-validate/-cancel/-restore).
+  function renderPlanningMobile(day){
+    var host=document.getElementById('planningMobile'); if(!host) return;
+    var dayEl=null;
+    document.querySelectorAll('.screen[data-screen="planning"] .days .day').forEach(function(dd){ var h=dd.querySelector('h4'); if(h && h.textContent.trim()===day) dayEl=dd; });
+    var slots=dayEl?dayEl.querySelectorAll('.slot'):[];
+    if(!slots.length){ host.innerHTML='<div class="pm-empty">Aucun cours programmé ce jour.</div>'; return; }
+    var DOT={mma:'#C79A00',boxe:'#1682B3',lutte:'#1F9E72',kids:'#C42B99'};
+    var html='';
+    slots.forEach(function(sl){
+      var t=((sl.querySelector('.st')||{}).textContent||'').trim();
+      var d=((sl.querySelector('.sd')||{}).textContent||'').trim();
+      var m=((sl.querySelector('.mat')||{}).textContent||'').trim();
+      var cls=''; ['mma','boxe','lutte','kids'].forEach(function(k){ if(sl.classList.contains(k)) cls=k; });
+      var s=statusOf(day,t,m);
+      var dot=DOT[cls]||'var(--brand)';
+      var range=t+' – '+fmtMin(slotEnd(t));
+      var payload=d+'|'+t+'|'+m+'|'+day;
+      var done=(s.cls==='done');
+      var attrs=(s.cls==='todo'||s.cls==='late')?(' data-validate="'+esc(payload)+'" style="cursor:pointer"'):'';
+      var act = s.cls==='cancelled' ? '<button type="button" class="pm-x" data-restore="'+esc(payload)+'">Rétablir</button>'
+              : (s.cls!=='done' ? '<button type="button" class="pm-x" data-cancel="'+esc(payload)+'">Annuler</button>' : '');
+      var mark='<span class="pm-mark'+(done?' done':'')+'" style="--dot:'+dot+'">'+(done?'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>':'')+'</span>';
+      var clock='<svg class="pm-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+      html += '<div class="pm-row">'
+            +   '<div class="pm-time">'+esc(t)+'</div>'
+            +   mark
+            +   '<div class="pm-block is-'+s.cls+'"'+attrs+'>'
+            +     '<div class="pm-name">'+esc(d)+'</div>'
+            +     '<div class="pm-meta">'+clock+'<span>'+esc(range)+'</span></div>'
+            +     '<div class="pm-foot"><span class="pm-st '+s.cls+'">'+esc(s.label)+'</span>'+act+'</div>'
+            +   '</div>'
+            + '</div>';
+    });
+    host.innerHTML=html;
+  }
+  renderDayTabs();
+
   // Planning : statut par créneau + validation au clic + annulation / rétablissement
   function enhanceSlots(){
     document.querySelectorAll('.screen[data-screen="planning"] .day').forEach(function(day){
@@ -2254,6 +2360,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
         else { sl.removeAttribute('data-validate'); }
       });
     });
+    try{ var _tb=document.getElementById('dayTabs'); if(typeof renderPlanningMobile==='function') renderPlanningMobile((_tb&&_tb.getAttribute('data-sel'))||TODAY); }catch(_){}
   }
   enhanceSlots();
   renderCleanRate();
