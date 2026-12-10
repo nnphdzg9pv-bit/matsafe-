@@ -200,6 +200,26 @@
   .tile.wide .tl-k{margin:0 0 1px}
   .tile.wide .lch svg{width:18px;height:18px;stroke:var(--muted);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
+  /* ---- Hygiène (étape 3) ---- */
+  .hy-subtabs{display:flex;gap:20px;padding:2px 2px 14px}
+  .hy-st{border:0;background:none;font-family:inherit;font-size:15px;font-weight:600;color:var(--muted);padding:0 0 7px;cursor:pointer}
+  .hy-st.on{color:var(--ink);font-weight:700;border-bottom:2px solid var(--ink)}
+  .hy-filter{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--ink);color:#fff;font-family:inherit;font-weight:600;font-size:13.5px;padding:10px 16px;border-radius:999px;cursor:pointer;margin:0 0 16px}
+  .hy-filter svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+  .hy-day{font-size:12.5px;font-weight:600;color:var(--muted);margin:6px 2px 9px}
+  .hy-card{background:var(--card);border-radius:16px;padding:14px 16px;margin:0 0 10px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 22px -20px rgba(20,25,20,.4)}
+  .hy-time{font-size:16px;font-weight:800;flex:none;min-width:56px;letter-spacing:-.01em}
+  .hy-body{flex:1;min-width:0}
+  .hy-zone{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+  .hy-by{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .hy-ok{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:11.5px;font-weight:700;color:#2F7D4F;background:rgba(47,125,79,.10);padding:5px 10px;border-radius:999px}
+  .hy-ok svg{width:13px;height:13px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .hy-empty{text-align:center;padding:40px 22px}
+  .hy-empty .hye-ic{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;background:rgba(22,23,24,.05);color:var(--muted);display:grid;place-items:center}
+  .hy-empty .hye-ic svg{width:27px;height:27px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+  .hy-empty b{display:block;font-size:17px;font-weight:800;margin-bottom:5px}
+  .hy-empty span{font-size:13.5px;color:var(--muted);line-height:1.5}
+
   /* ---- Emploi du temps (point 4) ---- */
   .edt-subtabs{display:flex;gap:20px;padding:0 2px 14px}
   .edt-subtabs .st-on{font-size:15px;font-weight:700;color:var(--ink);padding-bottom:7px;border-bottom:2px solid var(--ink)}
@@ -345,19 +365,15 @@
       </div>
     </section>
 
-    <!-- HYGIÈNE -->
+    <!-- HYGIÈNE (étape 3 — modèle « Réservations ») -->
     <section class="view" data-view="hygiene">
-      <div class="card">
-        <p class="eyebrow">Série de nettoyage</p>
-        <div class="big-time">2 <span style="font-size:18px;font-weight:600;color:var(--ink2)">jours</span></div>
-        <p class="sub">Salle nettoyée 2 jours d'affilée. Gardez le rythme !</p>
+      <div class="hy-subtabs">
+        <button class="hy-st on" type="button" data-range="today">Aujourd'hui</button>
+        <button class="hy-st" type="button" data-range="week">Cette semaine</button>
+        <button class="hy-st" type="button" data-range="all">Historique</button>
       </div>
-      <div class="card">
-        <p class="eyebrow">Derniers nettoyages</p>
-        <div class="rowline"><div><div class="t">Aujourd'hui · 19h30</div><div class="d">Tatami · Alex</div></div><span class="chip">Validé</span></div>
-        <div class="rowline"><div><div class="t">Aujourd'hui · 12h15</div><div class="d">Tatami · Sofia</div></div><span class="chip">Validé</span></div>
-        <div class="rowline"><div><div class="t">Hier · 20h00</div><div class="d">Tatami · Karim</div></div><span class="chip">Validé</span></div>
-      </div>
+      <button class="hy-filter" id="hyFilter" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> <span id="hyFilterLabel">Toutes zones</span></button>
+      <div class="hy-list" id="hyList"></div>
     </section>
 
     <!-- PROFIL (modèle de référence) -->
@@ -541,6 +557,49 @@
     if(edtToday) edtToday.hidden=!(on && window.scrollY>90);
   }, {passive:true});
   if(edtToday) edtToday.addEventListener('click', function(){ selDay=TODAY_I; renderWeek(); renderList(); try{window.scrollTo({top:0,behavior:'smooth'});}catch(_){ } });
+
+  /* =========== Hygiène (étape 3 — validations de nettoyage) =========== */
+  // Données d'illustration Salle de démo (jamais le Cube). dd = nb de jours avant aujourd'hui.
+  var HY=[
+    {dd:0,t:'19h30',z:'Tatami',p:'Alex'},
+    {dd:0,t:'17h15',z:'Tatami',p:'Sofia'},
+    {dd:0,t:'12h40',z:'Vestiaires',p:'Karim'},
+    {dd:1,t:'20h00',z:'Tatami',p:'Alex'},
+    {dd:1,t:'18h30',z:'Douches',p:'Sofia'},
+    {dd:1,t:'12h15',z:'Tatami',p:'Karim'},
+    {dd:2,t:'19h45',z:'Tatami',p:'Alex'},
+    {dd:2,t:'13h00',z:'Vestiaires',p:'Sofia'},
+    {dd:4,t:'20h00',z:'Tatami',p:'Karim'},
+    {dd:8,t:'19h00',z:'Tatami',p:'Alex'}
+  ];
+  var ZONES=['Toutes zones','Tatami','Vestiaires','Douches'];
+  var hyRange='today', hyZoneI=0;
+  var DN3=['Dim.','Lun.','Mar.','Mer.','Jeu.','Ven.','Sam.'];
+  function hyDayLabel(dd){ if(dd===0) return "Aujourd'hui"; if(dd===1) return 'Hier'; var d=new Date(NOW); d.setDate(NOW.getDate()-dd); return DN3[d.getDay()]+' '+d.getDate()+' '+MOIS_A[d.getMonth()]; }
+  function renderHygiene(){
+    var host=document.getElementById('hyList'); if(!host) return;
+    var rows=HY.filter(function(r){
+      var okR = hyRange==='all' ? true : (hyRange==='week' ? r.dd<7 : r.dd===0);
+      var okZ = hyZoneI===0 ? true : r.z===ZONES[hyZoneI];
+      return okR && okZ;
+    });
+    if(!rows.length){
+      host.innerHTML='<div class="card hy-empty"><span class="hye-ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><b>Aucun nettoyage trouvé</b><span>Les validations de nettoyage du club apparaîtront ici.</span></div>';
+      return;
+    }
+    var html='', lastDay=null;
+    rows.forEach(function(r){
+      if(r.dd!==lastDay){ html+='<div class="hy-day">'+hyDayLabel(r.dd)+'</div>'; lastDay=r.dd; }
+      html+='<div class="hy-card"><div class="hy-time">'+r.t+'</div>'
+        +'<div class="hy-body"><div class="hy-zone">'+esc(r.z.toUpperCase())+'</div><div class="hy-by">par '+esc(r.p)+'</div></div>'
+        +'<span class="hy-ok"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg> Validé</span></div>';
+    });
+    host.innerHTML=html;
+  }
+  document.querySelectorAll('.hy-st').forEach(function(b){ b.addEventListener('click', function(){ document.querySelectorAll('.hy-st').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); hyRange=b.getAttribute('data-range'); renderHygiene(); }); });
+  var hyFilter=document.getElementById('hyFilter');
+  if(hyFilter) hyFilter.addEventListener('click', function(){ hyZoneI=(hyZoneI+1)%ZONES.length; var l=document.getElementById('hyFilterLabel'); if(l) l.textContent=ZONES[hyZoneI]; renderHygiene(); });
+  renderHygiene();
 
   /* =========== Fenêtre de connexion (point 5) =========== */
   var loginSheet=document.getElementById('loginSheet');
