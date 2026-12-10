@@ -159,6 +159,7 @@
   .sheet-backdrop{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;
     background:rgba(20,25,20,.30);backdrop-filter:blur(7px) saturate(1.1);-webkit-backdrop-filter:blur(7px) saturate(1.1);
     opacity:0;transition:opacity .28s ease}
+  .sheet-backdrop[hidden]{display:none}   /* laisse l'attribut hidden masquer réellement l'overlay */
   .sheet-backdrop.on{opacity:1}
   .sheet{position:relative;width:100%;background:var(--card);border-radius:28px 28px 0 0;
     padding:28px 20px calc(26px + var(--safe-b));box-shadow:0 -22px 54px -22px rgba(20,25,20,.45);
@@ -216,7 +217,7 @@
     <!-- ACCUEIL -->
     <section class="view on" data-view="accueil">
       <div class="card">
-        <p class="eyebrow">Aujourd'hui · Le Cube Fight Club</p>
+        <p class="eyebrow">Aujourd'hui · Salle de démo MatSafe</p>
         <h2>Bonjour 👋</h2>
         <p class="sub">Suivez l'hygiène de la salle et validez les nettoyages en un coup d'œil.</p>
       </div>
@@ -248,7 +249,7 @@
     <section class="view" data-view="profil">
       <div class="prof-top">
         <div class="avatar grey"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></div>
-        <div><div class="nm">Rémy Lassalle</div><div class="rl">Direction · Le Cube Fight Club</div></div>
+        <div><div class="nm">Rémy Lassalle</div><div class="rl">Direction · Salle de démo MatSafe</div></div>
       </div>
       <a class="card prow-hi" href="boutique.html">
         <span class="hi-ic"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
@@ -270,7 +271,7 @@
     <section class="view" data-view="club">
       <div class="card club-id">
         <div class="club-logo"><svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 10h5a1 1 0 0 1 1 1v10"/><path d="M8 8h2M8 12h2M8 16h2"/></svg></div>
-        <div class="club-nm">Le Cube Fight Club</div>
+        <div class="club-nm">Salle de démo MatSafe</div>
         <div class="club-tag">Réseau MatSafe</div>
         <div class="club-social">
           <span class="sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
@@ -358,17 +359,18 @@
   function dOf(i){ var d=new Date(WEEK_MON); d.setDate(WEEK_MON.getDate()+i); return d; }
   var selDay=TODAY_I;
 
-  // Planning du club (Le Cube) — sert à certifier le nettoyage du tatami, pas à réserver.
+  // Planning d'APERÇU = Salle de démo MatSafe (jamais les données du Cube en test).
+  // Lecture seule, données d'illustration — sert à certifier le nettoyage du tatami, pas à réserver.
   var SCHED={
-    'Lundi':[{t:'07:00',d:'JJB'},{t:'11:00',d:'MMA · Confirmés'},{t:'11:00',d:'Accès libre / Drills'},{t:'12:30',d:'Lutte'},{t:'12:30',d:'Boxe pieds-poings'},{t:'14:00',d:'Compétition'},{t:'18:00',d:'MMA · Confirmés'},{t:'18:45',d:'No Gi · Fondamentaux'},{t:'19:00',d:'MMA · Tous niveaux'},{t:'19:45',d:'Boxe anglaise'},{t:'20:00',d:'JJB · Tous niveaux'}],
-    'Mardi':[{t:'07:00',d:'No Gi'},{t:'12:30',d:'JJB'},{t:'12:30',d:'No Gi'},{t:'18:00',d:'Accès libre / Drills'},{t:'19:00',d:'Boxe pieds-poings'},{t:'19:00',d:'JJB · Fondamentaux'},{t:'20:00',d:'No Gi'},{t:'20:00',d:'Boxe anglaise'}],
-    'Mercredi':[{t:'07:00',d:'JJB'},{t:'11:00',d:'MMA · Confirmés'},{t:'11:00',d:'Accès libre / Drills'},{t:'12:30',d:'No Gi'},{t:'12:30',d:'Boxe pieds-poings'},{t:'14:00',d:'Compétition'},{t:'16:45',d:'Kids'},{t:'17:30',d:'Kids'},{t:'18:30',d:'MMA · Tous niveaux'},{t:'18:30',d:'No Gi · Fondamentaux'},{t:'19:30',d:'JJB · Tous niveaux'},{t:'19:30',d:'MMA · Fondamentaux'},{t:'20:30',d:'Compétition'}],
-    'Jeudi':[{t:'07:00',d:'No Gi'},{t:'12:30',d:'JJB'},{t:'12:30',d:'No Gi'},{t:'17:00',d:'Lutte',cleanedAt:'16:50'},{t:'17:30',d:'Accès libre / Drills'},{t:'18:45',d:'No Gi · Tous niveaux',cleanedAt:'18:30'},{t:'19:00',d:'Boxe pieds-poings'},{t:'20:00',d:'Sparring · Pieds-poings'},{t:'20:00',d:'JJB · Fondamentaux'}],
-    'Vendredi':[{t:'07:00',d:'JJB'},{t:'12:30',d:'No Gi'},{t:'12:30',d:'Boxe pieds-poings'},{t:'17:30',d:'Kids No Gi'},{t:'18:00',d:'JJB · Tous niveaux'},{t:'19:00',d:'Sparring · JJB / No Gi'},{t:'19:00',d:'Boxe pieds-poings'}],
-    'Samedi':[{t:'10:00',d:'Kids'},{t:'10:00',d:'JJB'},{t:'11:00',d:'No Gi Sparring'},{t:'11:00',d:'MMA · Féminin'},{t:'12:00',d:'MMA · Tous niveaux'},{t:'13:15',d:'MMA Sparring'}],
-    'Dimanche':[{t:'11:00',d:'No Gi'},{t:'11:00',d:'JJB'},{t:'12:00',d:'Sparring · JJB / No Gi'}]
+    'Lundi':[{t:'12:00',d:'Grappling · Tous niveaux'},{t:'18:00',d:'MMA · Fondamentaux'},{t:'19:30',d:'Boxe pieds-poings'}],
+    'Mardi':[{t:'12:00',d:'No Gi · Tous niveaux'},{t:'18:30',d:'JJB · Fondamentaux'},{t:'20:00',d:'MMA Sparring'}],
+    'Mercredi':[{t:'10:00',d:'Kids · 6–10 ans'},{t:'18:00',d:'MMA · Tous niveaux'},{t:'19:30',d:'Lutte · Confirmés'}],
+    'Jeudi':[{t:'12:00',d:'Boxe anglaise'},{t:'17:30',d:'Accès libre / Drills',cleanedAt:'17:15'},{t:'19:00',d:'No Gi · Confirmés',cleanedAt:'18:50'},{t:'20:00',d:'Sparring · MMA'}],
+    'Vendredi':[{t:'12:00',d:'JJB · Tous niveaux'},{t:'18:00',d:'Grappling · Fondamentaux'},{t:'19:30',d:'MMA · Tous niveaux'}],
+    'Samedi':[{t:'10:00',d:'Kids · 6–12 ans'},{t:'11:00',d:'JJB · Tous niveaux'},{t:'12:00',d:'MMA Sparring'}],
+    'Dimanche':[{t:'11:00',d:'No Gi · Tous niveaux'},{t:'12:00',d:'Open mat · Tous niveaux'}]
   };
-  function intensityOf(n){ var s=n.toUpperCase(); if(/MMA|SPARRING|COMP[ÉE]TITION/.test(s)) return 3; if(/JJB|NO GI|LUTTE|BOXE/.test(s)) return 2; return 1; }
+  function intensityOf(n){ var s=n.toUpperCase(); if(/MMA|SPARRING|COMP[ÉE]TITION/.test(s)) return 3; if(/JJB|NO GI|LUTTE|BOXE|GRAPPLING/.test(s)) return 2; return 1; }
   function levelOf(n){ if(/Fondamentaux/i.test(n)) return 'Fondamentaux'; if(/Confirmés/i.test(n)) return 'Confirmés'; if(/Féminin/i.test(n)) return 'Féminin'; if(/Kids/i.test(n)) return 'Enfants'; return 'Tous niveaux'; }
   function dispName(n){ return n.split(' · ')[0]; }
   function hearts(k){ var s=''; for(var i=0;i<k;i++) s+='❤️'; return s; }
