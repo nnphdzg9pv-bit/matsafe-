@@ -343,3 +343,39 @@
   .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .2s}
   .switch.on{background:var(--accent)}
   .switch.on::after{transform:translateX(18px)}
+
+  /* ---- Santé (Adhérent) ---- */
+  .kry-card{background:var(--card);border-radius:var(--r);padding:16px;margin:0 0 14px;box-shadow:0 10px 26px -20px rgba(20,25,20,.35)}
+  .kry-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .kry-head b{font-size:16px;font-weight:800;flex:1;letter-spacing:-.01em}
+  .kry-logo{height:30px;width:auto;border-radius:8px;flex:none}
+  .kry-card p{font-size:13.5px;line-height:1.5;color:var(--ink2);margin:0 0 14px}
+  .kry-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-weight:700;font-size:14.5px;padding:14px;cursor:pointer;text-decoration:none;box-shadow:0 14px 30px -16px rgba(200,63,50,.7)}
+  .kry-btn svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .kry-note{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.5;margin:10px 2px 0}
+  .acc-card{background:var(--card);border-radius:16px;margin:0 0 10px;box-shadow:0 8px 22px -20px rgba(20,25,20,.4);overflow:hidden}
+  .acc-h2{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font-family:inherit;cursor:pointer;padding:15px 16px;text-align:left}
+  .acc-h2 .ai{width:34px;height:34px;flex:none;border-radius:10px;background:rgba(200,63,50,.09);color:var(--accent);display:grid;place-items:center}
+  .acc-h2 .ai svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .acc-h2 .at{flex:1;font-size:14px;font-weight:700;line-height:1.25}
+  .acc-h2 .ac{color:var(--muted);flex:none;transition:transform .2s}
+  .acc-h2 .ac svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .acc-card.open .ac{transform:rotate(90deg)}
+  .acc-b{display:none;padding:0 16px 15px;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+  .acc-card.open .acc-b{display:block}
+  .chk-list{display:flex;flex-direction:column;gap:10px}
+  .chk-item{display:flex;align-items:flex-start;gap:13px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px;font-family:inherit;text-align:left;cursor:pointer}
+  .chk-item.on{border-color:#2F7D4F;background:rgba(47,125,79,.05)}
+  .chk-box{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;color:#fff;margin-top:1px}
+  .chk-item.on .chk-box{border-color:#2F7D4F;background:#2F7D4F}
+  .chk-box svg{width:14px;height:14px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+  .chk-item.on .chk-box svg{opacity:1}
+  .chk-tx b{display:block;font-size:14.5px;font-weight:700;color:var(--ink)}
+  .chk-tx span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+
+  /* ---- Infos du club (liste) ---- */
+  .news-card{background:var(--card);border-radius:16px;padding:15px 16px;margin:0 0 10px;box-shadow:0 8px 22px -20px rgba(20,25,20,.4)}
+  .news-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .news-top b{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .news-date{font-size:12px;color:var(--muted);flex:none}
+  .news-x{font-size:13px;color:var(--ink2);margin-top:5px;line-height:1.5}

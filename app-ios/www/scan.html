@@ -167,9 +167,13 @@ function handle(raw, fromManual){
     return;
   }
   if(r.kind==='join'){
-    // Le parcours « rejoindre un club » côté adhérent sera activé à l'étape rôles/liaison.
+    // QR « rejoindre un club » -> ouvre l'espace adhérent (MatSafe Fighter), salle pré-remplie.
     try{ localStorage.setItem('matsafe_pending_club', r.code || r.url || r.raw); }catch(_){}
-    result('ok','Code club détecté', (r.code?('Club « '+r.code+' ». '):'') + 'La liaison au club sera proposée à la prochaine étape.');
+    try{ localStorage.setItem('matsafe_app_role','adherent'); }catch(_){}
+    var slug=(r.code && /^[a-z0-9][a-z0-9-]{2,}$/i.test(r.code)) ? r.code.toLowerCase() : null;
+    if(slug){ try{ localStorage.setItem('matsafe_club_slug', slug); localStorage.removeItem('matsafe_club_name'); }catch(_){} }
+    result('ok','Club reconnu', (r.code?('Club « '+r.code+' ». '):'') + 'Ouverture de votre espace adhérent…');
+    setTimeout(function(){ location.href = 'fighter.html'; }, 650);
     return;
   }
   if(r.kind==='url'){

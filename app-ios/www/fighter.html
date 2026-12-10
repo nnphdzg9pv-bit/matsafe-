@@ -90,14 +90,48 @@
       <div id="rtList"></div>
     </section>
 
-    <!-- SANTÉ (stub) -->
+    <!-- SANTÉ (point 4 — à la place de Profil) -->
     <section class="view" data-view="sante">
-      <div class="card"><p class="eyebrow">Santé</p><p class="sub">Check peau, téléconsultation Kry, conseils — à construire (étape suivante).</p></div>
+      <div class="card home-action">
+        <span class="ha-ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <h2>Faire mon check</h2>
+        <p class="sub">Avant de monter sur le tatami, une vérification rapide. Rien n'est envoyé : ce check reste sur votre téléphone.</p>
+        <button class="ha-row" type="button" id="checkStart">
+          <span class="har-ic"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+          <span class="har-txt"><b>Commencer mon check</b><span>7 points en 30 secondes</span></span>
+          <span class="har-ch">›</span>
+        </button>
+      </div>
+
+      <div class="kry-card">
+        <div class="kry-head"><b>Besoin d'un avis médical ?</b><img class="kry-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNTAgOTYiPjxyZWN0IHdpZHRoPSIxNTAiIGhlaWdodD0iOTYiIHJ4PSIyNiIgZmlsbD0iIzkzRTdDMyIvPjx0ZXh0IHg9Ijc1IiB5PSI2NyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlZlcmRhbmEsR2VuZXZhLHN5c3RlbS11aSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iYm9sZCIgZm9udC1zaXplPSI1OCIgbGV0dGVyLXNwYWNpbmc9Ii0zIiBmaWxsPSIjMTczNTJDIj5rcnk8L3RleHQ+PC9zdmc+" alt="Kry"></div>
+        <p>Une suspicion d'infection, un doute sur une zone de votre peau, une douleur, une blessure ou tout autre symptôme ? Consultez un médecin en vidéo 24/7 avec Kry, notre partenaire téléconsultation.</p>
+        <a class="kry-btn" href="https://www.kry.fr/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg> Téléconsultation Kry</a>
+        <p class="kry-note">MatSafe ne fournit aucun avis médical et n'a pas accès à votre consultation. Kry est un service indépendant.</p>
+      </div>
+
+      <p class="eyebrow" style="margin:18px 2px 10px">Conseils d'entretien</p>
+      <div id="conseils"></div>
     </section>
 
-    <!-- CLUB (stub) -->
+    <!-- CLUB (point 5 — modèle « Studio ») -->
     <section class="view" data-view="club">
-      <div class="card"><p class="eyebrow">Club</p><p class="sub">Carte du club, tuiles et infos — à construire (étape suivante).</p></div>
+      <div class="card club-card">
+        <div class="cc-top">
+          <span class="cc-logo"><svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 10h5a1 1 0 0 1 1 1v10"/><path d="M8 8h2M8 12h2M8 16h2"/></svg></span>
+          <div><div class="cc-nm">Salle de démo MatSafe</div><span class="cc-badge">✅ Labellisé MatSafe</span></div>
+        </div>
+        <div class="cc-social">
+          <span class="sq" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></span>
+          <span class="sq" aria-label="Site web"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+        </div>
+      </div>
+      <div class="grid2">
+        <a class="tile glass" href="#" id="clubRetour"><span class="tl-ic"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span><span class="tl-k">Votre avis</span><b>Faire un retour</b></a>
+        <a class="tile glass" href="https://www.kry.fr/" target="_blank" rel="noopener"><span class="tl-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg></span><span class="tl-k">Santé</span><b>Téléconsultation Kry</b></a>
+      </div>
+      <p class="eyebrow" style="margin:18px 2px 10px">Infos du club</p>
+      <div id="clubNews"></div>
     </section>
 
     <!-- EMPLOI DU TEMPS (composant partagé — sans bouton d'action) -->
@@ -153,6 +187,19 @@
     </div>
   </div>
 
+  <!-- Plein écran : Mon check (check peau existant) -->
+  <div class="ffull" id="checkForm" aria-hidden="true">
+    <div class="ffull-top">
+      <button class="ffull-x" id="chkClose" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>Mon check</h2>
+    </div>
+    <div class="ffull-body">
+      <p class="sub" style="margin:0 0 14px;font-size:13.5px;color:var(--ink2);line-height:1.5">Cochez ce qui est bon. Ce check reste sur votre téléphone — <b>rien n'est envoyé</b> au club.</p>
+      <div class="chk-list" id="chkList"></div>
+    </div>
+    <div class="fbar"><button class="fsend" id="chkDone" type="button" style="background:var(--accent);color:#fff">Terminé</button></div>
+  </div>
+
 <script src="emploi.js"></script>
 <script>
   var TITLES={accueil:'Accueil',retours:'Mes retours',sante:'Santé',club:'Club',emploi:'Emploi du temps'};
@@ -164,6 +211,11 @@
     try{ window.scrollTo(0,0); }catch(_){}
   }
   document.body.setAttribute('data-view','accueil');
+  // Salle active (slug + nom) — issue du choix de salle ou du scan d'un QR de club.
+  var CLUB_SLUG=(function(){ try{ return localStorage.getItem('matsafe_club_slug')||'demo-matsafe'; }catch(_){ return 'demo-matsafe'; } })();
+  function prettyClub(s){ if(s==='demo-matsafe') return 'Salle de démo MatSafe'; if(s==='cube-fight-club') return 'Le Cube Fight Club'; return s.replace(/[-_]+/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase();}); }
+  var CLUB_NAME=(function(){ try{ return localStorage.getItem('matsafe_club_name')||prettyClub(CLUB_SLUG); }catch(_){ return 'Salle de démo MatSafe'; } })();
+  (function(){ document.querySelectorAll('.hh-club').forEach(function(e){ var tn=e.childNodes[e.childNodes.length-1]; if(tn&&tn.nodeType===3) tn.textContent=' '+CLUB_NAME; }); var cc=document.querySelector('.cc-nm'); if(cc) cc.textContent=CLUB_NAME; })();
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ show(t.getAttribute('data-go')); }); });
   document.getElementById('calBtn').addEventListener('click', function(){ show('emploi'); });
   document.querySelectorAll('[data-view-go]').forEach(function(el){ el.addEventListener('click', function(e){ if(el.tagName==='A') e.preventDefault(); show(el.getAttribute('data-view-go')); }); });
@@ -178,7 +230,7 @@
      =========================================================================== */
   var MS_CFG={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
     anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo',
-    slug:(function(){ try{ return localStorage.getItem('matsafe_club_slug')||'demo-matsafe'; }catch(_){ return 'demo-matsafe'; } })() };
+    slug:CLUB_SLUG };
   function msRpc(fn, body){ return fetch(MS_CFG.url+'/rest/v1/rpc/'+fn,{ method:'POST', headers:{ 'apikey':MS_CFG.anon,'Authorization':'Bearer '+MS_CFG.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error('rpc '+fn+' '+r.status); return r.json(); }); }
   function feelRating(f){ return f==='clean'?5:(f==='ok'?3:(f==='improve'?2:null)); }
   function feelLabel(f){ return f==='clean'?'Propre et agréable':(f==='ok'?'Correct':(f==='improve'?'Peut être amélioré':'')); }
@@ -269,6 +321,52 @@
   });
   document.getElementById('ctaRetour').addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
   var rtNew=document.getElementById('rtNew'); if(rtNew) rtNew.addEventListener('click', openRetour);
+
+  /* ===== Santé : check peau + conseils (contenu existant porté) ===== */
+  var CHECK_ITEMS=[
+    {t:'J’arrive propre', d:'Je me suis douché(e) à l’eau et au savon. Mon corps, mes mains et mes pieds sont propres.'},
+    {t:'Ma tenue est propre et sèche', d:'Elle a été lavée depuis sa dernière utilisation.'},
+    {t:'J’ai mes claquettes', d:'Je les porte pour circuler en dehors du tatami.'},
+    {t:'Mes ongles sont courts et propres', d:'Mains et pieds vérifiés, bijoux retirés, cheveux attachés si besoin.'},
+    {t:'J’ai vérifié ma peau', d:'Aucune plaie non cicatrisée, aucune lésion suspecte, zone saignante ou suintante.'},
+    {t:'Je me sens bien', d:'Ni fièvre ni fatigue inhabituelle.'},
+    {t:'Mon matériel est propre et sec', d:'Mes protections ont été nettoyées, aérées et ne sont pas partagées.'}
+  ];
+  var CARE_FICHES=[
+    {t:'Nettoyer son kimono ou son rashguard', b:'Lavez vos textiles à 60 °C (à défaut 30-40 °C avec une lessive désinfectante). Séchez à l’air libre, jamais roulé en boule dans le sac.'},
+    {t:'Nettoyer et sécher ses gants', b:'Aérez et essuyez l’intérieur après chaque usage. Sortez-les du sac en rentrant et laissez-les sécher complètement. Un absorbeur d’humidité prolonge leur vie.'},
+    {t:'Entretenir ses protège-tibias et protections', b:'Essuyez les surfaces au contact de la peau avec une lingette adaptée, puis laissez sécher à l’air. Évitez la machine si le fabricant le déconseille.'},
+    {t:'Éviter de laisser du matériel humide dans le sac', b:'L’humidité + la chaleur = bactéries et champignons. Videz et ouvrez votre sac dès le retour, sortez tout le matériel et laissez-le respirer.'},
+    {t:'Nettoyer son sac, sa gourde et son protège-dents', b:'Rincez la gourde chaque jour, nettoyez le protège-dents à l’eau et dans sa boîte aérée, et aérez le sac régulièrement.'}
+  ];
+  (function(){
+    var host=document.getElementById('conseils'); if(!host) return;
+    host.innerHTML=CARE_FICHES.map(function(f){ return '<div class="acc-card"><button class="acc-h2" type="button"><span class="ai"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/></svg></span><span class="at">'+esc(f.t)+'</span><span class="ac"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button><div class="acc-b">'+esc(f.b)+'</div></div>'; }).join('');
+    host.querySelectorAll('.acc-h2').forEach(function(b){ b.addEventListener('click', function(){ b.parentNode.classList.toggle('open'); }); });
+  })();
+  var chkState={};
+  function renderCheck(){
+    var host=document.getElementById('chkList'); if(!host) return;
+    host.innerHTML=CHECK_ITEMS.map(function(it,i){ return '<button class="chk-item'+(chkState[i]?' on':'')+'" type="button" data-i="'+i+'"><span class="chk-box"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><span class="chk-tx"><b>'+esc(it.t)+'</b><span>'+esc(it.d)+'</span></span></button>'; }).join('');
+    host.querySelectorAll('.chk-item').forEach(function(b){ b.addEventListener('click', function(){ var i=b.getAttribute('data-i'); chkState[i]=!chkState[i]; b.classList.toggle('on',chkState[i]); }); });
+  }
+  function openCheck(){ chkState={}; renderCheck(); var f=document.getElementById('checkForm'); f.classList.add('on'); f.setAttribute('aria-hidden','false'); }
+  function closeCheck(){ var f=document.getElementById('checkForm'); f.classList.remove('on'); f.setAttribute('aria-hidden','true'); }
+  document.getElementById('checkStart').addEventListener('click', openCheck);
+  document.getElementById('chkClose').addEventListener('click', closeCheck);
+  document.getElementById('chkDone').addEventListener('click', closeCheck);
+
+  /* ===== Club : infos du club ===== */
+  var CLUB_NEWS=[
+    {t:'Fermeture exceptionnelle', d:'25/12/2026', x:'La salle sera fermée le 25 décembre. Reprise normale le 26.'},
+    {t:'Nouveau protocole tatami', d:'08/12/2026', x:'Le tatami est désormais désinfecté après chaque créneau du soir.'},
+    {t:'Certificat médical', d:'01/12/2026', x:'Pensez à déposer votre certificat avant le 31 janvier.'}
+  ];
+  (function(){
+    var host=document.getElementById('clubNews'); if(!host) return;
+    host.innerHTML=CLUB_NEWS.map(function(n){ return '<div class="news-card"><div class="news-top"><b>'+esc(n.t)+'</b><span class="news-date">'+esc(n.d)+'</span></div><div class="news-x">'+esc(n.x)+'</div></div>'; }).join('');
+  })();
+  var clubRetour=document.getElementById('clubRetour'); if(clubRetour) clubRetour.addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
 </script>
 </body>
 </html>
