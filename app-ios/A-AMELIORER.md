@@ -54,6 +54,21 @@
 - **[P2] Planning des cours du Cube codé en dur.** `valider.html` (et planning de `club.html`) — la grille
   des cours (JJB, MMA, etc.) est celle du Cube, utilisée en arrière-plan pour rattacher le cours au
   nettoyage. Pour une autre salle, c'est inexact. → Rendre le planning **propre à chaque salle**.
+  - **[DÉCISION 10/12/2026 — planning par club côté serveur.** À faire **après la revue Apple**.
+    Objectif : plus aucune grille du Cube codée en dur servie à toutes les salles.
+    **Périmètre** : `club.html` (planning coach), `valider.html` (rattachement cours↔nettoyage) et
+    la refonte `app.html` (Emploi du temps — aujourd'hui alimenté par un planning d'**illustration de la
+    Salle de démo**, en attendant le serveur).
+    **Plan proposé** (à valider) :
+    1. Table `club_schedule` (par `club_id` / `slug`) : `weekday` (0–6), `start_time`, `duration_min`,
+       `discipline`, `level`, `intensity` (1–3), `zone` (ex. Tatami). Lecture publique par slug via une
+       RPC `get_club_schedule(p_slug)`, écriture réservée au gérant (auth).
+    2. Les clients lisent ce planning au lieu de la grille en dur ; `intensity`/`level` deviennent des
+       **champs saisis** (plus de déduction depuis le nom du cours).
+    3. Back-office gérant pour éditer le planning (ultérieur).
+    - **SQL** : **additif uniquement** (nouvelle table + RPC, aucune donnée existante modifiée), **montré
+      et validé avant exécution**, **jamais** pendant la revue Apple, et **sans** toucher à la Salle de
+      démo ni au compte `apple.review`.
 
 ## Scan — confort
 - **[P3] Pas d'arrêt explicite du scan.** `scan.html` — une fois lancé, le bouton devient « Scan en
