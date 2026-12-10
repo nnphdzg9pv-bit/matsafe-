@@ -119,6 +119,65 @@
   .sq{width:42px;height:42px;border-radius:12px;background:rgba(22,23,24,.05);display:grid;place-items:center;color:var(--ink);text-decoration:none;cursor:pointer}
   .sq svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
+  /* ---- Emploi du temps (point 4) ---- */
+  .edt-subtabs{display:flex;gap:20px;padding:0 2px 14px}
+  .edt-subtabs .st-on{font-size:15px;font-weight:700;color:var(--ink);padding-bottom:7px;border-bottom:2px solid var(--ink)}
+  .edt-cal{position:sticky;top:0;z-index:5;background:var(--bg);padding:2px 0 10px}
+  .edt-month{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;min-height:30px}
+  .edt-month span{font-size:15px;font-weight:700}
+  .edt-today{border:0;background:rgba(200,63,50,.09);color:var(--accent);font-weight:700;font-size:12.5px;padding:7px 13px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .edt-today:active{transform:scale(.96)}
+  .edt-week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .wd{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 0 8px;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .wd .wl{font-size:11px;font-weight:600;color:var(--muted)}
+  .wd .wn{font-size:15.5px;font-weight:700;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--ink)}
+  .wd.sel{background:#fff;box-shadow:0 10px 22px -16px rgba(20,25,20,.4)}
+  .wd.sel .wl{color:var(--ink)}
+  .wd.today .wn{border:2px solid var(--accent);color:var(--accent)}
+  .edt-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 14px}
+  .pill-filter{display:inline-flex;align-items:center;gap:8px;border:0;background:#fff;color:var(--ink);font-weight:600;font-size:14px;padding:11px 17px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 8px 20px -16px rgba(20,25,20,.35)}
+  .pill-filter svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+  .seg{display:inline-flex;background:rgba(22,23,24,.06);border-radius:999px;padding:3px}
+  .seg-b{border:0;background:none;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink2);padding:8px 16px;border-radius:999px;cursor:pointer}
+  .seg-b.on{background:#fff;color:var(--ink);box-shadow:0 4px 10px -6px rgba(20,25,20,.3)}
+  .day-card{background:var(--card);border-radius:var(--r);padding:4px 18px;margin:0 0 14px;box-shadow:0 10px 26px -20px rgba(20,25,20,.35)}
+  .day-card .dh{font-size:13px;font-weight:600;color:var(--muted);padding:15px 0 7px}
+  .crow{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+  .crow .cl{flex:none;width:60px}
+  .crow .ct{font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .crow .cd{font-size:12px;color:var(--muted);margin-top:2px}
+  .crow .cr{flex:1;min-width:0}
+  .crow .cn{font-size:14.5px;font-weight:800;letter-spacing:.01em;text-transform:uppercase;display:flex;align-items:center;gap:7px;flex-wrap:wrap;line-height:1.2}
+  .crow .ch{font-size:12.5px;letter-spacing:-1px;flex:none}
+  .crow .cs{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .crow .clean{display:inline-flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;font-weight:600;color:#2F7D4F;background:rgba(47,125,79,.10);padding:4px 10px;border-radius:999px}
+  .edt-list.grille .cd,.edt-list.grille .cs,.edt-list.grille .clean{display:none}
+  .edt-list.grille .crow{padding:11px 0}
+  .edt-list.grille .cn{font-size:13.5px}
+
+  /* ---- Fenêtre de connexion (point 5) ---- */
+  .sheet-backdrop{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;
+    background:rgba(20,25,20,.30);backdrop-filter:blur(7px) saturate(1.1);-webkit-backdrop-filter:blur(7px) saturate(1.1);
+    opacity:0;transition:opacity .28s ease}
+  .sheet-backdrop.on{opacity:1}
+  .sheet{position:relative;width:100%;background:var(--card);border-radius:28px 28px 0 0;
+    padding:28px 20px calc(26px + var(--safe-b));box-shadow:0 -22px 54px -22px rgba(20,25,20,.45);
+    transform:translateY(102%);transition:transform .34s cubic-bezier(.22,1,.36,1)}
+  .sheet-backdrop.on .sheet{transform:translateY(0)}
+  .sheet-grip{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:38px;height:5px;border-radius:3px;background:rgba(22,23,24,.12)}
+  .sheet-x{position:absolute;top:18px;right:16px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(22,23,24,.06);color:var(--ink2);display:grid;place-items:center;cursor:pointer}
+  .sheet-x svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
+  .sheet-title{font-size:23px;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px}
+  .sheet-sub{font-size:14px;color:var(--muted);margin:0 0 22px}
+  .join-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .join-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 14px 16px;
+    display:flex;flex-direction:column;align-items:center;text-align:center;gap:11px;box-shadow:0 10px 26px -22px rgba(20,25,20,.4)}
+  .join-ic{width:48px;height:48px;border-radius:15px;background:rgba(200,63,50,.08);display:grid;place-items:center;color:var(--accent)}
+  .join-ic svg{width:25px;height:25px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .join-q{font-size:13.5px;font-weight:700;color:var(--ink);min-height:2.5em;display:flex;align-items:center}
+  .join-btn{width:100%;margin-top:auto;min-height:46px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-weight:700;font-size:12.5px;padding:8px 6px;cursor:pointer;line-height:1.2;display:flex;align-items:center;justify-content:center}
+  .join-btn:active{transform:scale(.97)}
+
   /* ---- Barre du bas : pilule flottante + bouton rond calendrier ---- */
   .dock{position:fixed;left:0;right:0;bottom:calc(var(--safe-b) + 14px);z-index:60;
     display:flex;justify-content:center;align-items:center;gap:10px;padding:0 16px;pointer-events:none}
@@ -229,13 +288,18 @@
       </div>
     </section>
 
-    <!-- EMPLOI DU TEMPS (placeholder, construit au point 4) -->
+    <!-- EMPLOI DU TEMPS (point 4) -->
     <section class="view" data-view="emploi">
-      <div class="card">
-        <p class="eyebrow">Cours</p>
-        <h2>Emploi du temps</h2>
-        <p class="sub">Vue détaillée des cours de la semaine — à construire (point 4 du brief).</p>
+      <div class="edt-subtabs"><span class="st-on">Cours</span></div>
+      <div class="edt-cal">
+        <div class="edt-month"><span id="edtMonth">Décembre 2026</span><button class="edt-today" id="edtToday" type="button" hidden>Aujourd'hui ↩</button></div>
+        <div class="edt-week" id="edtWeek"></div>
       </div>
+      <div class="edt-controls">
+        <button class="pill-filter" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> Filtres</button>
+        <div class="seg"><button class="seg-b on" type="button" data-mode="liste">Liste</button><button class="seg-b" type="button" data-mode="grille">Grille</button></div>
+      </div>
+      <div class="edt-list" id="edtList"></div>
     </section>
   </main>
 
@@ -250,6 +314,28 @@
     <button class="cal-btn" id="calBtn" type="button" aria-label="Emploi du temps"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></button>
   </nav>
 
+  <!-- Fenêtre de connexion (point 5) -->
+  <div class="sheet-backdrop" id="loginSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Connexion">
+      <div class="sheet-grip"></div>
+      <button class="sheet-x" id="loginX" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 class="sheet-title">Rejoignez votre club</h2>
+      <p class="sheet-sub">Connectez-vous pour continuer</p>
+      <div class="join-cards">
+        <div class="join-card">
+          <span class="join-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></span>
+          <span class="join-q">Vous êtes adhérent ?</span>
+          <button class="join-btn" type="button">Je suis adhérent</button>
+        </div>
+        <div class="join-card">
+          <span class="join-ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span class="join-q">Vous encadrez ?</span>
+          <button class="join-btn" type="button">Je suis coach ou gérant</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 <script>
   var TITLES={accueil:'Accueil',hygiene:'Hygiène',profil:'Profil',club:'Club',emploi:'Emploi du temps'};
   function show(view){
@@ -260,6 +346,93 @@
   }
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ show(t.getAttribute('data-go')); }); });
   document.getElementById('calBtn').addEventListener('click', function(){ show('emploi'); });
+
+  /* =========== Emploi du temps (point 4) =========== */
+  var MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  var MOIS_A=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+  var JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+  var J1=['L','M','M','J','V','S','D'];
+  var NOW=new Date();
+  var TODAY_I=(NOW.getDay()+6)%7;                       // 0 = Lundi
+  var WEEK_MON=new Date(NOW); WEEK_MON.setDate(NOW.getDate()-TODAY_I); WEEK_MON.setHours(0,0,0,0);
+  function dOf(i){ var d=new Date(WEEK_MON); d.setDate(WEEK_MON.getDate()+i); return d; }
+  var selDay=TODAY_I;
+
+  // Planning du club (Le Cube) — sert à certifier le nettoyage du tatami, pas à réserver.
+  var SCHED={
+    'Lundi':[{t:'07:00',d:'JJB'},{t:'11:00',d:'MMA · Confirmés'},{t:'11:00',d:'Accès libre / Drills'},{t:'12:30',d:'Lutte'},{t:'12:30',d:'Boxe pieds-poings'},{t:'14:00',d:'Compétition'},{t:'18:00',d:'MMA · Confirmés'},{t:'18:45',d:'No Gi · Fondamentaux'},{t:'19:00',d:'MMA · Tous niveaux'},{t:'19:45',d:'Boxe anglaise'},{t:'20:00',d:'JJB · Tous niveaux'}],
+    'Mardi':[{t:'07:00',d:'No Gi'},{t:'12:30',d:'JJB'},{t:'12:30',d:'No Gi'},{t:'18:00',d:'Accès libre / Drills'},{t:'19:00',d:'Boxe pieds-poings'},{t:'19:00',d:'JJB · Fondamentaux'},{t:'20:00',d:'No Gi'},{t:'20:00',d:'Boxe anglaise'}],
+    'Mercredi':[{t:'07:00',d:'JJB'},{t:'11:00',d:'MMA · Confirmés'},{t:'11:00',d:'Accès libre / Drills'},{t:'12:30',d:'No Gi'},{t:'12:30',d:'Boxe pieds-poings'},{t:'14:00',d:'Compétition'},{t:'16:45',d:'Kids'},{t:'17:30',d:'Kids'},{t:'18:30',d:'MMA · Tous niveaux'},{t:'18:30',d:'No Gi · Fondamentaux'},{t:'19:30',d:'JJB · Tous niveaux'},{t:'19:30',d:'MMA · Fondamentaux'},{t:'20:30',d:'Compétition'}],
+    'Jeudi':[{t:'07:00',d:'No Gi'},{t:'12:30',d:'JJB'},{t:'12:30',d:'No Gi'},{t:'17:00',d:'Lutte',cleanedAt:'16:50'},{t:'17:30',d:'Accès libre / Drills'},{t:'18:45',d:'No Gi · Tous niveaux',cleanedAt:'18:30'},{t:'19:00',d:'Boxe pieds-poings'},{t:'20:00',d:'Sparring · Pieds-poings'},{t:'20:00',d:'JJB · Fondamentaux'}],
+    'Vendredi':[{t:'07:00',d:'JJB'},{t:'12:30',d:'No Gi'},{t:'12:30',d:'Boxe pieds-poings'},{t:'17:30',d:'Kids No Gi'},{t:'18:00',d:'JJB · Tous niveaux'},{t:'19:00',d:'Sparring · JJB / No Gi'},{t:'19:00',d:'Boxe pieds-poings'}],
+    'Samedi':[{t:'10:00',d:'Kids'},{t:'10:00',d:'JJB'},{t:'11:00',d:'No Gi Sparring'},{t:'11:00',d:'MMA · Féminin'},{t:'12:00',d:'MMA · Tous niveaux'},{t:'13:15',d:'MMA Sparring'}],
+    'Dimanche':[{t:'11:00',d:'No Gi'},{t:'11:00',d:'JJB'},{t:'12:00',d:'Sparring · JJB / No Gi'}]
+  };
+  function intensityOf(n){ var s=n.toUpperCase(); if(/MMA|SPARRING|COMP[ÉE]TITION/.test(s)) return 3; if(/JJB|NO GI|LUTTE|BOXE/.test(s)) return 2; return 1; }
+  function levelOf(n){ if(/Fondamentaux/i.test(n)) return 'Fondamentaux'; if(/Confirmés/i.test(n)) return 'Confirmés'; if(/Féminin/i.test(n)) return 'Féminin'; if(/Kids/i.test(n)) return 'Enfants'; return 'Tous niveaux'; }
+  function dispName(n){ return n.split(' · ')[0]; }
+  function hearts(k){ var s=''; for(var i=0;i<k;i++) s+='❤️'; return s; }
+  function esc(x){ return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  function renderWeek(){
+    var wk=document.getElementById('edtWeek'); if(!wk) return; var html='';
+    for(var i=0;i<7;i++){ var d=dOf(i);
+      html+='<div class="wd'+(i===selDay?' sel':'')+(i===TODAY_I?' today':'')+'" data-i="'+i+'"><span class="wl">'+J1[i]+'</span><span class="wn">'+d.getDate()+'</span></div>';
+    }
+    wk.innerHTML=html;
+    wk.querySelectorAll('.wd').forEach(function(el){ el.addEventListener('click', function(){ selDay=+el.getAttribute('data-i'); renderWeek(); renderList(); try{window.scrollTo({top:0,behavior:'smooth'});}catch(_){ } }); });
+    var mo=document.getElementById('edtMonth'); if(mo){ var m=dOf(selDay); mo.childNodes[0].textContent=MOIS[m.getMonth()]+' '+m.getFullYear(); }
+  }
+  function renderList(){
+    var host=document.getElementById('edtList'); if(!host) return; var html='';
+    for(var i=selDay;i<7;i++){
+      var d=dOf(i), day=JOURS[i], cs=SCHED[day]||[];
+      html+='<div class="day-card"><div class="dh">'+day+' - '+MOIS_A[d.getMonth()]+' '+d.getDate()+'</div>';
+      if(!cs.length){ html+='<div class="crow"><div class="cr"><div class="cs">Aucun cours ce jour.</div></div></div>'; }
+      cs.forEach(function(c){
+        html+='<div class="crow">'
+          +'<div class="cl"><div class="ct">'+c.t+'</div><div class="cd">'+(c.dur||60)+' mins</div></div>'
+          +'<div class="cr"><div class="cn">'+esc(dispName(c.d).toUpperCase())+'<span class="ch">'+hearts(intensityOf(c.d))+'</span></div>'
+          +'<div class="cs">Tatami · '+levelOf(c.d)+'</div>'
+          +(c.cleanedAt?'<div class="clean">🧼 Tatami nettoyé à '+c.cleanedAt+'</div>':'')
+          +'</div></div>';
+      });
+      html+='</div>';
+    }
+    host.innerHTML=html;
+  }
+  renderWeek(); renderList();
+
+  // Bascule Liste / Grille
+  document.querySelectorAll('.seg-b').forEach(function(b){ b.addEventListener('click', function(){
+    document.querySelectorAll('.seg-b').forEach(function(x){ x.classList.remove('on'); });
+    b.classList.add('on');
+    document.getElementById('edtList').classList.toggle('grille', b.getAttribute('data-mode')==='grille');
+  }); });
+
+  // Bouton « Aujourd'hui » au défilement
+  var edtToday=document.getElementById('edtToday');
+  window.addEventListener('scroll', function(){
+    var e=document.querySelector('.view[data-view="emploi"]');
+    var on=e && e.classList.contains('on');
+    if(edtToday) edtToday.hidden=!(on && window.scrollY>90);
+  }, {passive:true});
+  if(edtToday) edtToday.addEventListener('click', function(){ selDay=TODAY_I; renderWeek(); renderList(); try{window.scrollTo({top:0,behavior:'smooth'});}catch(_){ } });
+
+  /* =========== Fenêtre de connexion (point 5) =========== */
+  var loginSheet=document.getElementById('loginSheet');
+  function openLogin(){ if(!loginSheet) return; loginSheet.hidden=false; requestAnimationFrame(function(){ loginSheet.classList.add('on'); }); }
+  function closeLogin(){ if(!loginSheet) return; loginSheet.classList.remove('on'); setTimeout(function(){ loginSheet.hidden=true; }, 340); }
+  window.openLogin=openLogin;
+  var loginX=document.getElementById('loginX'); if(loginX) loginX.addEventListener('click', closeLogin);
+  if(loginSheet) loginSheet.addEventListener('click', function(e){ if(e.target===loginSheet) closeLogin(); });
+  (function(){
+    var rows=document.querySelectorAll('.view[data-view="profil"] .lrow');
+    if(rows[0]) rows[0].addEventListener('click', openLogin);                 // Authentification du poste
+    var dec=document.querySelector('.view[data-view="profil"] .btn.soft');
+    if(dec) dec.addEventListener('click', openLogin);                         // Déconnexion → ré-identification
+  })();
+  document.querySelectorAll('#loginSheet .join-btn').forEach(function(b){ b.addEventListener('click', closeLogin); });
 </script>
 </body>
 </html>
