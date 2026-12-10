@@ -12,9 +12,13 @@
   nom renvoyé par le serveur dès que possible.
 
 ## Formulations / conformité (à relire avant publication)
-- ~~**[P1] Mot « label ».**~~ ✅ **Fait** — slogan reformulé en « **Le suivi d'hygiène des sports de
-  combat** » (choix validé) partout dans l'appli : accueil, écran de bienvenue, Aide, À propos.
-  *(Note : le site public `/docs` utilise peut-être encore « label » — à traiter séparément, hors appli.)*
+- **[DÉCISION 10/12/2026 — le mot « label » / « labellisé » est AUTORISÉ.** C'est le **positionnement**
+  assumé de MatSafe (« Club labellisé MatSafe », badge « ✅ Labellisé MatSafe »). Le slogan « **Le suivi
+  d'hygiène des sports de combat** » reste un **choix de slogan**, pas une interdiction du mot « label ».
+  **Interdits stricts** (jamais, nulle part) : « **certifié** », « **certification** », « **label
+  officiel** », « **label national** ». → À faire respecter dans l'appli, sur `/docs` et la fiche App Store.
+- ~~**[P2] « QR du tatami ».**~~ ✅ **Fait** — remplacé par « **QR de la zone** » dans Scanner, l'accueil,
+  l'Aide et le message d'erreur de validation.
 - ~~**[P2] « QR du tatami ».**~~ ✅ **Fait** — remplacé par « **QR de la zone** » dans Scanner, l'accueil,
   l'Aide et le message d'erreur de validation.
 - ~~**[P2] Téléconsultation (Kry).**~~ ✅ **Vérifié — rien à changer.** Depuis **septembre 2026**,
