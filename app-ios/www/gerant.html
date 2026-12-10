@@ -207,36 +207,11 @@
     <button class="btn ghost" id="actBack2"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Retour</button>
   </div>
 
-  <!-- VUE BOUTIQUE (v1.1) -->
-  <div class="wrap hidden" id="view-shop">
-    <p class="hello">Boutique</p>
-    <p class="clubline">Salle : <b id="shopClub">—</b></p>
-
-    <div class="card">
-      <h2>Produits</h2>
-      <p class="sub">Choisissez les quantités, puis payez par carte. Prix TTC.</p>
-      <div id="shopList"></div>
-      <div class="shop-total"><span id="shopCount">Panier vide</span><b id="shopTotal">0,00 €</b></div>
-      <button class="btn primary" id="shopPay" disabled><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Payer par carte</button>
-      <p class="shop-note">Le paiement s'ouvre sur la page sécurisée de Stripe. MatSafe ne voit jamais votre numéro de carte.</p>
-      <div class="msg" id="shopMsg"></div>
-    </div>
-
-    <div class="card">
-      <h2>Mes commandes</h2>
-      <ul class="orders" id="shopOrders"></ul>
-      <button class="btn ghost" id="shopRefresh"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg> Actualiser</button>
-    </div>
-
-    <button class="btn ghost" id="shopBack2"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Retour</button>
-  </div>
-
   <div class="foot">Réseau MatSafe</div>
 
 <script src="offline.js"></script>
 <script type="module">
-import { haptic } from './native.js';
-import { initShop } from './boutique.js';
+import { haptic, leaveTo } from './native.js';
 // Librairie Supabase (~250 Ko) RETIRÉE de l'écran gérant : on parle directement aux API
 // REST (GoTrue + PostgREST) via fetch, comme le reste de l'appli. qrcode.js est chargé
 // à la demande (seulement au moment de générer un QR). -> démarrage bien plus léger.
@@ -302,13 +277,10 @@ $('back').addEventListener('click', ()=>{ haptic('light'); if(!$('view-shop').cl
 $('toClub').addEventListener('click', ()=>{ haptic('light'); location.href='club.html'; });
 $('openClub').addEventListener('click', ()=>{ haptic('medium'); location.href='club.html'; });
 
-function show(view){ ['login','dash','activate','loading','shop'].forEach(v=>{ const el=$('view-'+v); if(el) el.classList.toggle('hidden', v!==view); }); try{ window.scrollTo(0,0); }catch(_){} }
+function show(view){ ['login','dash','activate','loading'].forEach(v=>{ const el=$('view-'+v); if(el) el.classList.toggle('hidden', v!==view); }); try{ window.scrollTo(0,0); }catch(_){} }
 
-/* --- Boutique (v1.1) : helpers légers (aucun client Supabase lourd) --- */
-async function shopRpc(name, params){ const r = await rest('POST','/rpc/'+name, params||{}); return r.ok ? { data:r.body, error:null } : { data:null, error:{ status:r.status, body:r.body } }; }
-async function shopCheckout(body){ const r = await callFn('shop-checkout', body); return r.ok ? { data:r.body, error:null } : { data:null, error:{ status:r.status, body:r.body } }; }
-const SHOP = initShop({ rpc: shopRpc, checkout: shopCheckout, getClub: ()=>CLUB, show, haptic });
-$('shopBack2').addEventListener('click', ()=>{ haptic('light'); SHOP.leave(); show('dash'); });
+/* --- Boutique : page dédiée (boutique.html), accessible depuis l'accueil et en raccourci ici. --- */
+$('toShop').addEventListener('click', ()=>{ haptic('light'); leaveTo('boutique.html'); });
 
 /* --- Connexion --- */
 $('loginBtn').addEventListener('click', doLogin);

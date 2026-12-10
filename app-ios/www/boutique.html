@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F0EC">
+<link rel="preconnect" href="https://enhyrejspgjywnqgmoth.supabase.co" crossorigin>
+<title>Boutique MatSafe</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root{
+    --brand:#C83F32; --brand-d:#B7351F; --ink:#1C1C1E; --ink2:#4F4840; --muted:#8A857C;
+    --page:#F2F0EC; --panel:#FDFCFA; --line:#E7E4DB; --ok:#2F7D4F;
+    --disp:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+    --body:'Barlow','Segoe UI',system-ui,sans-serif;
+    --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overscroll-behavior:none}
+  body{font-family:var(--body); color:var(--ink); background:var(--page); -webkit-font-smoothing:antialiased;
+    min-height:100%; padding:calc(var(--safe-t) + 6px) 0 calc(var(--safe-b) + 26px);
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+  input{-webkit-user-select:text; user-select:text}
+
+  .top{display:flex; align-items:center; gap:10px; padding:8px 16px 4px; max-width:560px; margin:0 auto}
+  .back{flex:none; width:40px; height:40px; border-radius:12px; border:1px solid var(--line); background:var(--panel); display:grid; place-items:center; color:var(--ink); cursor:pointer}
+  .back svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .top h1{font-family:var(--disp); text-transform:uppercase; letter-spacing:.02em; font-weight:800; font-size:23px; margin:0; line-height:1}
+
+  .wrap{max-width:560px; margin:0 auto; padding:10px 20px 0}
+
+  /* ---- Visuel produit (remplaçable par une vraie image : <img> dans #prodVisual) ---- */
+  .visual{width:100%; aspect-ratio:4/3; border-radius:20px; overflow:hidden; margin:6px 0 16px;
+    background:linear-gradient(160deg,#F6EDE9,#EFE7DF); border:1px solid var(--line); display:grid; place-items:center}
+  .visual img{width:100%; height:100%; object-fit:cover; display:block}
+  .visual .ph{color:var(--brand); opacity:.9; display:grid; place-items:center}
+  .visual .ph svg{width:88px; height:88px; stroke:currentColor; stroke-width:1.3; fill:none; stroke-linecap:round; stroke-linejoin:round}
+
+  .badge-reco{display:inline-flex; align-items:center; gap:7px; background:rgba(200,63,50,.08); color:var(--brand);
+    border-radius:999px; padding:6px 13px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:11.5px}
+  .badge-reco svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  h2.name{font-family:var(--disp); text-transform:uppercase; letter-spacing:.01em; font-weight:800; font-size:27px; line-height:1.03; margin:12px 0 6px}
+  .price{font-family:var(--disp); font-weight:800; font-size:23px; color:var(--ink); margin:0 0 10px}
+  .price .ttc{font-size:13px; color:var(--muted); font-weight:700; margin-left:5px}
+  .desc{font-size:14.5px; line-height:1.5; color:var(--ink2); margin:0 0 22px; max-width:42ch}
+
+  .label{display:block; font-family:var(--disp); text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:12px; color:var(--muted); margin:0 0 9px}
+  .parfums{display:flex; gap:10px; flex-wrap:wrap; margin:0 0 22px}
+  .parfum{cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:11px 16px; color:var(--ink);
+    font-family:var(--disp); text-transform:uppercase; letter-spacing:.03em; font-weight:700; font-size:13px}
+  .parfum.on{border-color:var(--brand); color:var(--brand); background:rgba(200,63,50,.07)}
+  .parfum:active{transform:scale(.98)}
+
+  .qtyrow{margin:0 0 24px}
+  .stepper{display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:13px; overflow:hidden; background:var(--panel)}
+  .stepper button{width:52px; height:50px; border:0; background:none; font-size:24px; color:var(--ink); cursor:pointer; display:grid; place-items:center}
+  .stepper button:disabled{opacity:.3}
+  .stepper .q{min-width:48px; text-align:center; font-family:var(--disp); font-weight:800; font-size:21px}
+
+  .btn{appearance:none; border:0; cursor:pointer; width:100%; font-family:var(--disp); text-transform:uppercase; letter-spacing:.03em;
+    font-weight:800; font-size:17px; padding:17px; border-radius:15px; display:flex; align-items:center; justify-content:center; gap:10px}
+  .btn.primary{background:var(--brand); color:#fff; box-shadow:0 16px 34px -18px rgba(200,63,50,.7)}
+  .btn.primary:active{transform:scale(.99)}
+  .btn[disabled]{opacity:.55; pointer-events:none}
+  .btn svg{width:21px;height:21px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  .note{font-size:12.5px; line-height:1.5; color:var(--muted); text-align:center; margin:12px auto 0; max-width:38ch}
+  .msg{min-height:20px; margin:12px 2px 0; font-size:13.5px; line-height:1.45}
+  .msg.err{color:var(--brand)} .msg.ok{color:var(--ok)}
+
+  .orders-link{display:block; width:100%; text-align:center; margin:28px 0 0; background:none; border:0; cursor:pointer; color:var(--ink2);
+    font-family:var(--disp); text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:13px; text-decoration:underline; text-underline-offset:3px}
+
+  .foot{text-align:center; margin-top:26px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.14em; font-size:10.5px; font-weight:700; color:var(--muted)}
+
+  /* ---- Feuilles (connexion / commandes) ---- */
+  .sheet{position:fixed; inset:0; z-index:1200; display:none; align-items:flex-end; justify-content:center; background:rgba(20,18,16,.44)}
+  .sheet.on{display:flex}
+  .sheet-card{position:relative; width:100%; max-width:480px; background:var(--panel); border-radius:22px 22px 0 0;
+    padding:22px 20px calc(var(--safe-b) + 22px); box-shadow:0 -20px 50px -20px rgba(0,0,0,.45); max-height:88vh; overflow:auto}
+  .sheet-card h3{font-family:var(--disp); text-transform:uppercase; letter-spacing:.02em; font-weight:800; font-size:21px; margin:0 0 6px}
+  .sheet-card p.sub{font-size:13.5px; line-height:1.5; color:var(--ink2); margin:0 0 14px}
+  .sheet-card label{display:block; font-family:var(--disp); text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:12px; color:var(--muted); margin:12px 0 6px}
+  .sheet-card input{width:100%; border:1px solid var(--line); border-radius:12px; padding:13px; font-size:15px; font-family:var(--body); background:var(--page); color:var(--ink)}
+
+  .orders{list-style:none; padding:0; margin:0}
+  .orders li{border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 10px; background:var(--page)}
+  .orders .shop-empty{border:0; background:none; color:var(--muted); font-size:13.5px; text-align:center; padding:12px}
+  .ord-h{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px}
+  .ord-h b{font-family:var(--disp); font-weight:800; font-size:15px}
+  .ord-m{font-size:12.5px; color:var(--muted)}
+  .ord-l{font-size:13px; color:var(--ink2); margin-top:3px}
+  .badge{display:inline-block; font-family:var(--disp); text-transform:uppercase; letter-spacing:.04em; font-weight:700; font-size:10.5px;
+    padding:3px 9px; border-radius:999px; background:#EDEAE3; color:var(--ink2); flex:none}
+  .badge.ok{background:rgba(47,125,79,.13); color:var(--ok)}
+  .badge.off{background:#EDEAE3; color:var(--muted)}
+  .badge.wait{background:rgba(200,63,50,.10); color:var(--brand)}
+
+  @keyframes ms-in{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+  .wrap{animation:ms-in .5s cubic-bezier(.2,.8,.2,1) .03s backwards}
+  @media (prefers-reduced-motion: reduce){ .wrap{animation:none} }
+
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
+    :root:not([data-theme="light"]) body{background:var(--page)}
+    :root:not([data-theme="light"]) .visual{background:linear-gradient(160deg,#241E1C,#1E1C22)}
+    :root:not([data-theme="light"]) .badge{background:#2C2A31}
+    :root:not([data-theme="light"]) .orders li{background:#17161B}
+  }
+  :root[data-theme="dark"]{ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
+  :root[data-theme="dark"] body{background:var(--page)}
+</style>
+</head>
+<body>
+  <div class="top">
+    <button class="back" id="back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Boutique</h1>
+  </div>
+
+  <div class="wrap">
+    <!-- Visuel produit : remplaçable par une vraie image (mettre une <img> ici, ou image_url en base). -->
+    <div class="visual" id="prodVisual">
+      <div class="ph"><svg viewBox="0 0 24 24"><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h1A1.5 1.5 0 0 1 13 5.5V8"/><path d="M14 4h3"/><path d="M8 8h6a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a3 3 0 0 1 3-3z"/><path d="M8.5 13h5"/></svg></div>
+    </div>
+
+    <span class="badge-reco"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Produit recommandé par MatSafe</span>
+    <h2 class="name" id="prodName">Désinfectant MatSafe — 5 L</h2>
+    <p class="price"><span id="prodPrice">30,00 €</span><span class="ttc">TTC</span></p>
+    <p class="desc" id="prodDesc">Désinfectant pour les surfaces des sports de combat. Bidon de 5 litres, parfum au choix. Livraison à la salle.</p>
+
+    <span class="label">Parfum</span>
+    <div class="parfums" id="parfums"></div>
+
+    <span class="label">Quantité</span>
+    <div class="qtyrow">
+      <div class="stepper"><button id="qMinus" aria-label="Retirer un">−</button><span class="q" id="qVal">1</span><button id="qPlus" aria-label="Ajouter un">+</button></div>
+    </div>
+
+    <button class="btn primary" id="commander"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Commander</button>
+    <p class="note">Paiement sécurisé par carte via Stripe. MatSafe ne voit jamais votre numéro de carte.</p>
+    <div class="msg" id="msg"></div>
+
+    <button class="orders-link" id="toOrders">Mes commandes</button>
+    <div class="foot">Réseau MatSafe</div>
+  </div>
+
+  <!-- Feuille : connexion gérant (affichée au moment de commander, si besoin) -->
+  <div class="sheet" id="loginSheet" role="dialog" aria-modal="true" aria-label="Connexion gérant">
+    <div class="sheet-card">
+      <h3>Connexion gérant</h3>
+      <p class="sub">Connectez-vous avec le compte gérant de votre salle pour finaliser la commande.</p>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" inputmode="email" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="vous@club.fr">
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button class="btn primary" id="loginBtn" style="margin-top:18px"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg> Se connecter</button>
+      <button class="orders-link" id="loginCancel" style="margin-top:14px">Annuler</button>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+  </div>
+
+  <!-- Feuille : mes commandes -->
+  <div class="sheet" id="ordersSheet" role="dialog" aria-modal="true" aria-label="Mes commandes">
+    <div class="sheet-card">
+      <h3>Mes commandes</h3>
+      <ul class="orders" id="ordersList"></ul>
+      <button class="orders-link" id="ordersClose" style="margin-top:8px">Fermer</button>
+    </div>
+  </div>
+
+<script type="module">
+import { haptic, leaveTo } from './native.js';
+
+// Ouverture de la page Stripe par-dessus l'appli (Safari natif), repli navigateur.
+const Cap = window.Capacitor || null;
+const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+let Browser = null;
+try{ if(isNative && Cap.registerPlugin) Browser = Cap.registerPlugin('Browser'); }catch(_){}
+
+const CFG = { URL:'https://enhyrejspgjywnqgmoth.supabase.co', KEY:'sb_publishable_XpZfOO9EvD9REVqvYoSp4Q_bLY7-MLc' }; // clé PUBLIQUE
+const $ = (id)=>document.getElementById(id);
+const EUR = new Intl.NumberFormat('fr-FR', { style:'currency', currency:'EUR' });
+const euros = (c)=> EUR.format((Number(c)||0)/100);
+
+/* ===== Auth légère (GoTrue + PostgREST via fetch) — MÊME session que l'espace gérant ===== */
+const SKEY = 'ms_gerant_session_v1';
+let SESSION = null;
+function _loadSess(){ try{ var r=localStorage.getItem(SKEY); if(r){ var s=JSON.parse(r); if(s&&s.access_token&&s.refresh_token) return s; } }catch(_){} return null; }
+function _saveSess(s){ SESSION=s; try{ localStorage.setItem(SKEY, JSON.stringify(s)); }catch(_){} }
+function _clearSess(){ SESSION=null; try{ localStorage.removeItem(SKEY); }catch(_){} }
+function _norm(raw){ var now=Date.now(); var exp = raw.expires_at ? Number(raw.expires_at)*1000 : (now+(Number(raw.expires_in||3600))*1000); return { access_token:raw.access_token, refresh_token:raw.refresh_token, expires_at:exp, user:raw.user||(SESSION&&SESSION.user)||null }; }
+function _authHeaders(bearer){ return { 'apikey':CFG.KEY, 'Authorization':'Bearer '+(bearer||CFG.KEY), 'Content-Type':'application/json' }; }
+async function _goTrue(path, body){
+  const res = await fetch(CFG.URL+'/auth/v1'+path, { method:'POST', headers:{ 'apikey':CFG.KEY, 'Content-Type':'application/json' }, body: JSON.stringify(body||{}) });
+  const j = await res.json().catch(()=>({}));
+  if(!res.ok){ const e=new Error(String((j&&(j.error_description||j.msg||j.error_code||j.error))||('http_'+res.status))); e.status=res.status; e.body=j; throw e; }
+  return j;
+}
+async function signInPassword(email, password){ const raw=await _goTrue('/token?grant_type=password',{email,password}); if(!raw.access_token) throw new Error('no_token'); _saveSess(_norm(raw)); return SESSION; }
+async function _refresh(s){ const raw=await _goTrue('/token?grant_type=refresh_token',{refresh_token:s.refresh_token}); if(!raw.access_token) throw new Error('refresh_failed'); _saveSess(_norm(raw)); return SESSION; }
+async function accessToken(){ if(!SESSION) SESSION=_loadSess(); if(!SESSION) return null; if(SESSION.expires_at-60000>Date.now()) return SESSION.access_token; try{ await _refresh(SESSION); return SESSION.access_token; }catch(_){ _clearSess(); return null; } }
+async function rest(method, pq, body, extra){ const tok=await accessToken(); if(!tok) return {ok:false,status:401,body:null}; const h=Object.assign(_authHeaders(tok),extra||{}); const res=await fetch(CFG.URL+'/rest/v1'+pq,{method,headers:h,body:(body!=null?JSON.stringify(body):undefined)}); let j=null; try{ j=await res.json(); }catch(_){} return {ok:res.ok,status:res.status,body:j}; }
+async function callFn(slug, body){ const tok=await accessToken(); const res=await fetch(CFG.URL+'/functions/v1/'+slug,{method:'POST',headers:_authHeaders(tok),body:JSON.stringify(body||{})}); let j=null; try{ j=await res.json(); }catch(_){} return {ok:res.ok,status:res.status,body:j}; }
+
+/* ===== Produit : famille « Désinfectant MatSafe », parfum en option =====
+   Le serveur reste la source de vérité : au moment de commander, on lit le
+   catalogue (shop_catalog) pour récupérer l'identifiant produit, le prix et la
+   disponibilité réels, puis on paie via shop-checkout (inchangés). */
+const FAMILY_RE = /^Désinfectant MatSafe/i;
+const PARFUMS = [ { key:'Eucalyptus', re:/eucalyptus/i }, { key:'Pamplemousse', re:/pamplemousse/i } ];
+let CLUB=null, CATALOG=null, sel=PARFUMS[0], qty=1, busy=false, awaitingReturn=false, pollTimer=null, pending=null;
+
+function msg(t,k){ const e=$('msg'); e.className='msg'+(k?' '+k:''); e.textContent=t||''; }
+function variantFor(p){ return CATALOG && CATALOG.find(x=> FAMILY_RE.test(x.name||'') && p.re.test(x.name||'')); }
+function currentVariant(){ return variantFor(sel); }
+function maxQty(){ var v=currentVariant(); return (v&&v.max_per_order)||10; }
+
+function renderParfums(){
+  const box=$('parfums'); box.innerHTML='';
+  PARFUMS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.className='parfum'+(p===sel?' on':''); b.textContent=p.key;
+    b.addEventListener('click',()=>{ sel=p; haptic('light'); paint(); }); box.appendChild(b); });
+}
+function paint(){
+  Array.prototype.forEach.call($('parfums').children,(b,i)=> b.classList.toggle('on', PARFUMS[i]===sel));
+  const v=currentVariant();
+  if(v){ $('prodPrice').textContent=euros(v.unit_price_ttc_cents); if(v.description) $('prodDesc').textContent=v.description;
+         if(v.image_url){ $('prodVisual').innerHTML='<img alt="">'; $('prodVisual').firstChild.src=v.image_url; } }
+  if(qty>maxQty()) qty=maxQty(); if(qty<1) qty=1;
+  $('qVal').textContent=qty; $('qMinus').disabled=qty<=1; $('qPlus').disabled=qty>=maxQty();
+}
+
+async function resolveClub(){
+  const uid=(SESSION&&SESSION.user&&SESSION.user.id)||'';
+  const r=await rest('GET','/club_members?select=club_id,clubs(name,public_slug)&active=eq.true&role_in_club=eq.club_direction&user_id=eq.'+encodeURIComponent(uid));
+  if(!r.ok) return null;
+  const m=(r.body||[])[0]; if(!m) return null;
+  const cl=Array.isArray(m.clubs)?m.clubs[0]:m.clubs;
+  CLUB={ id:m.club_id, name:(cl&&cl.name)||'votre salle' };
+  return CLUB;
+}
+async function loadCatalog(){ const r=await rest('POST','/rpc/shop_catalog',{}); if(!r.ok) return null; CATALOG=Array.isArray(r.body)?r.body:[]; paint(); return CATALOG; }
+
+async function ensureSession(){ return !!(await accessToken()); }
+
+async function commander(){
+  if(busy) return;
+  haptic('medium');
+  if(!(await ensureSession())){ openLogin('checkout'); return; }
+  proceedCheckout();
+}
+async function proceedCheckout(){
+  busy=true; $('commander').disabled=true; msg('Préparation du paiement…');
+  try{
+    if(!CLUB) await resolveClub();
+    if(!CLUB){ msg("Ce compte n'est pas gérant d'une salle. Contactez MatSafe.", 'err'); haptic('warning'); return; }
+    if(!CATALOG) await loadCatalog();
+    const v=currentVariant();
+    if(!v){ msg("La boutique n'est pas encore ouverte pour votre salle.", 'err'); haptic('warning'); return; }
+    if(v.disponibilite && v.disponibilite!=='Disponible'){ msg('Ce parfum est momentanément épuisé.', 'err'); haptic('warning'); return; }
+    const q=Math.max(1, Math.min(qty, (v.max_per_order||10)));
+    const { ok, body } = await callFn('shop-checkout', { club_id:CLUB.id, channel:'appli', lines:[{ product_id:v.product_id, quantity:q }] });
+    if(!ok || !body || !body.url){ msg((body&&body.error)||'Commande impossible pour le moment, réessayez.', 'err'); haptic('error'); return; }
+    msg('Commande '+(body.order_number||'')+' créée. Terminez le paiement sur la page sécurisée Stripe.', 'ok');
+    awaitingReturn=true;
+    await openPayment(body.url);
+  }catch(_){ msg('Erreur réseau. Vérifiez votre connexion et réessayez.', 'err'); haptic('error'); }
+  finally{ busy=false; $('commander').disabled=false; }
+}
+
+async function openPayment(url){ if(Browser){ try{ await Browser.open({ url, presentationStyle:'popover' }); return; }catch(_){} } window.open(url,'_blank','noopener'); }
+function stopPolling(){ if(pollTimer){ clearTimeout(pollTimer); pollTimer=null; } }
+function onReturn(){ if(!awaitingReturn) return; awaitingReturn=false; msg('Vérification du paiement…'); startPolling(); }
+try{ if(Browser && Browser.addListener) Browser.addListener('browserFinished', onReturn); }catch(_){}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') onReturn(); });
+function startPolling(){ stopPolling(); let tries=0; const step=async()=>{ tries++; const orders=await fetchOrders(); const last=orders&&orders[0];
+  if(last&&last.status==='payee'){ msg('Paiement reçu, merci ! Commande '+last.order_number+'.', 'ok'); haptic('success'); return; }
+  if(!last||last.status!=='en_attente_paiement'){ msg(''); return; }
+  if(tries>=10){ msg("Paiement pas encore confirmé. S'il a été validé, il apparaîtra dans « Mes commandes » dans quelques minutes.", ''); return; }
+  pollTimer=setTimeout(step,3000); }; step(); }
+
+/* ===== Mes commandes ===== */
+const STATUS = { en_attente_paiement:['Paiement en cours','wait'], payee:['Payée','ok'], preparee:['En préparation','ok'],
+  expediee:['Expédiée','ok'], livree:['Livrée','ok'], annulee:['Annulée','off'], remboursee:['Remboursée','off'], expiree:['Abandonnée','off'] };
+async function fetchOrders(){ if(!CLUB) await resolveClub(); if(!CLUB) return []; const r=await rest('POST','/rpc/shop_my_orders',{ p_club:CLUB.id }); return (r.ok&&Array.isArray(r.body))?r.body:[]; }
+async function openOrders(){
+  if(!(await ensureSession())){ openLogin('orders'); return; }
+  $('ordersSheet').classList.add('on');
+  const ul=$('ordersList'); ul.innerHTML='<li class="shop-empty">Chargement…</li>';
+  const orders=await fetchOrders(); ul.innerHTML='';
+  if(!orders.length){ ul.innerHTML='<li class="shop-empty">Aucune commande pour l’instant.</li>'; return; }
+  orders.forEach(o=>{ const [label,kind]=STATUS[o.status]||[o.status,''];
+    const li=document.createElement('li'); li.innerHTML='<div class="ord-h"><b></b><span class="badge"></span></div><div class="ord-m"></div><div class="ord-l"></div>';
+    li.querySelector('b').textContent=o.order_number; const b=li.querySelector('.badge'); b.textContent=label; if(kind) b.classList.add(kind);
+    const d=o.created_at?new Date(o.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'';
+    li.querySelector('.ord-m').textContent=d+' · '+euros(o.total_ttc_cents)+' TTC';
+    li.querySelector('.ord-l').textContent=(o.lines||[]).map(l=> l.quantity+' × '+l.name).join(', '); ul.appendChild(li); });
+}
+
+/* ===== Connexion (feuille) ===== */
+function openLogin(action){ pending=action||null; $('loginMsg').className='msg'; $('loginMsg').textContent=''; $('loginSheet').classList.add('on'); setTimeout(()=>{ try{ if(!$('email').value) $('email').focus(); else $('password').focus(); }catch(_){} }, 120); }
+function closeLogin(){ $('loginSheet').classList.remove('on'); }
+async function doLogin(){
+  const email=$('email').value.trim(), password=$('password').value;
+  if(!email||!password){ $('loginMsg').className='msg err'; $('loginMsg').textContent='Entrez votre e-mail et votre mot de passe.'; return; }
+  $('loginBtn').disabled=true; $('loginMsg').className='msg'; $('loginMsg').textContent='Connexion…';
+  try{ await signInPassword(email,password); }
+  catch(err){ $('loginBtn').disabled=false; const m=((err&&err.message)||'')+' '+((err&&err.body&&(err.body.error_description||err.body.msg))||'');
+    $('loginMsg').className='msg err'; $('loginMsg').textContent=/confirm/i.test(m)?"Compte non confirmé : validez l'e-mail reçu, puis réessayez.":"E-mail ou mot de passe incorrect."; haptic('warning'); return; }
+  $('loginBtn').disabled=false; try{ localStorage.setItem('ms_gerant_email', email); }catch(_){}
+  haptic('success'); closeLogin();
+  CLUB=null; CATALOG=null; await resolveClub(); await loadCatalog();
+  const act=pending; pending=null;
+  if(act==='checkout') proceedCheckout(); else if(act==='orders') openOrders();
+}
+
+/* ===== Init + événements ===== */
+renderParfums(); paint();
+try{ var _ge=localStorage.getItem('ms_gerant_email'); if(_ge && $('email')) $('email').value=_ge; }catch(_){}
+(async()=>{ try{ if(await accessToken()){ await resolveClub(); await loadCatalog(); } }catch(_){} })();
+
+$('qMinus').addEventListener('click', ()=>{ if(qty>1){ qty--; haptic('light'); paint(); } });
+$('qPlus').addEventListener('click', ()=>{ if(qty<maxQty()){ qty++; haptic('light'); paint(); } });
+$('commander').addEventListener('click', commander);
+$('toOrders').addEventListener('click', openOrders);
+$('back').addEventListener('click', ()=>{ haptic('light'); leaveTo('index.html'); });
+$('loginBtn').addEventListener('click', doLogin);
+$('password').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+$('loginCancel').addEventListener('click', ()=>{ haptic('light'); closeLogin(); });
+$('loginSheet').addEventListener('click', e=>{ if(e.target===$('loginSheet')) closeLogin(); });
+$('ordersClose').addEventListener('click', ()=>{ $('ordersSheet').classList.remove('on'); });
+$('ordersSheet').addEventListener('click', e=>{ if(e.target===$('ordersSheet')) $('ordersSheet').classList.remove('on'); });
+</script>
+</body>
+</html>
