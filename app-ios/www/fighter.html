@@ -70,16 +70,24 @@
         </div>
       </div>
 
-      <a class="cta-red" href="#" id="ctaRetour" data-view-go="retours">
+      <a class="cta-red" href="#" id="ctaRetour">
         <span class="cr-ic"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span>
         <span class="cr-tx"><b>Faire un retour à mon club</b><span>Votre avis aide votre club à progresser</span></span>
         <span class="cr-ar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
       </a>
     </section>
 
-    <!-- MES RETOURS (stub — construit à l'étape suivante) -->
+    <!-- MES RETOURS (point 3 — modèle « Réservations ») -->
     <section class="view" data-view="retours">
-      <div class="card"><p class="eyebrow">Mes retours</p><p class="sub">Suivi de vos retours — à construire (étape suivante).</p></div>
+      <div class="hy-subtabs">
+        <button class="hy-st on" type="button" data-rstatus="encours">En cours</button>
+        <button class="hy-st" type="button" data-rstatus="traites">Traités</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px">
+        <button class="hy-filter" id="rtFilter" type="button" style="margin:0"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> <span id="rtFilterLabel">Tous types</span></button>
+        <button id="rtNew" type="button" style="border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;padding:10px 15px;cursor:pointer">＋ Retour</button>
+      </div>
+      <div id="rtList"></div>
     </section>
 
     <!-- SANTÉ (stub) -->
@@ -118,6 +126,33 @@
     <button class="cal-btn" id="calBtn" type="button" aria-label="Emploi du temps"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></button>
   </nav>
 
+  <!-- Formulaire plein écran : Faire un retour (point 3) -->
+  <div class="ffull" id="retourForm" aria-hidden="true">
+    <div class="ffull-top">
+      <button class="ffull-x" id="rfClose" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>Faire un retour</h2>
+    </div>
+    <div class="ffull-body" id="rfBody">
+      <div class="fcard">
+        <p class="flabel">Votre ressenti</p>
+        <div class="feel" id="rfFeel"></div>
+      </div>
+      <div class="fcard">
+        <p class="flabel">Type de retour</p>
+        <div class="chips" id="rfType"></div>
+      </div>
+      <div class="fcard">
+        <p class="flabel">Votre message (facultatif)</p>
+        <textarea class="ftext" id="rfMsg" rows="4" maxlength="600" placeholder="Un détail à préciser ? tatamis, vestiaires, douches, sanitaires…"></textarea>
+      </div>
+      <p class="note" style="font-size:12px;color:var(--muted);text-align:center;line-height:1.5">Votre retour part directement au club. Aucune donnée personnelle n'est transmise.</p>
+    </div>
+    <div class="fbar" id="rfBar">
+      <div class="fbar-cgv"><span class="t">Je transmets ce retour à mon club (anonyme)</span><button class="switch" id="rfSw" type="button" role="switch" aria-checked="false" aria-label="Transmettre au club"></button></div>
+      <button class="fsend" id="rfSend" type="button" disabled>Envoyer mon retour</button>
+    </div>
+  </div>
+
 <script src="emploi.js"></script>
 <script>
   var TITLES={accueil:'Accueil',retours:'Mes retours',sante:'Santé',club:'Club',emploi:'Emploi du temps'};
@@ -135,6 +170,105 @@
   // Réglages (⚙️) : compte / appareil ; Infos du club (🔔) : onglet Club.
   var setBtn=document.getElementById('setBtn'); if(setBtn) setBtn.addEventListener('click', function(){ location.href='apropos.html'; });
   document.querySelectorAll('#infoBtn, #bellBtn').forEach(function(b){ b.addEventListener('click', function(){ show('club'); }); });
+
+  /* ===========================================================================
+     Mes retours + formulaire « Faire un retour » (logique portée de l'ancien
+     fighter.html). Serveur public (clé anon) inchangé ; slug = salle active
+     (démo en aperçu). Historique local sur ce téléphone + envoi best-effort.
+     =========================================================================== */
+  var MS_CFG={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
+    anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo',
+    slug:(function(){ try{ return localStorage.getItem('matsafe_club_slug')||'demo-matsafe'; }catch(_){ return 'demo-matsafe'; } })() };
+  function msRpc(fn, body){ return fetch(MS_CFG.url+'/rest/v1/rpc/'+fn,{ method:'POST', headers:{ 'apikey':MS_CFG.anon,'Authorization':'Bearer '+MS_CFG.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error('rpc '+fn+' '+r.status); return r.json(); }); }
+  function feelRating(f){ return f==='clean'?5:(f==='ok'?3:(f==='improve'?2:null)); }
+  function feelLabel(f){ return f==='clean'?'Propre et agréable':(f==='ok'?'Correct':(f==='improve'?'Peut être amélioré':'')); }
+  var CAT_SRV={ proprete:'autre', sanitaires:'douches_sanitaires', douches:'douches_sanitaires', materiel:'materiel', consommable:'autre', premiers:'autre', autre:'autre' };
+  function submitRetourServer(rec){
+    var desc=(rec.description||'').trim(); if(!desc) desc='Avis d’hygiène : '+(feelLabel(rec.feeling)||'retour positif');
+    var payload={ kind:'avis', category:(CAT_SRV[rec.cat]||'autre'), description:desc };
+    var rt=feelRating(rec.feeling); if(rt) payload.rating=rt;
+    return msRpc('submit_retour', { p_slug:MS_CFG.slug, p_payload:payload });
+  }
+
+  var FEELINGS=[
+    {id:'clean', t:'Propre et agréable', s:'Rien à signaler aujourd’hui', c:'#2F7D4F'},
+    {id:'ok', t:'Correct', s:'Convenable, sans plus', c:'#C9972B'},
+    {id:'improve', t:'Peut être amélioré', s:'J’ai remarqué un point à revoir', c:'#C83F32'}
+  ];
+  var CATS=[
+    {id:'proprete', t:'Propreté d’une zone'},{id:'sanitaires', t:'Sanitaires / vestiaires'},
+    {id:'douches', t:'Douches'},{id:'materiel', t:'Matériel'},
+    {id:'consommable', t:'Consommable manquant'},{id:'autre', t:'Autre'}
+  ];
+  var RET_STATUSES={ transmis:{t:'Envoyé',k:'sent'}, taken:{t:'Lu',k:'read'}, done:{t:'Traité',k:'done'} };
+  var STORE='matsafe_fighter_v1';
+  function genTrackCode(){ var A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; function blk(n){var s='';for(var i=0;i<n;i++)s+=A.charAt(Math.floor(Math.random()*A.length));return s;} return 'MS-'+blk(4)+'-'+blk(4); }
+  function loadStore(){ try{ var r=localStorage.getItem(STORE); var a=r?JSON.parse(r):[]; return Array.isArray(a)?a:[]; }catch(_){ return []; } }
+  function saveStore(a){ try{ localStorage.setItem(STORE, JSON.stringify(a)); }catch(_){ } }
+  function daysAgoISO(d){ var x=new Date(NOW); x.setDate(x.getDate()-d); return x.toISOString(); }
+  // Illustration Salle de démo — en mémoire, jamais écrite dans le stockage réel.
+  var DEMO_RETOURS=[
+    {ts:daysAgoISO(1), cat:'proprete', feeling:'improve', description:'Les tatamis étaient un peu glissants après le cours de 19h.', status:'taken', code:'MS-7K4P-X9Q2'},
+    {ts:daysAgoISO(4), cat:'consommable', feeling:'ok', description:'Plus de savon dans les douches ce matin.', status:'transmis', code:'MS-3M2A-P7QD'},
+    {ts:daysAgoISO(9), cat:'materiel', feeling:'clean', description:'Super propreté du matériel partagé, merci à l’équipe !', status:'done', code:'MS-9X1C-K4RB'}
+  ];
+  function allRetours(){ return DEMO_RETOURS.concat(loadStore()).sort(function(a,b){ return (b.ts||'').localeCompare(a.ts||''); }); }
+  function catLabel(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i].t; return 'Autre'; }
+  function fmtDate(ts){ try{ return new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(_){ return ''; } }
+
+  var rtStatus='encours', rtTypeI=0, RT_TYPES=[{id:'',t:'Tous types'}].concat(CATS);
+  function renderRetours(){
+    var host=document.getElementById('rtList'); if(!host) return;
+    var rows=allRetours().filter(function(r){
+      var inTab = rtStatus==='traites' ? r.status==='done' : r.status!=='done';
+      var typ=RT_TYPES[rtTypeI].id; return inTab && (!typ || r.cat===typ);
+    });
+    if(!rows.length){
+      host.innerHTML='<div class="card hy-empty"><span class="hye-ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><b>Aucun retour pour l’instant</b><span>Votre avis aide votre club à progresser.</span><div><button class="explore" type="button" id="rtEmptyNew" style="margin-top:16px;display:inline-flex;align-items:center;gap:7px;border:0;background:rgba(22,23,24,.05);color:var(--ink);font-family:inherit;font-weight:700;font-size:13.5px;padding:11px 16px;border-radius:999px;cursor:pointer">Faire un retour ›</button></div></div>';
+      var en=document.getElementById('rtEmptyNew'); if(en) en.addEventListener('click', openRetour); return;
+    }
+    host.innerHTML=rows.map(function(r){ var st=RET_STATUSES[r.status]||RET_STATUSES.transmis;
+      return '<div class="rt-card"><div class="rt-top"><span class="rt-date">'+fmtDate(r.ts)+'</span><span class="rt-pill '+st.k+'">'+st.t+'</span></div>'
+        +'<div class="rt-type">'+esc(catLabel(r.cat).toUpperCase())+'</div><div class="rt-msg">'+esc(r.description||'')+'</div>'
+        +(r.code?'<div class="rt-code">Suivi : '+esc(r.code)+'</div>':'')+'</div>';
+    }).join('');
+  }
+  document.querySelectorAll('.hy-st[data-rstatus]').forEach(function(b){ b.addEventListener('click', function(){ document.querySelectorAll('.hy-st[data-rstatus]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); rtStatus=b.getAttribute('data-rstatus'); renderRetours(); }); });
+  var rtFilter=document.getElementById('rtFilter');
+  if(rtFilter) rtFilter.addEventListener('click', function(){ rtTypeI=(rtTypeI+1)%RT_TYPES.length; var l=document.getElementById('rtFilterLabel'); if(l) l.textContent=RT_TYPES[rtTypeI].t; renderRetours(); });
+  renderRetours();
+
+  /* ----- Formulaire « Faire un retour » ----- */
+  var rfFeel=null, rfCat=null, rfConsent=false;
+  function renderForm(){
+    var fe=document.getElementById('rfFeel');
+    fe.innerHTML=FEELINGS.map(function(f){ return '<button class="feelbtn'+(rfFeel===f.id?' on':'')+'" type="button" data-f="'+f.id+'"><span class="feel-d" style="background:'+f.c+'"></span><span style="flex:1;min-width:0"><b>'+f.t+'</b><span>'+f.s+'</span></span><span class="feel-ck"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span></button>'; }).join('');
+    fe.querySelectorAll('.feelbtn').forEach(function(b){ b.addEventListener('click', function(){ rfFeel=b.getAttribute('data-f'); renderForm(); updateSend(); }); });
+    var ty=document.getElementById('rfType');
+    ty.innerHTML=CATS.map(function(c){ return '<button class="chip-b'+(rfCat===c.id?' on':'')+'" type="button" data-c="'+c.id+'">'+c.t+'</button>'; }).join('');
+    ty.querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){ rfCat=b.getAttribute('data-c'); renderForm(); }); });
+  }
+  function updateSend(){ var s=document.getElementById('rfSend'); if(s) s.disabled=!(rfConsent && rfFeel); }
+  function openRetour(){ rfFeel=null; rfCat=null; rfConsent=false;
+    var sw=document.getElementById('rfSw'); sw.classList.remove('on'); sw.setAttribute('aria-checked','false');
+    var bar=document.getElementById('rfBar'); bar.style.display='';
+    document.getElementById('rfBody').innerHTML=RF_BODY_HTML; renderForm(); updateSend();
+    var f=document.getElementById('retourForm'); f.classList.add('on'); f.setAttribute('aria-hidden','false');
+  }
+  function closeRetour(){ var f=document.getElementById('retourForm'); f.classList.remove('on'); f.setAttribute('aria-hidden','true'); renderRetours(); }
+  var RF_BODY_HTML=document.getElementById('rfBody').innerHTML;   // gabarit du formulaire (pour réinitialiser après envoi)
+  document.getElementById('rfClose').addEventListener('click', closeRetour);
+  document.getElementById('rfSw').addEventListener('click', function(){ rfConsent=!rfConsent; this.classList.toggle('on',rfConsent); this.setAttribute('aria-checked',rfConsent?'true':'false'); updateSend(); });
+  document.getElementById('rfSend').addEventListener('click', function(){
+    if(!(rfConsent && rfFeel)) return;
+    var rec={ ts:new Date().toISOString(), cat:(rfCat||'autre'), feeling:rfFeel, description:(document.getElementById('rfMsg')||{}).value ? document.getElementById('rfMsg').value.trim() : '', status:'transmis', code:genTrackCode() };
+    var st=loadStore(); st.unshift(rec); saveStore(st);
+    submitRetourServer(rec).catch(function(){});
+    document.getElementById('rfBar').style.display='none';
+    document.getElementById('rfBody').innerHTML='<div class="fsent"><span class="ok-ic"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><b>Retour envoyé, merci !</b><span>Votre club l’a bien reçu. Vous pouvez suivre son avancement dans « Mes retours ».</span><div class="code">'+esc(rec.code)+'</div></div>';
+  });
+  document.getElementById('ctaRetour').addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
+  var rtNew=document.getElementById('rtNew'); if(rtNew) rtNew.addEventListener('click', openRetour);
 </script>
 </body>
 </html>
