@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9ECE6">
+<title>MatSafe</title>
+<style>
+  /* ============================================================================
+     REFONTE MATSAFE — Étape 1 (fondations). Thème clair, cartes blanches,
+     accent rouge MatSafe. Typo MatSafe (Barlow) ajoutée dans un second temps :
+     ici police système neutre, comme l'appli de référence.
+     ============================================================================ */
+  :root{
+    --bg:#E9ECE6;            /* fond vert sauge grisé clair (option A) */
+    --card:#FFFFFF;
+    --ink:#161718;
+    --ink2:#5C5F5B;
+    --muted:#9A9D97;
+    --line:#ECECE8;
+    --accent:#C83F32;       /* rouge MatSafe */
+    --accent-d:#B7351F;
+    --r:20px;               /* grands coins arrondis */
+    --r-sm:14px;
+    --safe-t:env(safe-area-inset-top);
+    --safe-b:env(safe-area-inset-bottom);
+    --font:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,'Helvetica Neue',Arial,sans-serif;
+  }
+  :root[data-bg="grey"]{ --bg:#F1F1EF; --line:#ECECEC; }   /* option B : gris neutre clair */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;
+    min-height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+  /* ---- En-tête de chaque écran ---- */
+  .hdr{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:calc(var(--safe-t) + 14px) 20px 10px}
+  .hdr h1{font-size:30px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0}
+  .hdr-actions{display:flex;gap:10px;flex:none}
+  .rbtn{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:grid;place-items:center;
+    color:var(--ink);cursor:pointer;box-shadow:0 6px 16px -10px rgba(20,25,20,.3);text-decoration:none}
+  :root[data-bg="grey"] .rbtn{background:#FFFFFF}
+  .rbtn svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .rbtn .cart-dot{position:absolute;margin:-16px 0 0 15px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
+
+  /* ---- Contenu ---- */
+  .main{padding:6px 20px calc(118px + var(--safe-b))}
+  .view{display:none}
+  .view.on{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--card);border-radius:var(--r);padding:18px;margin:0 0 14px;box-shadow:0 10px 26px -20px rgba(20,25,20,.35)}
+  .card h2{font-size:17px;font-weight:700;margin:0 0 3px;letter-spacing:-.01em}
+  .card .sub{font-size:13.5px;line-height:1.5;color:var(--ink2);margin:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+
+  .big-time{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:2px 0 6px}
+  .big-time .u{color:var(--accent)}
+  .rowline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+  .rowline:first-of-type{border-top:0}
+  .rowline .t{font-size:15px;font-weight:600}
+  .rowline .d{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .chip{display:inline-flex;align-items:center;gap:7px;background:rgba(200,63,50,.08);color:var(--accent);
+    border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700}
+  .chip svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;cursor:pointer;
+    font-size:16px;font-weight:700;padding:16px;border-radius:999px;font-family:inherit;text-decoration:none}
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:0 14px 30px -16px rgba(200,63,50,.7)}
+  .btn.primary:active{transform:scale(.99)}
+  .btn.ghost{background:#FFFFFF;color:var(--ink);box-shadow:0 8px 20px -14px rgba(20,25,20,.3)}
+  .btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
+  .set-row:first-child{border-top:0}
+  .set-row .st{font-size:15px;font-weight:600}
+  .set-row .sd{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .set-row .av{color:var(--muted)}
+  .set-row .av svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}
+  .avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(150deg,var(--accent),var(--accent-d));
+    color:#fff;display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
+  .prof-head{display:flex;align-items:center;gap:15px}
+  .prof-head .nm{font-size:20px;font-weight:800;letter-spacing:-.01em}
+  .prof-head .rl{font-size:13px;color:var(--ink2);margin-top:2px}
+  /* Profil (modèle de référence) : avatar+nom sur le fond, liste de lignes, pilule déconnexion, version */
+  .prof-top{display:flex;align-items:center;gap:15px;padding:6px 2px 18px}
+  .prof-top .nm{font-size:22px;font-weight:800;letter-spacing:-.01em}
+  .prof-top .rl{font-size:13.5px;color:var(--ink2);margin-top:2px}
+  .list{padding:2px 18px}
+  .lrow{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;cursor:pointer}
+  .lrow:first-child{border-top:0}
+  .lic{flex:none;color:var(--ink)}
+  .lic svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .lt{flex:1;font-size:16px;font-weight:600}
+  .lch{color:var(--muted)}
+  .lch svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .btn.soft{background:rgba(22,23,24,.055);color:var(--ink);box-shadow:none}
+  .verline{text-align:center;color:var(--muted);font-size:12.5px;margin:16px 0 0}
+  /* Club (modèle « Studio ») : carte d'identité + 2 cartes d'action */
+  .club-logo{width:56px;height:56px;border-radius:16px;background:rgba(200,63,50,.09);color:var(--accent);display:grid;place-items:center;margin-bottom:12px}
+  .club-logo svg{width:30px;height:30px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .club-nm{font-size:21px;font-weight:800;letter-spacing:-.01em}
+  .club-tag{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+  .act{display:flex;flex-direction:column;min-height:152px;margin:0;text-decoration:none;color:var(--ink)}
+  .act .aic{color:var(--ink)}
+  .act .aic svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .act .eyebrow{margin:auto 0 2px}
+  .act b{font-size:18px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+  .avatar.grey{background:#DADCD7;color:#8C8F89}
+  .avatar svg{width:30px;height:30px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .prow-hi{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink)}
+  .hi-ic{flex:none;color:var(--ink)}
+  .hi-ic svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .hi-txt{flex:1;min-width:0}
+  .hi-txt b{display:block;font-size:16px;font-weight:700}
+  .hi-txt span{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+  .club-social{display:flex;gap:10px;margin-top:14px}
+  .sq{width:42px;height:42px;border-radius:12px;background:rgba(22,23,24,.05);display:grid;place-items:center;color:var(--ink);text-decoration:none;cursor:pointer}
+  .sq svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---- Barre du bas : pilule flottante + bouton rond calendrier ---- */
+  .dock{position:fixed;left:0;right:0;bottom:calc(var(--safe-b) + 14px);z-index:60;
+    display:flex;justify-content:center;align-items:center;gap:10px;padding:0 16px;pointer-events:none}
+  .tabbar{pointer-events:auto;display:flex;align-items:center;gap:2px;
+    background:rgba(255,255,255,.80);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+    border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:8px 10px;
+    box-shadow:0 16px 36px -14px rgba(20,25,20,.34)}
+  .tab{appearance:none;border:0;background:none;cursor:pointer;font-family:inherit;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 14px;border-radius:999px;color:var(--ink2)}
+  .tab svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .tab span{font-size:11px;font-weight:600;letter-spacing:.01em}
+  .tab.on{color:var(--accent)}
+  .cal-btn{pointer-events:auto;flex:none;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;
+    background:rgba(255,255,255,.80);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+    border:1px solid rgba(255,255,255,.6);display:grid;place-items:center;color:var(--accent);
+    box-shadow:0 16px 36px -14px rgba(20,25,20,.34)}
+  .cal-btn svg{width:25px;height:25px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .cal-btn:active{transform:scale(.95)}
+
+  @media (prefers-color-scheme: dark){
+    /* thème clair imposé (comme l'appli de référence) même en mode sombre système */
+    :root{color-scheme:light}
+  }
+</style>
+</head>
+<body>
+  <header class="hdr">
+    <h1 id="screenTitle">Accueil</h1>
+    <div class="hdr-actions">
+      <button class="rbtn" id="searchBtn" aria-label="Rechercher"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+      <a class="rbtn" href="boutique.html" aria-label="Boutique MatSafe"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5H5l2.3 11.3a1.4 1.4 0 0 0 1.4 1.1h8.1a1.4 1.4 0 0 0 1.4-1.1L21 7.5H6"/></svg></a>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ACCUEIL -->
+    <section class="view on" data-view="accueil">
+      <div class="card">
+        <p class="eyebrow">Aujourd'hui · Le Cube Fight Club</p>
+        <h2>Bonjour 👋</h2>
+        <p class="sub">Suivez l'hygiène de la salle et validez les nettoyages en un coup d'œil.</p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Dernier nettoyage</p>
+        <div class="big-time">19<span class="u">h</span>30</div>
+        <p class="sub">Aujourd'hui · Tatami · par Alex</p>
+        <div style="margin-top:12px"><span class="chip"><svg viewBox="0 0 24 24"><path d="M12 3c.5 3.6 4 4.9 4 8.6a4.2 4.2 0 0 1-8.4 0c0-1.9 1-3.1 1-3.1.3 1.7 1.9 1.8 1.9.1C10.5 6.7 11 5 12 3Z"/></svg> 2 jours de suite</span></div>
+      </div>
+      <a class="btn primary" href="scan.html"><svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M4 12h16"/></svg> Scanner un QR de la zone</a>
+    </section>
+
+    <!-- HYGIÈNE -->
+    <section class="view" data-view="hygiene">
+      <div class="card">
+        <p class="eyebrow">Série de nettoyage</p>
+        <div class="big-time">2 <span style="font-size:18px;font-weight:600;color:var(--ink2)">jours</span></div>
+        <p class="sub">Salle nettoyée 2 jours d'affilée. Gardez le rythme !</p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Derniers nettoyages</p>
+        <div class="rowline"><div><div class="t">Aujourd'hui · 19h30</div><div class="d">Tatami · Alex</div></div><span class="chip">Validé</span></div>
+        <div class="rowline"><div><div class="t">Aujourd'hui · 12h15</div><div class="d">Tatami · Sofia</div></div><span class="chip">Validé</span></div>
+        <div class="rowline"><div><div class="t">Hier · 20h00</div><div class="d">Tatami · Karim</div></div><span class="chip">Validé</span></div>
+      </div>
+    </section>
+
+    <!-- PROFIL (modèle de référence) -->
+    <section class="view" data-view="profil">
+      <div class="prof-top">
+        <div class="avatar grey"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></div>
+        <div><div class="nm">Rémy Lassalle</div><div class="rl">Direction · Le Cube Fight Club</div></div>
+      </div>
+      <a class="card prow-hi" href="boutique.html">
+        <span class="hi-ic"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+        <span class="hi-txt"><b>Boutique MATSAFE</b><span>Commander vos produits d'entretien</span></span>
+        <span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+      <div class="card list">
+        <div class="lrow"><span class="lic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="lt">Authentification du poste</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+        <div class="lrow"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a5.5 5.5 0 0 1 11 0"/></svg></span><span class="lt">Détails personnels</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+        <div class="lrow"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8 2 2 0 1 1-2.8 2.8 1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0A1.6 1.6 0 0 0 7 19.6a2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4.4 14a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7A2 2 0 1 1 8.3 4.5 1.6 1.6 0 0 0 11 4.4a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 19.6 11"/></svg></span><span class="lt">Votre compte</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+        <a class="lrow" href="boutique.html"><span class="lic"><svg viewBox="0 0 24 24"><path d="M6 2h12l1 6H5z"/><path d="M5 8h14v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M9 12h6"/></svg></span><span class="lt">Mes commandes</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
+        <div class="lrow"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .8-1 1.7"/><path d="M12 17h.01"/></svg></span><span class="lt">Aide & support</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+      </div>
+      <button class="btn soft" type="button">Déconnexion</button>
+      <p class="verline">MatSafe · v1.1 · production</p>
+    </section>
+
+    <!-- CLUB (modèle « Studio ») -->
+    <section class="view" data-view="club">
+      <div class="card club-id">
+        <div class="club-logo"><svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 10h5a1 1 0 0 1 1 1v10"/><path d="M8 8h2M8 12h2M8 16h2"/></svg></div>
+        <div class="club-nm">Le Cube Fight Club</div>
+        <div class="club-tag">Réseau MatSafe</div>
+        <div class="club-social">
+          <span class="sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+          <span class="sq"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></span>
+        </div>
+      </div>
+      <div class="grid2">
+        <a class="card act" href="boutique.html"><span class="aic"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span><span class="eyebrow">Produits d'entretien</span><b>Commander à la boutique</b></a>
+        <a class="card act" href="aide.html"><span class="aic"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span><span class="eyebrow">Besoin d'aide ?</span><b>Contacter le club</b></a>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Dernière info</p>
+        <h2>Fermeture exceptionnelle</h2>
+        <p class="sub">La salle sera fermée le 25 décembre. Reprise normale le 26.</p>
+      </div>
+    </section>
+
+    <!-- EMPLOI DU TEMPS (placeholder, construit au point 4) -->
+    <section class="view" data-view="emploi">
+      <div class="card">
+        <p class="eyebrow">Cours</p>
+        <h2>Emploi du temps</h2>
+        <p class="sub">Vue détaillée des cours de la semaine — à construire (point 4 du brief).</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barre du bas : pilule 4 onglets + bouton rond calendrier -->
+  <nav class="dock" aria-label="Navigation MatSafe">
+    <div class="tabbar">
+      <button class="tab on" type="button" data-go="accueil"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/></svg><span>Accueil</span></button>
+      <button class="tab" type="button" data-go="hygiene"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Hygiène</span></button>
+      <button class="tab" type="button" data-go="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
+      <button class="tab" type="button" data-go="club"><svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 10h5a1 1 0 0 1 1 1v10"/><path d="M8 8h2M8 12h2M8 16h2"/></svg><span>Club</span></button>
+    </div>
+    <button class="cal-btn" id="calBtn" type="button" aria-label="Emploi du temps"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></button>
+  </nav>
+
+<script>
+  var TITLES={accueil:'Accueil',hygiene:'Hygiène',profil:'Profil',club:'Club',emploi:'Emploi du temps'};
+  function show(view){
+    document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('on', v.getAttribute('data-view')===view); });
+    document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('on', t.getAttribute('data-go')===view); });
+    var h=document.getElementById('screenTitle'); if(h) h.textContent=TITLES[view]||'MatSafe';
+    try{ window.scrollTo(0,0); }catch(_){}
+  }
+  document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ show(t.getAttribute('data-go')); }); });
+  document.getElementById('calBtn').addEventListener('click', function(){ show('emploi'); });
+</script>
+</body>
+</html>
