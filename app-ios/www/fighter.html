@@ -200,6 +200,20 @@
     <div class="fbar"><button class="fsend" id="chkDone" type="button" style="background:var(--accent);color:#fff">Terminé</button></div>
   </div>
 
+  <!-- Réglages (⚙️) -->
+  <div class="sheet-backdrop" id="setSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Réglages">
+      <div class="sheet-grip"></div>
+      <button class="sheet-x" id="setX" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 class="sheet-title">Réglages</h2>
+      <div class="card list" style="margin:14px 0 0">
+        <button class="lrow" type="button" id="setSwitch"><span class="lic"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M12 8v8M8 12h8"/></svg></span><span class="lt">Changer d'espace</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>
+        <a class="lrow" href="accueil-classique.html"><span class="lic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="lt">Changer de salle</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
+        <a class="lrow" href="apropos.html"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span><span class="lt">À propos &amp; compte</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
+      </div>
+    </div>
+  </div>
+
 <script src="emploi.js"></script>
 <script>
   var TITLES={accueil:'Accueil',retours:'Mes retours',sante:'Santé',club:'Club',emploi:'Emploi du temps'};
@@ -219,8 +233,14 @@
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ show(t.getAttribute('data-go')); }); });
   document.getElementById('calBtn').addEventListener('click', function(){ show('emploi'); });
   document.querySelectorAll('[data-view-go]').forEach(function(el){ el.addEventListener('click', function(e){ if(el.tagName==='A') e.preventDefault(); show(el.getAttribute('data-view-go')); }); });
-  // Réglages (⚙️) : compte / appareil ; Infos du club (🔔) : onglet Club.
-  var setBtn=document.getElementById('setBtn'); if(setBtn) setBtn.addEventListener('click', function(){ location.href='apropos.html'; });
+  // Réglages (⚙️) : feuille avec « Changer d'espace », etc. Infos du club (🔔) : onglet Club.
+  var setSheet=document.getElementById('setSheet');
+  function openSet(){ if(!setSheet) return; setSheet.hidden=false; requestAnimationFrame(function(){ setSheet.classList.add('on'); }); }
+  function closeSet(){ if(!setSheet) return; setSheet.classList.remove('on'); setTimeout(function(){ setSheet.hidden=true; }, 300); }
+  var setBtn=document.getElementById('setBtn'); if(setBtn) setBtn.addEventListener('click', openSet);
+  var setX=document.getElementById('setX'); if(setX) setX.addEventListener('click', closeSet);
+  if(setSheet) setSheet.addEventListener('click', function(e){ if(e.target===setSheet) closeSet(); });
+  var setSwitch=document.getElementById('setSwitch'); if(setSwitch) setSwitch.addEventListener('click', function(){ try{ localStorage.removeItem('matsafe_app_role'); }catch(_){ } location.href='index.html'; });
   document.querySelectorAll('#infoBtn, #bellBtn').forEach(function(b){ b.addEventListener('click', function(){ show('club'); }); });
 
   /* ===========================================================================

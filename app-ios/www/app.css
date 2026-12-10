@@ -80,6 +80,7 @@
   .prof-top .rl{font-size:13.5px;color:var(--ink2);margin-top:2px}
   .list{padding:2px 18px}
   .lrow{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;cursor:pointer}
+  button.lrow{width:100%;border:0;background:none;font:inherit;text-align:left}
   .lrow:first-child{border-top:0}
   .lic{flex:none;color:var(--ink)}
   .lic svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
