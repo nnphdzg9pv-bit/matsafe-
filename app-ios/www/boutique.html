@@ -32,6 +32,21 @@
   .eyebrow.row{display:flex;align-items:center;justify-content:space-between}
   .eyebrow .all{border:0;background:none;color:var(--accent);font-family:inherit;font-weight:700;font-size:12px;letter-spacing:0;text-transform:none;cursor:pointer}
 
+  /* Produit 3D : glisser pour tourner */
+  .stage{perspective:1050px;margin:2px 0 10px;touch-action:none;cursor:grab}
+  .stage.drag{cursor:grabbing}
+  .stage-in{position:relative;height:280px;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateY(0deg);transition:transform .55s cubic-bezier(.22,1,.36,1)}
+  .stage.drag .stage-in{transition:none}
+  .stage.idle .stage-in{animation:ms-sway 6.5s ease-in-out infinite}
+  @keyframes ms-sway{0%,100%{transform:rotateY(0deg)}25%{transform:rotateY(11deg)}75%{transform:rotateY(-11deg)}}
+  .stage-sh{position:absolute;bottom:10px;left:50%;width:60%;height:26px;border-radius:50%;transform:translateX(-50%);
+    background:radial-gradient(closest-side,rgba(20,25,20,.30),rgba(20,25,20,0));filter:blur(2px);transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .55s}
+  .stage img{max-width:94%;max-height:280px;display:block;transform:translateZ(45px);-webkit-user-drag:none;pointer-events:none;
+    filter:drop-shadow(0 22px 26px rgba(20,25,20,.20))}
+  .stage-hint{display:flex;align-items:center;justify-content:center;gap:7px;margin:-2px 0 16px;color:var(--muted);font-size:12.5px;font-weight:600}
+  .stage-hint svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  @media (prefers-reduced-motion: reduce){ .stage.idle .stage-in{animation:none} }
+
   /* Produit sélectionné */
   .sel{display:flex;align-items:center;gap:14px}
   .sel-ic{width:46px;height:46px;flex:none;border-radius:13px;background:rgba(200,63,50,.09);color:var(--accent);display:grid;place-items:center}
@@ -156,6 +171,14 @@
       <button class="mcmd" id="toOrders" type="button">Mes commandes</button>
     </div>
     <div class="wrap">
+      <div class="stage idle" id="stage">
+        <div class="stage-in" id="stageIn">
+          <div class="stage-sh" id="stageSh"></div>
+          <img src="assets/produit-matsafe-5l.png" alt="Désinfectant MatSafe 5 L — bidon blanc et noir">
+        </div>
+      </div>
+      <div class="stage-hint"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/></svg> Glissez pour tourner le produit</div>
+
       <div class="card">
         <p class="eyebrow">Produit sélectionné</p>
         <div class="sel">
@@ -479,6 +502,30 @@ $('loginCancel').addEventListener('click', ()=>{ haptic('light'); closeLogin(); 
 $('loginSheet').addEventListener('click', e=>{ if(e.target===$('loginSheet')) closeLogin(); });
 $('ordersClose').addEventListener('click', ()=>{ $('ordersSheet').classList.remove('on'); });
 $('ordersSheet').addEventListener('click', e=>{ if(e.target===$('ordersSheet')) $('ordersSheet').classList.remove('on'); });
+
+/* ===== Produit 3D : glisser pour tourner (une seule photo -> inclinaison 3D) ===== */
+(function(){
+  const stage=$('stage'), inner=$('stageIn'), sh=$('stageSh');
+  if(!stage||!inner) return;
+  let ry=0, rx=0, dragging=false, sx=0, sy=0, sry=0, srx=0, idleT=null;
+  const clamp=(v,a,b)=> v<a?a:(v>b?b:v);
+  function apply(){
+    inner.style.transform='rotateY('+ry.toFixed(2)+'deg) rotateX('+rx.toFixed(2)+'deg)';
+    if(sh){ sh.style.transform='translateX(-50%) scaleX('+(1-Math.abs(ry)/130).toFixed(3)+') translateX('+(ry*0.45).toFixed(1)+'px)'; sh.style.opacity=(1-Math.abs(ry)/95).toFixed(2); }
+  }
+  function down(e){ dragging=true; stage.classList.add('drag'); stage.classList.remove('idle'); if(idleT) clearTimeout(idleT);
+    sx=e.clientX; sy=e.clientY; sry=ry; srx=rx; try{ stage.setPointerCapture(e.pointerId); }catch(_){}
+  }
+  function move(e){ if(!dragging) return; ry=clamp(sry+(e.clientX-sx)*0.5,-48,48); rx=clamp(srx-(e.clientY-sy)*0.28,-16,16); apply(); if(e.cancelable) e.preventDefault(); }
+  function up(){ if(!dragging) return; dragging=false; stage.classList.remove('drag'); ry=0; rx=0; apply();
+    idleT=setTimeout(function(){ if(!dragging){ inner.style.transform=''; stage.classList.add('idle'); } }, 900);
+  }
+  stage.addEventListener('pointerdown', down);
+  stage.addEventListener('pointermove', move);
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+  stage.addEventListener('pointerleave', function(e){ if(dragging) up(); });
+})();
 </script>
 </body>
 </html>
