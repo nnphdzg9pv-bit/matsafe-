@@ -131,6 +131,7 @@
   .pay-go:active{transform:scale(.99)}
   .pay-go[disabled]{background:rgba(22,23,24,.12);color:var(--muted);box-shadow:none;pointer-events:none}
   body[data-screen="panier"] .pay-add{display:none}
+  body.paybar-hide .paybar{display:none}   /* panier vide : on masque tout le bloc paiement */
 
   /* Feuilles (connexion / commandes) */
   .sheet{position:fixed;inset:0;z-index:1200;display:none;align-items:flex-end;justify-content:center;background:rgba(20,25,20,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -352,6 +353,7 @@ function renderPaybar(){
   $('payAmount').textContent=euros(total);
   const canPay = cgvOK && (screen==='panier' ? cart.length>0 : true);
   $('payGo').disabled=!canPay;
+  document.body.classList.toggle('paybar-hide', screen==='panier' && cart.length===0);
 }
 function renderPanier(){
   const host=$('panierBody');
@@ -494,7 +496,7 @@ $('payGo').addEventListener('click', ()=>{
   else { const p=products[selIdx]||FALLBACK[0]; commander([{ parfum:p.parfum, isTest:p.isTest, qty:qty }]); }
 });
 $('toOrders').addEventListener('click', openOrders);
-$('back').addEventListener('click', ()=>{ haptic('light'); if(history.length>1) history.back(); else leaveTo('index.html'); });
+$('back').addEventListener('click', ()=>{ haptic('light'); if(history.length>1) history.back(); else leaveTo('app.html'); });
 $('backPanier').addEventListener('click', ()=>{ haptic('light'); showScreen('commande'); });
 $('loginBtn').addEventListener('click', doLogin);
 $('password').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });

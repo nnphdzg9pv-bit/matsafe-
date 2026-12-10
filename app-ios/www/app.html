@@ -392,7 +392,8 @@
         <div class="lrow"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a5.5 5.5 0 0 1 11 0"/></svg></span><span class="lt">Détails personnels</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
         <div class="lrow"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8 2 2 0 1 1-2.8 2.8 1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0A1.6 1.6 0 0 0 7 19.6a2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4.4 14a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7A2 2 0 1 1 8.3 4.5 1.6 1.6 0 0 0 11 4.4a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 19.6 11"/></svg></span><span class="lt">Votre compte</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
         <a class="lrow" href="boutique.html"><span class="lic"><svg viewBox="0 0 24 24"><path d="M6 2h12l1 6H5z"/><path d="M5 8h14v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M9 12h6"/></svg></span><span class="lt">Mes commandes</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
-        <div class="lrow"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .8-1 1.7"/><path d="M12 17h.01"/></svg></span><span class="lt">Aide & support</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>
+        <a class="lrow" href="aide.html"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .8-1 1.7"/><path d="M12 17h.01"/></svg></span><span class="lt">Aide & support</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
+        <a class="lrow" href="accueil-classique.html"><span class="lic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="lt">Changer de salle · accueil classique</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
       </div>
       <button class="btn soft" type="button">Déconnexion</button>
       <p class="verline">MatSafe · v1.1 · production</p>
@@ -459,12 +460,12 @@
         <div class="join-card">
           <span class="join-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></span>
           <span class="join-q">Vous êtes adhérent ?</span>
-          <button class="join-btn" type="button">Je suis adhérent</button>
+          <button class="join-btn" type="button" data-go-page="fighter.html">Je suis adhérent</button>
         </div>
         <div class="join-card">
           <span class="join-ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
           <span class="join-q">Vous encadrez ?</span>
-          <button class="join-btn" type="button">Je suis coach ou gérant</button>
+          <button class="join-btn" type="button" data-go-page="gerant.html">Je suis coach ou gérant</button>
         </div>
       </div>
     </div>
@@ -614,7 +615,7 @@
     var dec=document.querySelector('.view[data-view="profil"] .btn.soft');
     if(dec) dec.addEventListener('click', openLogin);                         // Déconnexion → ré-identification
   })();
-  document.querySelectorAll('#loginSheet .join-btn').forEach(function(b){ b.addEventListener('click', closeLogin); });
+  document.querySelectorAll('#loginSheet .join-btn').forEach(function(b){ b.addEventListener('click', function(){ var d=b.getAttribute('data-go-page'); if(d){ location.href=d; } else { closeLogin(); } }); });
 </script>
 </body>
 </html>
