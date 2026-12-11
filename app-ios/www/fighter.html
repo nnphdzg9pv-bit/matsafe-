@@ -240,7 +240,7 @@
   var setBtn=document.getElementById('setBtn'); if(setBtn) setBtn.addEventListener('click', openSet);
   var setX=document.getElementById('setX'); if(setX) setX.addEventListener('click', closeSet);
   if(setSheet) setSheet.addEventListener('click', function(e){ if(e.target===setSheet) closeSet(); });
-  var setSwitch=document.getElementById('setSwitch'); if(setSwitch) setSwitch.addEventListener('click', function(){ try{ localStorage.removeItem('matsafe_app_role'); }catch(_){ } location.href='index.html'; });
+  var setSwitch=document.getElementById('setSwitch'); if(setSwitch) setSwitch.addEventListener('click', function(){ try{ localStorage.removeItem('matsafe_app_role'); localStorage.removeItem('matsafe_space_chosen'); }catch(_){ } location.href='index.html'; });
   document.querySelectorAll('#infoBtn, #bellBtn').forEach(function(b){ b.addEventListener('click', function(){ show('club'); }); });
 
   /* ===========================================================================

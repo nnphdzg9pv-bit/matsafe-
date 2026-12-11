@@ -10,7 +10,11 @@
 <!-- Routeur : si un espace est déjà mémorisé sur l'appareil, on l'ouvre directement.
      Sinon, on affiche le choix d'espace (ci-dessous). -->
 <script>
-  (function(){ try{ var r=localStorage.getItem('matsafe_app_role');
+  (function(){ try{
+    // Tant qu'aucun espace n'a été choisi DANS CETTE VERSION, on affiche le choix
+    // (même si un rôle d'une ancienne version traîne sur l'appareil).
+    if(localStorage.getItem('matsafe_space_chosen')!=='1') return;
+    var r=localStorage.getItem('matsafe_app_role');
     if(r==='adherent'){ location.replace('fighter.html'); }
     else if(r==='staff'){ location.replace('app.html'); }
   }catch(_){ } })();
@@ -47,7 +51,7 @@
 <script>
   document.querySelectorAll('.join-btn[data-role]').forEach(function(b){
     b.addEventListener('click', function(){
-      try{ localStorage.setItem('matsafe_app_role', b.getAttribute('data-role')); }catch(_){ }
+      try{ localStorage.setItem('matsafe_app_role', b.getAttribute('data-role')); localStorage.setItem('matsafe_space_chosen','1'); }catch(_){ }
       location.replace(b.getAttribute('data-go'));
     });
   });

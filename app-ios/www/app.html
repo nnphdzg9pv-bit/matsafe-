@@ -251,9 +251,9 @@
     var dec=document.querySelector('.view[data-view="profil"] .btn.soft');
     if(dec) dec.addEventListener('click', openLogin);                         // Déconnexion → ré-identification
   })();
-  document.querySelectorAll('#loginSheet .join-btn').forEach(function(b){ b.addEventListener('click', function(){ var d=b.getAttribute('data-go-page'); if(d){ try{ localStorage.setItem('matsafe_app_role', d.indexOf('fighter')>=0?'adherent':'staff'); }catch(_){ } location.href=d; } else { closeLogin(); } }); });
+  document.querySelectorAll('#loginSheet .join-btn').forEach(function(b){ b.addEventListener('click', function(){ var d=b.getAttribute('data-go-page'); if(d){ try{ localStorage.setItem('matsafe_app_role', d.indexOf('fighter')>=0?'adherent':'staff'); localStorage.setItem('matsafe_space_chosen','1'); }catch(_){ } location.href=d; } else { closeLogin(); } }); });
   // Changer d'espace : on oublie l'espace mémorisé et on rouvre le choix.
-  var switchSpace=document.getElementById('switchSpace'); if(switchSpace) switchSpace.addEventListener('click', function(){ try{ localStorage.removeItem('matsafe_app_role'); }catch(_){ } location.href='index.html'; });
+  var switchSpace=document.getElementById('switchSpace'); if(switchSpace) switchSpace.addEventListener('click', function(){ try{ localStorage.removeItem('matsafe_app_role'); localStorage.removeItem('matsafe_space_chosen'); }catch(_){ } location.href='index.html'; });
 </script>
 </body>
 </html>
