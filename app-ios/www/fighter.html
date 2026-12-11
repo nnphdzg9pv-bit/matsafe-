@@ -13,6 +13,13 @@
   body[data-view="sante"] .r-bell,
   body[data-view="club"] .r-bell,
   body[data-view="emploi"] .r-bell{display:grid}
+
+  /* Vitrine de services (Accueil) — grandes cartes */
+  a.fc-btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+  .fc-logo{height:48px;width:auto;border-radius:12px;display:block;box-shadow:0 8px 18px -10px rgba(0,0,0,.5)}
+  .fc-big{font-size:62px;font-weight:800;letter-spacing:-.03em;line-height:.9;color:#fff}
+  .fc-line{display:block;margin-top:8px;font-size:14px;font-weight:600;color:rgba(255,255,255,.84)}
+  .fc-note{margin:10px 0 0;font-size:10px;line-height:1.35;color:rgba(255,255,255,.72)}
 </style>
 </head>
 <body>
@@ -43,38 +50,43 @@
         <span class="hf-ch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
 
-      <div class="card home-action">
-        <span class="ha-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span>
-        <h2>Le planning d'hygiène</h2>
-        <p class="sub">Les nettoyages validés et les créneaux de votre salle, en un coup d'œil.</p>
-        <button class="ha-row" type="button" data-view-go="emploi">
-          <span class="har-ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
-          <span class="har-txt"><b>Dernier nettoyage · 19h30</b><span>Tatami · il y a 2 h</span></span>
-          <span class="har-ch">›</span>
-        </button>
-      </div>
-
-      <p class="feat-h">En vedette</p>
+      <p class="feat-h">Nos services</p>
       <div class="feat-scroll">
-        <div class="feat-card" style="--c:var(--accent)">
-          <div class="fc-top"><span class="fc-word">infos</span></div>
-          <div class="fc-bot"><div class="fc-name">Fermeture · 25 déc. 📣</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
+        <!-- 1 · Téléconsultation Kry (logo + lien/mentions inchangés) -->
+        <div class="feat-card" style="--c:#1C3D33">
+          <div class="fc-top"><img class="fc-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNTAgOTYiPjxyZWN0IHdpZHRoPSIxNTAiIGhlaWdodD0iOTYiIHJ4PSIyNiIgZmlsbD0iIzkzRTdDMyIvPjx0ZXh0IHg9Ijc1IiB5PSI2NyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlZlcmRhbmEsR2VuZXZhLHN5c3RlbS11aSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iYm9sZCIgZm9udC1zaXplPSI1OCIgbGV0dGVyLXNwYWNpbmc9Ii0zIiBmaWxsPSIjMTczNTJDIj5rcnk8L3RleHQ+PC9zdmc+" alt="Kry"></div>
+          <div class="fc-bot">
+            <div class="fc-name">Téléconsultation Kry</div>
+            <a class="fc-btn" href="https://www.kry.fr/" target="_blank" rel="noopener">Consulter un médecin</a>
+            <p class="fc-note">MatSafe ne fournit aucun avis médical et n'a pas accès à votre consultation. Kry est un service indépendant.</p>
+          </div>
         </div>
+        <!-- 2 · Dernier nettoyage -->
         <div class="feat-card" style="--c:#3A3D3C">
-          <div class="fc-top"><span class="fc-word">hygiène</span></div>
-          <div class="fc-bot"><div class="fc-name">Protocole tatami 🧼</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
+          <div class="fc-top"><div><div class="fc-big">19h30</div><span class="fc-line">Tatami · il y a 2 h</span></div></div>
+          <div class="fc-bot"><div class="fc-name">Dernier nettoyage</div><button class="fc-btn" type="button" data-view-go="emploi">Voir le planning</button></div>
         </div>
+        <!-- 3 · Faire un retour -->
+        <div class="feat-card" style="--c:var(--accent)">
+          <div class="fc-top"><span class="fc-word">votre avis 💬</span></div>
+          <div class="fc-bot"><div class="fc-name">Faire un retour</div><button class="fc-btn" type="button" id="homeRetour">Faire un retour</button></div>
+        </div>
+        <!-- 4 · Faire mon check -->
+        <div class="feat-card" style="--c:#2F7D4F">
+          <div class="fc-top"><span class="fc-word">mon check ✅</span></div>
+          <div class="fc-bot"><div class="fc-name">Faire mon check</div><button class="fc-btn" type="button" id="homeCheck">Commencer</button></div>
+        </div>
+        <!-- 5 · Infos du club -->
+        <div class="feat-card" style="--c:#4A5A6A">
+          <div class="fc-top"><div><span class="fc-word">infos 📣</span><span class="fc-line" id="homeNewsLast">—</span></div></div>
+          <div class="fc-bot"><div class="fc-name">Infos du club</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
+        </div>
+        <!-- 6 · Planning -->
         <div class="feat-card" style="--c:#161718">
-          <div class="fc-top"><span class="fc-word">échéance</span></div>
-          <div class="fc-bot"><div class="fc-name">Certificat médical · 31 janv. 📅</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
+          <div class="fc-top"><div><span class="fc-word">planning 📅</span><span class="fc-line" id="homeNextCourse">—</span></div></div>
+          <div class="fc-bot"><div class="fc-name">Planning</div><button class="fc-btn" type="button" data-view-go="emploi">Voir le planning</button></div>
         </div>
       </div>
-
-      <a class="cta-red" href="#" id="ctaRetour">
-        <span class="cr-ic"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span>
-        <span class="cr-tx"><b>Faire un retour à mon club</b><span>Votre avis aide votre club à progresser</span></span>
-        <span class="cr-ar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
-      </a>
     </section>
 
     <!-- MES RETOURS (point 3 — modèle « Réservations ») -->
@@ -339,7 +351,7 @@
     document.getElementById('rfBar').style.display='none';
     document.getElementById('rfBody').innerHTML='<div class="fsent"><span class="ok-ic"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><b>Retour envoyé, merci !</b><span>Votre club l’a bien reçu. Vous pouvez suivre son avancement dans « Mes retours ».</span><div class="code">'+esc(rec.code)+'</div></div>';
   });
-  document.getElementById('ctaRetour').addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
+  var homeRetour=document.getElementById('homeRetour'); if(homeRetour) homeRetour.addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
   var rtNew=document.getElementById('rtNew'); if(rtNew) rtNew.addEventListener('click', openRetour);
 
   /* ===== Santé : check peau + conseils (contenu existant porté) ===== */
@@ -373,6 +385,7 @@
   function openCheck(){ chkState={}; renderCheck(); var f=document.getElementById('checkForm'); f.classList.add('on'); f.setAttribute('aria-hidden','false'); }
   function closeCheck(){ var f=document.getElementById('checkForm'); f.classList.remove('on'); f.setAttribute('aria-hidden','true'); }
   document.getElementById('checkStart').addEventListener('click', openCheck);
+  var homeCheck=document.getElementById('homeCheck'); if(homeCheck) homeCheck.addEventListener('click', openCheck);
   document.getElementById('chkClose').addEventListener('click', closeCheck);
   document.getElementById('chkDone').addEventListener('click', closeCheck);
 
@@ -387,6 +400,29 @@
     host.innerHTML=CLUB_NEWS.map(function(n){ return '<div class="news-card"><div class="news-top"><b>'+esc(n.t)+'</b><span class="news-date">'+esc(n.d)+'</span></div><div class="news-x">'+esc(n.x)+'</div></div>'; }).join('');
   })();
   var clubRetour=document.getElementById('clubRetour'); if(clubRetour) clubRetour.addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
+
+  /* ===== Accueil — vitrine : dernière info publiée + prochain cours ===== */
+  function nextCourseText(){
+    try{
+      var J=(typeof JOURS!=='undefined')?JOURS:['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+      var ti=(typeof TODAY_I!=='undefined')?TODAY_I:((new Date().getDay()+6)%7);
+      var now=new Date(), mins=now.getHours()*60+now.getMinutes();
+      for(var off=0;off<8;off++){
+        var day=J[(ti+off)%7], list=(typeof SCHED!=='undefined'&&SCHED[day])?SCHED[day]:[];
+        for(var k=0;k<list.length;k++){
+          var hm=list[k].t.split(':'), cm=(+hm[0])*60+(+hm[1]);
+          if(off>0||cm>mins){ return dispName(list[k].d)+' · '+list[k].t.replace(':','h'); }
+        }
+      }
+    }catch(_){}
+    return 'Voir les créneaux';
+  }
+  (function(){
+    var last=document.getElementById('homeNewsLast');
+    if(last && typeof CLUB_NEWS!=='undefined' && CLUB_NEWS[0]){ last.textContent=CLUB_NEWS[0].t+' · '+CLUB_NEWS[0].d; }
+    var nx=document.getElementById('homeNextCourse');
+    if(nx){ nx.textContent='Prochain : '+nextCourseText(); }
+  })();
 </script>
 </body>
 </html>
