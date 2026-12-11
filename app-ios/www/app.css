@@ -109,7 +109,7 @@
   .hi-txt b{display:block;font-size:16px;font-weight:700}
   .hi-txt span{display:block;font-size:13px;color:var(--muted);margin-top:1px}
   .club-social{display:flex;gap:10px;margin-top:14px}
-  .sq{width:42px;height:42px;border-radius:12px;background:rgba(22,23,24,.05);display:grid;place-items:center;color:var(--ink);text-decoration:none;cursor:pointer}
+  .sq{width:42px;height:42px;border-radius:12px;background:rgba(22,23,24,.05);display:grid;place-items:center;color:var(--ink);text-decoration:none;cursor:pointer;font-size:20px;line-height:1}
   .sq svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
   /* ---- En-tête par onglet (générique ; chaque page mappe onglet -> boutons) ---- */
