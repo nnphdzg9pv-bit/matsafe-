@@ -37,15 +37,21 @@
   .stage.drag{cursor:grabbing}
   .stage-in{position:relative;height:292px;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateY(0deg);transition:transform .55s cubic-bezier(.22,1,.36,1)}
   .stage.drag .stage-in{transition:none}
-  .stage.idle .stage-in{animation:ms-float 7.5s ease-in-out infinite}
+  .stage.idle .stage-in{animation:ms-float 9s ease-in-out infinite}
   @keyframes ms-float{
-    0%,100%{transform:translateY(0) rotateY(-9deg) rotateX(1.5deg)}
-    50%    {transform:translateY(-16px) rotateY(9deg) rotateX(-1.5deg)}
+    0%   {transform:translateY(-4px)  rotateY(-24deg) rotateX(2deg)}
+    25%  {transform:translateY(-14px) rotateY(-7deg)  rotateX(0deg)}
+    50%  {transform:translateY(-16px) rotateY(24deg)  rotateX(-2deg)}
+    75%  {transform:translateY(-14px) rotateY(7deg)   rotateX(0deg)}
+    100% {transform:translateY(-4px)  rotateY(-24deg) rotateX(2deg)}
   }
   .stage-sh{position:absolute;bottom:8px;left:50%;width:58%;height:24px;border-radius:50%;transform:translateX(-50%);
     background:radial-gradient(closest-side,rgba(20,25,20,.32),rgba(20,25,20,0));filter:blur(2px);transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .55s}
-  .stage.idle .stage-sh{animation:ms-shadow 7.5s ease-in-out infinite}
-  @keyframes ms-shadow{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.9}50%{transform:translateX(-50%) scaleX(.8);opacity:.5}}
+  .stage.idle .stage-sh{animation:ms-shadow 9s ease-in-out infinite}
+  @keyframes ms-shadow{
+    0%,100%{transform:translateX(-50%) scaleX(1);opacity:.9}
+    50%    {transform:translateX(-50%) scaleX(.78);opacity:.5}
+  }
   .stage img{max-width:94%;max-height:292px;display:block;transform:translateZ(45px);-webkit-user-drag:none;pointer-events:none;
     filter:drop-shadow(0 20px 24px rgba(20,25,20,.18))}
   .stage-hint{display:flex;align-items:center;justify-content:center;gap:7px;margin:-2px 0 16px;color:var(--muted);font-size:12.5px;font-weight:600}
