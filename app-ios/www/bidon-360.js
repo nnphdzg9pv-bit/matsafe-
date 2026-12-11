@@ -202,13 +202,13 @@
     var Phys = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
     var roughTex = makeRoughMap();
     // Corps : plastique noir dense, base rugueuse (soft-touch) + vernis glossy (clearcoat)
-    var bodyMat=new Phys({ color:COL_BLACK.clone(), roughness:0.9, metalness:0.0, roughnessMap:roughTex });
-    if('clearcoat' in bodyMat){ bodyMat.clearcoat=0.85; bodyMat.clearcoatRoughness=0.18; }
+    var bodyMat=new Phys({ color:COL_BLACK.clone(), roughness:0.92, metalness:0.0, roughnessMap:roughTex });
+    if('clearcoat' in bodyMat){ bodyMat.clearcoat=0.5; bodyMat.clearcoatRoughness=0.34; }
     // Bouchon : plastique un peu plus mat
-    var capMat =new Phys({ color:C(0x141416), roughness:0.55, metalness:0.0 });
-    if('clearcoat' in capMat){ capMat.clearcoat=0.6; capMat.clearcoatRoughness=0.3; }
-    var labelMat=new THREE.MeshStandardMaterial({ map:makeLabelTexture(), transparent:true, roughness:0.62, metalness:0.0 });
-    if(env){ bodyMat.envMapIntensity=1.15; capMat.envMapIntensity=1.0; labelMat.envMapIntensity=0.25; }
+    var capMat =new Phys({ color:C(0x141416), roughness:0.6, metalness:0.0 });
+    if('clearcoat' in capMat){ capMat.clearcoat=0.45; capMat.clearcoatRoughness=0.38; }
+    var labelMat=new THREE.MeshStandardMaterial({ map:makeLabelTexture(), transparent:true, roughness:0.66, metalness:0.0 });
+    if(env){ bodyMat.envMapIntensity=0.62; capMat.envMapIntensity=0.55; labelMat.envMapIntensity=0.18; }
 
     var can=buildCan(bodyMat, capMat, labelMat);
     scene.add(can);
@@ -222,8 +222,8 @@
     key.shadow.mapSize.set(2048,2048); key.shadow.camera.near=0.5; key.shadow.camera.far=14;
     key.shadow.camera.left=-3; key.shadow.camera.right=3; key.shadow.camera.top=3; key.shadow.camera.bottom=-3;
     key.shadow.bias=-0.0005; key.shadow.radius=8; scene.add(key);
-    var rimL=new THREE.DirectionalLight(0xffffff,0.85); rimL.position.set(-3.4,2.4,-2.6); scene.add(rimL);
-    var rimR=new THREE.DirectionalLight(0xffffff,0.6); rimR.position.set(3.6,1.6,-2.8); scene.add(rimR);
+    var rimL=new THREE.DirectionalLight(0xffffff,0.55); rimL.position.set(-3.4,2.4,-2.6); scene.add(rimL);
+    var rimR=new THREE.DirectionalLight(0xffffff,0.4); rimR.position.set(3.6,1.6,-2.8); scene.add(rimR);
     var fill=new THREE.DirectionalLight(0xffffff,0.2); fill.position.set(-2.4,0.6,2.6); scene.add(fill);
 
     // Sol + ombre de contact (ombre portée réelle + halo AO sous le produit)
