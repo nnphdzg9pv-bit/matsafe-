@@ -288,9 +288,9 @@ async function callFn(slug, body){ const tok=await accessToken(); const res=awai
 const FAMILY_RE = /^Désinfectant MatSafe/i;
 let CLUB=null, CATALOG=null, busy=false, awaitingReturn=false, pollTimer=null, pending=null;
 
-// Modèle d'affichage. Avant connexion : repli (2 parfums connus). Après : catalogue réel.
+// Modèle d'affichage. Avant connexion : repli. Après : catalogue réel (le serveur fait foi).
+// Offre : parfum Pamplemousse uniquement (Eucalyptus retiré).
 const FALLBACK = [
-  { main:'Désinfectant MatSafe 5 L', parfum:'Eucalyptus',   isTest:false, price:3000, max:10, dispo:'Disponible' },
   { main:'Désinfectant MatSafe 5 L', parfum:'Pamplemousse', isTest:false, price:3000, max:10, dispo:'Disponible' }
 ];
 let products = FALLBACK.slice(), selIdx = 0, qty = 1, cgvOK = false, cart = [], screen = 'commande';
@@ -298,14 +298,18 @@ let products = FALLBACK.slice(), selIdx = 0, qty = 1, cgvOK = false, cart = [], 
 function parfumOf(name){ return /eucalyptus/i.test(name)?'Eucalyptus' : /pamplemousse/i.test(name)?'Pamplemousse' : ''; }
 function rebuildProducts(){
   if(CATALOG && CATALOG.length){
-    products = CATALOG.map(function(x){
-      var isTest=/TEST/i.test(x.name||'');
-      return { main: isTest ? (x.name||'Produit') : 'Désinfectant MatSafe 5 L',
-               parfum: isTest ? '' : parfumOf(x.name||''),
-               isTest: isTest, price: x.unit_price_ttc_cents, max: x.max_per_order||10,
-               dispo: x.disponibilite||'Disponible', product_id: x.product_id };
-    });
-    if(selIdx>=products.length) selIdx=0;
+    products = CATALOG
+      .filter(function(x){ return !/eucalyptus/i.test(x.name||''); })   // parfum Eucalyptus retiré de l'offre
+      .map(function(x){
+        var isTest=/TEST/i.test(x.name||'');
+        return { main: isTest ? (x.name||'Produit') : 'Désinfectant MatSafe 5 L',
+                 parfum: isTest ? '' : parfumOf(x.name||''),
+                 isTest: isTest, price: x.unit_price_ttc_cents, max: x.max_per_order||10,
+                 dispo: x.disponibilite||'Disponible', product_id: x.product_id };
+      });
+    // sélection par défaut : premier vrai produit (jamais le TEST)
+    var firstReal=-1; for(var i=0;i<products.length;i++){ if(!products[i].isTest){ firstReal=i; break; } }
+    selIdx = firstReal>=0 ? firstReal : 0;
   }
   renderAll();
 }
