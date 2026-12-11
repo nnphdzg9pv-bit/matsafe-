@@ -78,18 +78,43 @@
     return tex;
   }
 
-  // ---------- Environnement studio (reflets, invisible) ----------
+  // ---------- Environnement studio (reflets réalistes, invisible à l'écran) ----------
   function makeEnv(renderer){
     try{
       var pmrem=new THREE.PMREMGenerator(renderer);
-      var es=new THREE.Scene(); es.background=new THREE.Color(0x0b0c0b);
+      var es=new THREE.Scene();
+      // Dégradé vertical (plafond clair -> sol sombre) : donne des reflets gradués sur le plastique
+      var gc=document.createElement('canvas'); gc.width=8; gc.height=256; var gg=gc.getContext('2d');
+      var grd=gg.createLinearGradient(0,0,0,256);
+      grd.addColorStop(0,'#45484b'); grd.addColorStop(0.46,'#191a1c'); grd.addColorStop(1,'#050506');
+      gg.fillStyle=grd; gg.fillRect(0,0,8,256);
+      var bg=new THREE.CanvasTexture(gc); bg.mapping=THREE.EquirectangularReflectionMapping;
+      es.background=bg;
       function soft(w,h,col,px,py,pz,rx,ry){ var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({color:col})); m.position.set(px,py,pz); if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; es.add(m); }
-      soft(9,5,0xffffff, 0,7,1.5, Math.PI/2,0);
-      soft(5,9,0xeef0ec, -6.5,2,3.5, 0,Math.PI/2);
-      soft(5,8,0xd6dad2, 6.5,2,2.5, 0,-Math.PI/2);
-      soft(6,4,0x9aa09a, 0,-4,2, -Math.PI/2,0);
-      var env=pmrem.fromScene(es,0.04).texture; pmrem.dispose(); return env;
+      soft(12,6,0xffffff, 0,8,2.5, Math.PI/2,0);     // grande softbox au plafond
+      soft(6,11,0xf4f6f3, -8,2.5,4, 0,Math.PI/2);     // softbox gauche (clé)
+      soft(5,9,0xd2d7d0, 7.5,2,2.5, 0,-Math.PI/2);    // softbox droite (douce)
+      soft(3.4,3.4,0xffffff, -2.2,3.2,6.5, 0,0);      // accent frontal (petit highlight)
+      var env=pmrem.fromScene(es,0.025).texture; pmrem.dispose(); return env;
     }catch(_){ return null; }
+  }
+
+  // Carte de rugosité procédurale : micro-imperfections pour casser l'aspect « CG »
+  function makeRoughMap(){
+    var n=256, cv=document.createElement('canvas'); cv.width=cv.height=n; var g=cv.getContext('2d');
+    var id=g.createImageData(n,n), d=id.data;
+    for(var i=0;i<n*n;i++){ var v=120+(Math.random()*2-1)*16; d[i*4]=d[i*4+1]=d[i*4+2]=v; d[i*4+3]=255; }
+    g.putImageData(id,0,0);
+    var t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,4); return t;
+  }
+
+  // Ombre douce (AO) radiale sous le produit
+  function makeAOTexture(){
+    var n=256, cv=document.createElement('canvas'); cv.width=cv.height=n; var g=cv.getContext('2d');
+    var grd=g.createRadialGradient(n/2,n/2,2, n/2,n/2,n/2);
+    grd.addColorStop(0,'rgba(8,9,10,0.55)'); grd.addColorStop(0.55,'rgba(8,9,10,0.25)'); grd.addColorStop(1,'rgba(8,9,10,0)');
+    g.fillStyle=grd; g.fillRect(0,0,n,n);
+    return new THREE.CanvasTexture(cv);
   }
 
   // ---------- Formes ----------
@@ -106,7 +131,7 @@
 
     // Corps : jerrycan 5 L — plus haut que large, épaule à gauche (col/bouchon),
     // poignée intégrée en haut-droite (bosse + trou de préhension). D'après la réf.
-    var HW=0.60, DEPTH=0.44, BEV=0.10;
+    var HW=0.60, DEPTH=0.54, BEV=0.11;
     var s=new THREE.Shape();
     s.moveTo(-HW+0.17, -0.98);
     s.lineTo(HW-0.17, -0.98);
@@ -158,7 +183,8 @@
     var renderer=new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     if (THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
-    renderer.toneMapping=THREE.NoToneMapping;
+    // Tone-mapping filmique : rendu plus photographique (reflets roulés, noir dense)
+    renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.0;
     renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.domElement.style.cssText='display:block;width:100%;height:100%;position:relative;z-index:1';
     container.appendChild(renderer.domElement);
@@ -174,31 +200,39 @@
     var COL_BLACK=C(0x121213), COL_WHITE=C(0xEDEDEA);
 
     var Phys = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
-    var bodyMat=new Phys({ color:COL_BLACK.clone(), roughness:0.46, metalness:0.0 });
-    if('clearcoat' in bodyMat){ bodyMat.clearcoat=0.5; bodyMat.clearcoatRoughness=0.28; }
-    var capMat =new THREE.MeshStandardMaterial({ color:C(0x161618), roughness:0.4, metalness:0.0 });
-    var labelMat=new THREE.MeshStandardMaterial({ map:makeLabelTexture(), transparent:true, roughness:0.6, metalness:0.0 });
-    if(env){ bodyMat.envMapIntensity=0.6; capMat.envMapIntensity=0.6; labelMat.envMapIntensity=0.2; }
+    var roughTex = makeRoughMap();
+    // Corps : plastique noir dense, base rugueuse (soft-touch) + vernis glossy (clearcoat)
+    var bodyMat=new Phys({ color:COL_BLACK.clone(), roughness:0.9, metalness:0.0, roughnessMap:roughTex });
+    if('clearcoat' in bodyMat){ bodyMat.clearcoat=0.85; bodyMat.clearcoatRoughness=0.18; }
+    // Bouchon : plastique un peu plus mat
+    var capMat =new Phys({ color:C(0x141416), roughness:0.55, metalness:0.0 });
+    if('clearcoat' in capMat){ capMat.clearcoat=0.6; capMat.clearcoatRoughness=0.3; }
+    var labelMat=new THREE.MeshStandardMaterial({ map:makeLabelTexture(), transparent:true, roughness:0.62, metalness:0.0 });
+    if(env){ bodyMat.envMapIntensity=1.15; capMat.envMapIntensity=1.0; labelMat.envMapIntensity=0.25; }
 
     var can=buildCan(bodyMat, capMat, labelMat);
     scene.add(can);
     var mtr=can.userData.metrics;
 
-    // Lumières (noir -> besoin de lisérés/rim)
-    scene.add(new THREE.HemisphereLight(0xffffff,0x82867f,0.40));
-    scene.add(new THREE.AmbientLight(0xffffff,0.12));
-    var key=new THREE.DirectionalLight(0xffffff,1.05);
+    // Lumières : l'environnement fait le gros du modelé ; ici lisérés/rim + clé douce
+    scene.add(new THREE.HemisphereLight(0xffffff,0x7e827b,0.28));
+    scene.add(new THREE.AmbientLight(0xffffff,0.06));
+    var key=new THREE.DirectionalLight(0xffffff,0.85);
     key.position.set(2.6,4.2,3.4); key.castShadow=true;
-    key.shadow.mapSize.set(1024,1024); key.shadow.camera.near=0.5; key.shadow.camera.far=14;
+    key.shadow.mapSize.set(2048,2048); key.shadow.camera.near=0.5; key.shadow.camera.far=14;
     key.shadow.camera.left=-3; key.shadow.camera.right=3; key.shadow.camera.top=3; key.shadow.camera.bottom=-3;
-    key.shadow.bias=-0.0006; key.shadow.radius=6; scene.add(key);
-    var rimL=new THREE.DirectionalLight(0xffffff,0.75); rimL.position.set(-3.2,2.2,-2.6); scene.add(rimL);
-    var rimR=new THREE.DirectionalLight(0xffffff,0.55); rimR.position.set(3.4,1.6,-2.8); scene.add(rimR);
-    var fill=new THREE.DirectionalLight(0xffffff,0.28); fill.position.set(-2.4,0.6,2.6); scene.add(fill);
+    key.shadow.bias=-0.0005; key.shadow.radius=8; scene.add(key);
+    var rimL=new THREE.DirectionalLight(0xffffff,0.85); rimL.position.set(-3.4,2.4,-2.6); scene.add(rimL);
+    var rimR=new THREE.DirectionalLight(0xffffff,0.6); rimR.position.set(3.6,1.6,-2.8); scene.add(rimR);
+    var fill=new THREE.DirectionalLight(0xffffff,0.2); fill.position.set(-2.4,0.6,2.6); scene.add(fill);
 
-    // Sol + ombre de contact
-    var floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16), new THREE.ShadowMaterial({ opacity:0.2 }));
-    floor.rotation.x=-Math.PI/2; floor.position.y=mtr.botY-0.04; floor.receiveShadow=true; scene.add(floor);
+    // Sol + ombre de contact (ombre portée réelle + halo AO sous le produit)
+    var floorY=mtr.botY-0.04;
+    var floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16), new THREE.ShadowMaterial({ opacity:0.26 }));
+    floor.rotation.x=-Math.PI/2; floor.position.y=floorY; floor.receiveShadow=true; scene.add(floor);
+    var aoMat=new THREE.MeshBasicMaterial({ map:makeAOTexture(), transparent:true, depthWrite:false });
+    var ao=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.7), aoMat);
+    ao.rotation.x=-Math.PI/2; ao.position.set(0, floorY+0.002, 0.15); scene.add(ao);
 
     // ---------- Interaction : glisser + inertie + turntable ----------
     var rotY=-0.35, velY=0, dragging=false, lastX=0, lastY=0, lastT=0, userTiltX=0;
