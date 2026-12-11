@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9ECE6">
+<title>MatSafe — Bidon 5 L en 3D</title>
+<link rel="stylesheet" href="barlow.css">
+<style>
+  :root{
+    --bg:#E9ECE6; --card:#fff; --ink:#161718; --ink2:#5C5F5B; --muted:#9A9D97;
+    --line:#ECECE8; --accent:#C83F32; --r:20px;
+    --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+    --font:'Barlow',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,'Helvetica Neue',Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(var(--safe-t) + 18px) 20px calc(var(--safe-b) + 24px)}
+  h1{font-size:25px;font-weight:800;letter-spacing:-.02em;margin:0 0 3px}
+  .sub{color:var(--ink2);font-size:14px;font-weight:600;margin:0 0 16px}
+
+  .bidon3d{position:relative;width:100%;height:380px;margin:0 0 10px;background:transparent;touch-action:none;cursor:grab}
+  .bidon3d.drag{cursor:grabbing}
+  .bidon3d canvas{display:block;width:100%;height:100%}
+  .bidon3d .fallimg{position:absolute;inset:0;margin:auto;max-width:90%;max-height:90%;object-fit:contain;pointer-events:none}
+
+  .hint{display:flex;align-items:center;justify-content:center;gap:7px;margin:-2px 0 18px;color:var(--muted);font-size:12.5px;font-weight:600}
+  .hint svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Bidon 5 L — 3D</h1>
+    <p class="sub">Glissez pour tourner · relâchez pour l'inertie</p>
+
+    <div class="bidon3d" id="bidon3d">
+      <img class="fallimg" src="assets/produit-matsafe-5l.png" alt="Désinfectant MatSafe 5 L">
+    </div>
+    <div class="hint"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/></svg> Glissez pour tourner le produit</div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="bidon-360.js"></script>
+  <script>
+    var view = MSBidon.mount(document.getElementById('bidon3d'), { finish:'black' });
+  </script>
+</body>
+</html>
