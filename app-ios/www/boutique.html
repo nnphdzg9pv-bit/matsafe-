@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://enhyrejspgjywnqgmoth.supabase.co" crossorigin>
 <title>Boutique MatSafe</title>
 <link rel="stylesheet" href="barlow.css">
+<script src="vendor/three.min.js"></script>
+<script src="bidon-360.js"></script>
 <style>
   :root{
     --bg:#E9ECE6; --card:#FFFFFF; --ink:#161718; --ink2:#5C5F5B; --muted:#9A9D97;
@@ -32,31 +34,13 @@
   .eyebrow.row{display:flex;align-items:center;justify-content:space-between}
   .eyebrow .all{border:0;background:none;color:var(--accent);font-family:inherit;font-weight:700;font-size:12px;letter-spacing:0;text-transform:none;cursor:pointer}
 
-  /* Produit : photo réaliste — lévitation douce + léger pivot au repos, inclinaison 3D au glisser */
-  .stage{perspective:1100px;margin:2px 0 10px;touch-action:none;cursor:grab}
-  .stage.drag{cursor:grabbing}
-  .stage-in{position:relative;height:292px;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateY(0deg);transition:transform .55s cubic-bezier(.22,1,.36,1)}
-  .stage.drag .stage-in{transition:none}
-  .stage.idle .stage-in{animation:ms-float 9s ease-in-out infinite}
-  @keyframes ms-float{
-    0%   {transform:translateY(-4px)  rotateY(-24deg) rotateX(2deg)}
-    25%  {transform:translateY(-14px) rotateY(-7deg)  rotateX(0deg)}
-    50%  {transform:translateY(-16px) rotateY(24deg)  rotateX(-2deg)}
-    75%  {transform:translateY(-14px) rotateY(7deg)   rotateX(0deg)}
-    100% {transform:translateY(-4px)  rotateY(-24deg) rotateX(2deg)}
-  }
-  .stage-sh{position:absolute;bottom:8px;left:50%;width:58%;height:24px;border-radius:50%;transform:translateX(-50%);
-    background:radial-gradient(closest-side,rgba(20,25,20,.32),rgba(20,25,20,0));filter:blur(2px);transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .55s}
-  .stage.idle .stage-sh{animation:ms-shadow 9s ease-in-out infinite}
-  @keyframes ms-shadow{
-    0%,100%{transform:translateX(-50%) scaleX(1);opacity:.9}
-    50%    {transform:translateX(-50%) scaleX(.78);opacity:.5}
-  }
-  .stage img{max-width:94%;max-height:292px;display:block;transform:translateZ(45px);-webkit-user-drag:none;pointer-events:none;
-    filter:drop-shadow(0 20px 24px rgba(20,25,20,.18))}
+  /* Produit : bidon 5 L en 3D (three.js r128) — tour 360° + lévitation, glisser pour piloter. Fond transparent. */
+  .bidon3d{position:relative;width:100%;height:330px;margin:2px 0 10px;background:transparent;touch-action:none;cursor:grab}
+  .bidon3d.drag{cursor:grabbing}
+  .bidon3d canvas{display:block;width:100%;height:100%}
+  .bidon3d .fallimg{position:absolute;inset:0;margin:auto;max-width:90%;max-height:90%;object-fit:contain;pointer-events:none}
   .stage-hint{display:flex;align-items:center;justify-content:center;gap:7px;margin:-2px 0 16px;color:var(--muted);font-size:12.5px;font-weight:600}
   .stage-hint svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-  @media (prefers-reduced-motion: reduce){ .stage.idle .stage-in,.stage.idle .stage-sh{animation:none} }
 
   /* Produit sélectionné */
   .sel{display:flex;align-items:center;gap:14px}
@@ -183,11 +167,8 @@
       <button class="mcmd" id="toOrders" type="button">Mes commandes</button>
     </div>
     <div class="wrap">
-      <div class="stage idle" id="stage">
-        <div class="stage-in" id="stageIn">
-          <div class="stage-sh" id="stageSh"></div>
-          <img src="assets/produit-matsafe-5l-noir-cap.png" alt="Désinfectant MatSafe 5 L — bidon noir">
-        </div>
+      <div class="bidon3d" id="bidon3d">
+        <img class="fallimg" src="assets/produit-matsafe-5l-noir-cap.png" alt="Désinfectant MatSafe 5 L — bidon noir">
       </div>
       <div class="stage-hint"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/></svg> Glissez pour tourner le produit</div>
 
@@ -520,28 +501,12 @@ $('loginSheet').addEventListener('click', e=>{ if(e.target===$('loginSheet')) cl
 $('ordersClose').addEventListener('click', ()=>{ $('ordersSheet').classList.remove('on'); });
 $('ordersSheet').addEventListener('click', e=>{ if(e.target===$('ordersSheet')) $('ordersSheet').classList.remove('on'); });
 
-/* ===== Produit : photo réaliste -> inclinaison 3D au glisser ===== */
+/* ===== Produit : bidon 5 L en 3D (three.js r128) — tour 360° + lévitation ===== */
 (function(){
-  const stage=$('stage'), inner=$('stageIn'), sh=$('stageSh');
-  if(!stage||!inner) return;
-  let ry=0, rx=0, dragging=false, sx=0, sy=0, sry=0, srx=0, idleT=null;
-  const clamp=(v,a,b)=> v<a?a:(v>b?b:v);
-  function apply(){
-    inner.style.transform='rotateY('+ry.toFixed(2)+'deg) rotateX('+rx.toFixed(2)+'deg)';
-    if(sh){ sh.style.transform='translateX(-50%) scaleX('+(1-Math.abs(ry)/130).toFixed(3)+') translateX('+(ry*0.45).toFixed(1)+'px)'; sh.style.opacity=(1-Math.abs(ry)/95).toFixed(2); }
+  const host=$('bidon3d');
+  if(host && window.MSBidon){
+    try{ window.__bidonView = MSBidon.mount(host, { finish:'black' }); }catch(_){}
   }
-  function down(e){ dragging=true; stage.classList.add('drag'); stage.classList.remove('idle'); if(idleT) clearTimeout(idleT);
-    sx=e.clientX; sy=e.clientY; sry=ry; srx=rx; try{ stage.setPointerCapture(e.pointerId); }catch(_){}
-  }
-  function move(e){ if(!dragging) return; ry=clamp(sry+(e.clientX-sx)*0.5,-48,48); rx=clamp(srx-(e.clientY-sy)*0.28,-16,16); apply(); if(e.cancelable) e.preventDefault(); }
-  function up(){ if(!dragging) return; dragging=false; stage.classList.remove('drag'); ry=0; rx=0; apply();
-    idleT=setTimeout(function(){ if(!dragging){ inner.style.transform=''; if(sh){ sh.style.transform=''; sh.style.opacity=''; } stage.classList.add('idle'); } }, 900);
-  }
-  stage.addEventListener('pointerdown', down);
-  stage.addEventListener('pointermove', move);
-  stage.addEventListener('pointerup', up);
-  stage.addEventListener('pointercancel', up);
-  stage.addEventListener('pointerleave', function(e){ if(dragging) up(); });
 })();
 </script>
 </body>

@@ -104,14 +104,26 @@
   function buildCan(bodyMat, capMat, labelMat){
     var can=new THREE.Group();
 
-    // Corps : rectangle arrondi + trou de préhension (poignée intégrée) en haut-droite
-    var W=1.36, H=1.86, R=0.22, DEPTH=0.46, BEV=0.11;
-    var shape=new THREE.Shape(); roundedRect(shape, -W/2, -H/2, W, H, R);
-    var hw=0.46, hh=0.30, hr=0.14, hx=0.40, hy=0.56;
-    var hole=new THREE.Path(); roundedRect(hole, hx-hw/2, hy-hh/2, hw, hh, hr);
-    shape.holes.push(hole);
+    // Corps : jerrycan 5 L — plus haut que large, épaule à gauche (col/bouchon),
+    // poignée intégrée en haut-droite (bosse + trou de préhension). D'après la réf.
+    var HW=0.60, DEPTH=0.44, BEV=0.10;
+    var s=new THREE.Shape();
+    s.moveTo(-HW+0.17, -0.98);
+    s.lineTo(HW-0.17, -0.98);
+    s.quadraticCurveTo(HW, -0.98, HW, -0.80);          // coin bas-droite
+    s.lineTo(HW, 0.74);                                 // côté droit
+    s.quadraticCurveTo(HW, 0.88, HW-0.07, 0.90);        // épaule droite -> bosse poignée
+    s.quadraticCurveTo(0.40, 1.00, 0.24, 0.99);         // sommet de la poignée
+    s.quadraticCurveTo(0.12, 0.98, 0.05, 0.86);         // redescente vers l'épaule
+    s.quadraticCurveTo(-0.12, 0.79, -0.32, 0.79);       // épaule (plat) vers la gauche
+    s.quadraticCurveTo(-0.52, 0.79, -HW, 0.73);         // coin haut-gauche
+    s.lineTo(-HW, -0.80);                                // côté gauche
+    s.quadraticCurveTo(-HW, -0.98, -HW+0.17, -0.98);    // coin bas-gauche
+    // Trou de préhension sous la bosse (poignée)
+    var hole=new THREE.Path(); roundedRect(hole, 0.14, 0.50, 0.40, 0.25, 0.10);
+    s.holes.push(hole);
 
-    var geo=new THREE.ExtrudeGeometry(shape,{ depth:DEPTH, bevelEnabled:true, bevelThickness:BEV, bevelSize:BEV, bevelSegments:4, steps:1, curveSegments:24 });
+    var geo=new THREE.ExtrudeGeometry(s,{ depth:DEPTH, bevelEnabled:true, bevelThickness:BEV, bevelSize:BEV, bevelSegments:4, steps:1, curveSegments:30 });
     geo.center();
     var body=new THREE.Mesh(geo, bodyMat); body.castShadow=true; can.add(body);
 
@@ -119,16 +131,17 @@
     var topY=box.max.y, frontZ=box.max.z, botY=box.min.y;
 
     // Étiquette (face avant, partie basse-centrale)
-    var lab=new THREE.Mesh(new THREE.PlaneGeometry(1.06,1.08), labelMat);
+    var lab=new THREE.Mesh(new THREE.PlaneGeometry(0.98,1.04), labelMat);
     lab.position.set(0, -0.26, frontZ+0.006); can.add(lab);
 
-    // Bouchon classique (haut-gauche) : col + bouchon cranté + disque
-    var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.135,0.145,0.12,28), capMat);
-    neck.position.set(-0.34, topY+0.04, frontZ-0.18); neck.castShadow=true; can.add(neck);
-    var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.172,0.22,32), capMat);
-    cap.position.set(-0.34, topY+0.19, frontZ-0.18); cap.castShadow=true; can.add(cap);
-    var disc=new THREE.Mesh(new THREE.CylinderGeometry(0.155,0.155,0.02,32), capMat);
-    disc.position.set(-0.34, topY+0.305, frontZ-0.18); can.add(disc);
+    // Bouchon classique (haut-gauche) : col + bouchon cranté + disque, posé sur l'épaule
+    var cx=-0.33, cz=frontZ-0.16, shY=0.79;
+    var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.125,0.14,0.12,28), capMat);
+    neck.position.set(cx, shY+0.05, cz); neck.castShadow=true; can.add(neck);
+    var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.155,0.158,0.20,32), capMat);
+    cap.position.set(cx, shY+0.19, cz); cap.castShadow=true; can.add(cap);
+    var disc=new THREE.Mesh(new THREE.CylinderGeometry(0.142,0.142,0.02,32), capMat);
+    disc.position.set(cx, shY+0.295, cz); can.add(disc);
 
     can.userData.metrics={ topY:topY, botY:botY, frontZ:frontZ };
     return can;
@@ -160,10 +173,12 @@
     function C(hex){ var c=new THREE.Color(hex); if(c.convertSRGBToLinear) c.convertSRGBToLinear(); return c; }
     var COL_BLACK=C(0x121213), COL_WHITE=C(0xEDEDEA);
 
-    var bodyMat=new THREE.MeshStandardMaterial({ color:COL_BLACK.clone(), roughness:0.52, metalness:0.0 });
-    var capMat =new THREE.MeshStandardMaterial({ color:C(0x1b1b1d), roughness:0.42, metalness:0.0 });
+    var Phys = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+    var bodyMat=new Phys({ color:COL_BLACK.clone(), roughness:0.46, metalness:0.0 });
+    if('clearcoat' in bodyMat){ bodyMat.clearcoat=0.5; bodyMat.clearcoatRoughness=0.28; }
+    var capMat =new THREE.MeshStandardMaterial({ color:C(0x161618), roughness:0.4, metalness:0.0 });
     var labelMat=new THREE.MeshStandardMaterial({ map:makeLabelTexture(), transparent:true, roughness:0.6, metalness:0.0 });
-    if(env){ bodyMat.envMapIntensity=0.55; capMat.envMapIntensity=0.6; labelMat.envMapIntensity=0.2; }
+    if(env){ bodyMat.envMapIntensity=0.6; capMat.envMapIntensity=0.6; labelMat.envMapIntensity=0.2; }
 
     var can=buildCan(bodyMat, capMat, labelMat);
     scene.add(can);
