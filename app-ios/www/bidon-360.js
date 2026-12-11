@@ -32,48 +32,64 @@
     for(var i=0;i<lines;i++){ var ww = w*(0.72+0.28*Math.abs(Math.sin(i*1.7))); roundRectPath(g,x,y+i*lh,ww,Math.max(2,lh*0.34),1.5); g.fill(); }
   }
 
-  // ---------- Étiquette (CanvasTexture) proche de la vraie ----------
+  // ---------- Étiquette (CanvasTexture) — fidèle à la vraie MATSAFE ----------
   function makeLabelTexture(){
-    var c=document.createElement('canvas'); c.width=920; c.height=940;
+    var c=document.createElement('canvas'); c.width=1040; c.height=940;
     var g=c.getContext('2d');
     var tex=new THREE.CanvasTexture(c); tex.anisotropy=8;
     if (THREE.sRGBEncoding) tex.encoding=THREE.sRGBEncoding;
+    var RED='#CF463A', INK='#1a1a1a', GREY='#4a4a48';
+
+    function lines(arr,x,y,lh,font,color){ g.font=font; g.fillStyle=color; g.textAlign='left'; g.textBaseline='alphabetic'; for(var i=0;i<arr.length;i++) g.fillText(arr[i],x,y+i*lh); }
 
     function draw(){
       g.clearRect(0,0,c.width,c.height);
       // Panneau crème
-      roundRectPath(g,6,6,c.width-12,c.height-12,26);
-      g.fillStyle='#F1EDE2'; g.fill();
-      var pad=66;
+      roundRectPath(g,5,5,c.width-10,c.height-10,22);
+      g.fillStyle='#F2EEE4'; g.fill();
+      var pad=72, W=c.width;
 
-      // Colonne claims (droite)
-      g.textAlign='left';
-      tracked(g,'Virucide.',     c.width-pad, 232, "800 42px 'Barlow',sans-serif", 0, '#1b1b1b','right');
-      tracked(g,'Bactéricide.',  c.width-pad, 286, "800 42px 'Barlow',sans-serif", 0, '#1b1b1b','right');
-      tracked(g,'Fongicide.',    c.width-pad, 340, "800 42px 'Barlow',sans-serif", 0, '#1b1b1b','right');
+      // Claims (haut droite)
+      tracked(g,'Virucide.',    W-pad, 152, "800 38px 'Barlow',sans-serif", 0, INK,'right');
+      tracked(g,'Bactéricide.', W-pad, 198, "800 38px 'Barlow',sans-serif", 0, INK,'right');
+      tracked(g,'Fongicide.',   W-pad, 244, "800 38px 'Barlow',sans-serif", 0, INK,'right');
 
-      // Wordmark MATSAFE
-      tracked(g,'MATSAFE', pad-4, 322, "400 150px 'Anton',sans-serif", 2, '#C83F32','left');
-      // Sous-titre produit (rouge)
-      tracked(g,'NETTOYANT DÉSINFECTANT MULTI-SURFACES', pad, 372, "700 25px 'Barlow',sans-serif", 1, '#C83F32','left');
-      tracked(g,'SPÉCIAL TATAMIS', pad, 404, "700 25px 'Barlow',sans-serif", 1, '#C83F32','left');
+      // Wordmark MATSAFE (gros, rouge, gras) — tient à gauche des claims
+      tracked(g,'MATSAFE', pad-2, 312, "800 150px 'Barlow',sans-serif", -3, RED,'left');
+      // Sous-titre produit (rouge, petit)
+      tracked(g,'NETTOYANT DÉSINFECTANT MULTI-SURFACES', pad, 366, "700 24px 'Barlow',sans-serif", 1, RED,'left');
+      tracked(g,'SPÉCIAL TATAMIS', pad, 398, "700 24px 'Barlow',sans-serif", 1, RED,'left');
 
-      // Blocs texte (mode d'emploi / précautions) — illisibles à l'échelle
-      g.font="700 22px 'Barlow',sans-serif"; g.fillStyle='#1b1b1b'; g.textAlign='left';
-      g.fillText("MODE D'EMPLOI", pad, 486);
-      greek(g, pad, 500, 360, 5, 20, 'rgba(27,27,27,0.55)');
-      g.fillStyle='#1b1b1b'; g.fillText("PRÉCAUTIONS", pad, 636);
-      greek(g, pad, 650, 360, 5, 20, 'rgba(27,27,27,0.55)');
-      greek(g, pad, 820, 300, 2, 18, 'rgba(27,27,27,0.40)');
+      // MODE D'EMPLOI
+      g.font="800 23px 'Barlow',sans-serif"; g.fillStyle=INK; g.textAlign='left'; g.textBaseline='alphabetic';
+      g.fillText("MODE D'EMPLOI", pad, 476);
+      lines([
+        "1. Pulvériser sur la surface à traiter",
+        "    (tatamis, zones de contact…).",
+        "2. Laisser agir au moins 30 secondes.",
+        "3. Essuyer avec un chiffon propre ou",
+        "    une raclette si nécessaire."
+      ], pad, 504, 27, "500 20px 'Barlow',sans-serif", GREY);
+
+      // PRÉCAUTIONS
+      g.font="800 23px 'Barlow',sans-serif"; g.fillStyle=INK; g.fillText("PRÉCAUTIONS", pad, 668);
+      lines([
+        "Tenir hors de portée des enfants. Éviter",
+        "le contact avec les yeux. En cas de projection,",
+        "rincer abondamment à l'eau. Produit biocide."
+      ], pad, 696, 27, "500 20px 'Barlow',sans-serif", GREY);
+
+      // Mentions fines (illisibles à l'échelle)
+      greek(g, pad, 826, 330, 2, 18, 'rgba(26,26,26,0.38)');
 
       // 5 L (bas droite)
-      tracked(g,'5 L', c.width-pad, 892, "400 150px 'Anton',sans-serif", 2, '#1b1b1b','right');
+      tracked(g,'5 L', W-pad, 876, "800 150px 'Barlow',sans-serif", 0, INK,'right');
 
       tex.needsUpdate=true;
     }
     draw();
     if (document.fonts && document.fonts.load){
-      Promise.all([ document.fonts.load("400 120px 'Anton'"), document.fonts.load("800 42px 'Barlow'"), document.fonts.load("700 25px 'Barlow'") ]).then(draw).catch(function(){});
+      Promise.all([ document.fonts.load("800 180px 'Barlow'"), document.fonts.load("700 24px 'Barlow'"), document.fonts.load("500 20px 'Barlow'") ]).then(draw).catch(function(){});
     }
     return tex;
   }
@@ -156,8 +172,8 @@
     var topY=box.max.y, frontZ=box.max.z, botY=box.min.y;
 
     // Étiquette (face avant, partie basse-centrale)
-    var lab=new THREE.Mesh(new THREE.PlaneGeometry(0.98,1.04), labelMat);
-    lab.position.set(0, -0.26, frontZ+0.006); can.add(lab);
+    var lab=new THREE.Mesh(new THREE.PlaneGeometry(1.06,0.958), labelMat);
+    lab.position.set(0, -0.24, frontZ+0.006); can.add(lab);
 
     // Bouchon classique (haut-gauche) : col + bouchon cranté + disque, posé sur l'épaule
     var cx=-0.33, cz=frontZ-0.16, shY=0.79;
