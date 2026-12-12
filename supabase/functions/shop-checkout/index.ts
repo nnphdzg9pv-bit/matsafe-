@@ -9,6 +9,11 @@
 // 3. Ouvre une page de paiement Stripe avec les prix LUS DANS LA BASE.
 // 4. Renvoie l'adresse de cette page.
 //
+// Deux modes :
+//   - commande unique : paiement carte (comportement d'origine, inchangé) ;
+//   - livraison automatique : abonnement Stripe -10 % payé par prélèvement SEPA
+//     (corps { subscription: { product_id, quantity, interval_count } }).
+//
 // Aucune clé dans ce fichier : tout est lu dans les secrets Supabase.
 //   STRIPE_SECRET_KEY            clé Stripe (restreinte de préférence)
 //   SHOP_SUCCESS_URL_APPLI       retour après paiement, appli
@@ -58,6 +63,122 @@ const ERRORS: Record<string, [number, string]> = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// ---------------------------------------------------------------------------
+// Livraison automatique récurrente à -10 %, payée par prélèvement SEPA.
+//
+// Ouvre un paiement Stripe en mode « abonnement ». La remise et le prix sont
+// TOUJOURS calculés ici depuis la base (jamais envoyés par l'app). Aucune
+// commande n'est créée maintenant : c'est le webhook qui créera une commande
+// « payée » à chaque prélèvement réussi (invoice.paid). On met seulement de
+// côté, dans les métadonnées Stripe, tout ce dont le webhook aura besoin.
+// ---------------------------------------------------------------------------
+async function startSubscription(
+  req: Request,
+  admin: ReturnType<typeof createClient>,
+  user: { id: string; email?: string | null },
+  clubId: string,
+  channel: "appli" | "site",
+  sub: { product_id?: string; quantity?: number; interval_count?: number },
+) {
+  const quantity = sub.quantity ?? 0;
+  const intervalCount = sub.interval_count ?? 0;
+  // Bornes imposées côté serveur : quantité 1 à 5, récurrence 1 / 2 / 3 mois.
+  if (!UUID.test(clubId) || !UUID.test(sub.product_id ?? "") ||
+      !Number.isInteger(quantity) || quantity < 1 || quantity > 5 ||
+      !Number.isInteger(intervalCount) || ![1, 2, 3].includes(intervalCount)) {
+    return reply(req, 400, { error: "Demande de livraison automatique invalide." });
+  }
+
+  // Seul le gérant du club peut souscrire (contrôle serveur).
+  const { data: manager } = await admin
+    .from("club_members").select("id")
+    .eq("club_id", clubId).eq("user_id", user.id)
+    .eq("active", true).eq("role_in_club", "club_direction").maybeSingle();
+  if (!manager) return reply(req, 403, { error: ERRORS.SHOP_NOT_ALLOWED[1], code: "SHOP_NOT_ALLOWED" });
+
+  const { data: club } = await admin.from("clubs").select("active").eq("id", clubId).maybeSingle();
+  if (!club?.active) return reply(req, 403, { error: ERRORS.SHOP_CLUB_INACTIVE[1], code: "SHOP_CLUB_INACTIVE" });
+
+  // Prix LU DANS LA BASE ; remise -10 % appliquée sur le HT, puis TVA.
+  const { data: product } = await admin
+    .from("shop_products")
+    .select("id, name, unit_price_ht_cents, vat_rate, max_per_order, active, visible_club_id")
+    .eq("id", sub.product_id).maybeSingle();
+  if (!product || !product.active || (product.visible_club_id && product.visible_club_id !== clubId)) {
+    return reply(req, 400, { error: "Produit indisponible." });
+  }
+  if (product.max_per_order && quantity > product.max_per_order) {
+    return reply(req, 400, { error: ERRORS.SHOP_MAX_PER_ORDER[1], code: "SHOP_MAX_PER_ORDER" });
+  }
+
+  const vat = Number(product.vat_rate);
+  const unitHt = Math.round(product.unit_price_ht_cents * 0.9); // -10 % sur le HT
+  const unitTtc = Math.round(unitHt * (1 + vat / 100));          // TTC prélevé par bidon
+  if (!(unitTtc > 0)) return reply(req, 400, { error: "Produit indisponible." });
+
+  // Réutilise le client Stripe du club s'il existe déjà (évite les doublons).
+  const { data: acct } = await admin
+    .from("shop_club_accounts").select("stripe_customer_id").eq("club_id", clubId).maybeSingle();
+  const { data: knownSub } = await admin
+    .from("shop_subscriptions").select("stripe_customer_id")
+    .eq("club_id", clubId).not("stripe_customer_id", "is", null)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const customerId = acct?.stripe_customer_id || knownSub?.stripe_customer_id || null;
+
+  const suffix = channel === "site" ? "SITE" : "APPLI";
+  const successUrl = env(`SHOP_SUCCESS_URL_${suffix}`);
+  const cancelUrl = env(`SHOP_CANCEL_URL_${suffix}`);
+
+  const form = new URLSearchParams();
+  form.set("mode", "subscription");
+  form.set("locale", "fr");
+  form.set("client_reference_id", clubId);
+  // Prélèvement SEPA uniquement pour la livraison automatique.
+  form.set("allowed_payment_method_types[0]", "sepa_debit");
+  form.set("line_items[0][quantity]", String(quantity));
+  form.set("line_items[0][price_data][currency]", "eur");
+  form.set("line_items[0][price_data][unit_amount]", String(unitTtc));
+  form.set("line_items[0][price_data][recurring][interval]", "month");
+  form.set("line_items[0][price_data][recurring][interval_count]", String(intervalCount));
+  form.set("line_items[0][price_data][product_data][name]", `${product.name} — livraison automatique (-10 %)`);
+  // Tout ce dont le webhook a besoin pour enregistrer l'abonnement et facturer.
+  const meta: Record<string, string> = {
+    kind: "abonnement",
+    club_id: clubId,
+    product_id: product.id,
+    placed_by: user.id,
+    channel,
+    quantity: String(quantity),
+    interval_count: String(intervalCount),
+    vat_rate: String(vat),
+    unit_ht_cents: String(unitHt),
+    unit_ttc_cents: String(unitTtc),
+  };
+  for (const [k, v] of Object.entries(meta)) {
+    form.set(`metadata[${k}]`, v);
+    form.set(`subscription_data[metadata][${k}]`, v);
+  }
+  if (customerId) form.set("customer", customerId);
+  else if (user.email) form.set("customer_email", user.email);
+  form.set("success_url", `${successUrl}${successUrl.includes("?") ? "&" : "?"}abonnement=1`);
+  form.set("cancel_url", `${cancelUrl}${cancelUrl.includes("?") ? "&" : "?"}abonnement=0`);
+
+  const stripeRes = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env("STRIPE_SECRET_KEY")}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: form,
+  });
+  const session = await stripeRes.json().catch(() => null);
+  if (!stripeRes.ok || !session?.url) {
+    console.error("stripe subscription checkout", stripeRes.status, session?.error?.message);
+    return reply(req, 502, { error: "Le paiement est momentanément indisponible, réessayez." });
+  }
+  return reply(req, 200, { url: session.url, mode: "subscription" });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return reply(req, 405, { error: "Méthode non autorisée." });
@@ -69,19 +190,32 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (authErr || !user || user.is_anonymous) return reply(req, 401, { error: "Connexion requise." });
 
-  // Lecture du panier envoyé (seulement des identifiants et des quantités, jamais de prix)
-  let body: { club_id?: string; channel?: string; lines?: { product_id?: string; quantity?: number }[] };
+  // Lecture du corps : identifiants et quantités seulement, jamais de prix.
+  let body: {
+    club_id?: string;
+    channel?: string;
+    lines?: { product_id?: string; quantity?: number }[];
+    subscription?: { product_id?: string; quantity?: number; interval_count?: number };
+  };
   try { body = await req.json(); } catch { return reply(req, 400, { error: "Requête illisible." }); }
+
+  const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+    auth: { persistSession: false },
+  });
+
+  // Livraison automatique récurrente (-10 %) payée par prélèvement SEPA.
+  if (body.subscription && typeof body.subscription === "object") {
+    const subChannel = body.channel === "site" ? "site" : "appli";
+    return await startSubscription(req, admin, user, body.club_id ?? "", subChannel, body.subscription);
+  }
+
+  // Commande unique (paiement carte) : comportement inchangé.
   const channel = body.channel === "site" ? "site" : body.channel === "appli" ? "appli" : null;
   const lines = Array.isArray(body.lines) ? body.lines : [];
   if (!channel || !UUID.test(body.club_id ?? "") || lines.length < 1 || lines.length > 20 ||
       lines.some((l) => !UUID.test(l.product_id ?? "") || !Number.isInteger(l.quantity) || (l.quantity ?? 0) < 1 || (l.quantity ?? 0) > 1000)) {
     return reply(req, 400, { error: ERRORS.SHOP_BAD_CART[1] });
   }
-
-  const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
-    auth: { persistSession: false },
-  });
 
   // 2. Commande + blocage du stock (la base décide)
   const { data: created, error: createErr } = await admin.rpc("shop_create_order", {

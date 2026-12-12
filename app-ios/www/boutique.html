@@ -155,6 +155,34 @@
   .badge.off{background:#EDEAE3;color:var(--muted)}
   .badge.wait{background:rgba(200,63,50,.10);color:var(--accent)}
 
+  /* Mode de livraison : commande unique vs livraison automatique -10% */
+  .modes{display:flex;flex-direction:column;gap:10px}
+  .mode{display:flex;align-items:flex-start;gap:12px;width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:15px;padding:13px;font-family:inherit;text-align:left;cursor:pointer}
+  .mode.on{border-color:var(--accent);background:rgba(200,63,50,.045)}
+  .mode-rb{flex:none;width:22px;height:22px;margin-top:1px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:#fff}
+  .mode.on .mode-rb{border-color:var(--accent);background:var(--accent)}
+  .mode-rb svg{width:12px;height:12px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+  .mode.on .mode-rb svg{opacity:1}
+  .mode-txt{flex:1;min-width:0}
+  .mode-nm{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;letter-spacing:-.01em}
+  .mode-badge{font-size:11px;font-weight:800;letter-spacing:.02em;color:#fff;background:var(--accent);padding:2px 8px;border-radius:999px}
+  .mode-dsc{display:block;font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.4}
+  .mode-dsc s{color:var(--muted)}
+  .mode-dsc b{color:var(--ink);font-weight:800}
+  .freqs{display:flex;gap:8px}
+  .freq{flex:1;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 6px;font-family:inherit;font-weight:700;font-size:12.5px;color:var(--ink2);cursor:pointer;line-height:1.2}
+  .freq.on{border-color:var(--accent);background:var(--accent);color:#fff}
+  .sepa-note{display:flex;align-items:flex-start;gap:8px;margin:12px 0 0;font-size:12px;line-height:1.45;color:var(--ink2)}
+  .sepa-note svg{flex:none;width:16px;height:16px;margin-top:1px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+  /* Bloc gérant : ma livraison automatique */
+  .sub-card{border:1.5px solid rgba(47,125,79,.35)}
+  .sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-bottom:14px}
+  .sub-grid>div{display:flex;flex-direction:column;gap:3px}
+  .sub-k{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+  .sub-v{font-size:14px;font-weight:800}
+  .sub-manage{width:100%;border:0;border-radius:999px;background:rgba(22,23,24,.06);color:var(--ink);font-family:inherit;font-weight:800;font-size:14px;padding:13px;cursor:pointer}
+  body.mode-auto .pay-add{display:none}
+
   @media (prefers-color-scheme: dark){ :root{color-scheme:light} }
 </style>
 </head>
@@ -172,6 +200,20 @@
       </div>
       <div class="stage-hint"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/></svg> Glissez pour tourner le produit</div>
 
+      <!-- Bloc gérant : livraison automatique en cours (masqué si aucune) -->
+      <div class="card sub-card" id="subCard" hidden>
+        <p class="eyebrow">Ma livraison automatique</p>
+        <div class="sub-grid">
+          <div><span class="sub-k">Produit</span><span class="sub-v" id="subProd">—</span></div>
+          <div><span class="sub-k">Quantité</span><span class="sub-v" id="subQty">—</span></div>
+          <div><span class="sub-k">Fréquence</span><span class="sub-v" id="subFreq">—</span></div>
+          <div><span class="sub-k">Montant prélevé</span><span class="sub-v" id="subAmount">—</span></div>
+          <div><span class="sub-k">Prochain prélèvement</span><span class="sub-v" id="subNext">—</span></div>
+          <div><span class="sub-k">Dernier prélèvement</span><span class="sub-v"><span class="badge" id="subPayBadge">—</span></span></div>
+        </div>
+        <button class="sub-manage" id="subManage" type="button">Modifier / arrêter ma livraison auto</button>
+      </div>
+
       <div class="card">
         <p class="eyebrow">Produit sélectionné</p>
         <div class="sel">
@@ -180,6 +222,35 @@
           <button class="sel-edit" id="selEdit" type="button" aria-label="Modifier"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
         </div>
         <div class="stepper"><button id="qMinus" type="button" aria-label="Retirer un">−</button><span class="q" id="qVal">1</span><button id="qPlus" type="button" aria-label="Ajouter un">+</button></div>
+      </div>
+
+      <div class="card" id="modeCard">
+        <p class="eyebrow">Mode de livraison</p>
+        <div class="modes">
+          <button class="mode on" id="modeAuto" type="button">
+            <span class="mode-rb"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span>
+            <span class="mode-txt">
+              <span class="mode-nm">Livraison automatique <span class="mode-badge">−10 %</span></span>
+              <span class="mode-dsc">Vos bidons livrés sans y penser. <s id="autoBase">—</s> <b id="autoPrice">—</b> / bidon TTC</span>
+            </span>
+          </button>
+          <button class="mode" id="modeUnique" type="button">
+            <span class="mode-rb"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span>
+            <span class="mode-txt">
+              <span class="mode-nm">Commande unique</span>
+              <span class="mode-dsc"><b id="uniquePrice">—</b> / bidon TTC · paiement par carte</span>
+            </span>
+          </button>
+        </div>
+        <div id="autoOpts">
+          <p class="eyebrow" style="margin:16px 0 8px">Fréquence de livraison</p>
+          <div class="freqs">
+            <button class="freq on" data-iv="1" type="button">Tous les mois</button>
+            <button class="freq" data-iv="2" type="button">Tous les 2 mois</button>
+            <button class="freq" data-iv="3" type="button">Tous les 3 mois</button>
+          </div>
+          <p class="sepa-note"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg> Prélèvement SEPA automatique à chaque livraison · sans engagement, modifiable ou résiliable à tout moment.</p>
+        </div>
       </div>
 
       <div class="card">
@@ -207,7 +278,7 @@
   <!-- ===== Bas d'écran fixe (paiement) ===== -->
   <div class="paybar">
     <div class="paybar-in">
-      <div class="pay-total"><span>Montant total à payer</span><b id="payAmount">0,00 €</b></div>
+      <div class="pay-total"><span id="payLabel">Montant total à payer</span><b id="payAmount">0,00 €</b></div>
       <div class="pay-cgv"><span class="cgv-t">J'accepte les <a href="apropos.html">Conditions Générales de vente</a></span><button class="sw" id="cgvToggle" type="button" role="switch" aria-checked="false" aria-label="J'accepte les Conditions Générales de vente"></button></div>
       <div class="pay-btns">
         <button class="pay-add" id="addCart" type="button"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5H5l2.3 11.3a1.4 1.4 0 0 0 1.4 1.1h8.1a1.4 1.4 0 0 0 1.4-1.1L21 7.5H6"/></svg> Ajouter au panier</button>
@@ -278,14 +349,15 @@ async function callFn(slug, body){ const tok=await accessToken(); const res=awai
 
 /* ===== Produits (famille « Désinfectant MatSafe » + parfums ; le serveur fait foi) ===== */
 const FAMILY_RE = /^Désinfectant MatSafe/i;
-let CLUB=null, CATALOG=null, busy=false, awaitingReturn=false, pollTimer=null, pending=null;
+let CLUB=null, CATALOG=null, busy=false, returnKind=null, pollTimer=null, pending=null;
+const FREQ = { 1:'Tous les mois', 2:'Tous les 2 mois', 3:'Tous les 3 mois' };
 
 // Modèle d'affichage. Avant connexion : repli. Après : catalogue réel (le serveur fait foi).
 // Offre : parfum Pamplemousse uniquement (Eucalyptus retiré).
 const FALLBACK = [
   { main:'Désinfectant MatSafe 5 L', parfum:'Pamplemousse', isTest:false, price:3000, max:10, dispo:'Disponible' }
 ];
-let products = FALLBACK.slice(), selIdx = 0, qty = 1, cgvOK = false, cart = [], screen = 'commande';
+let products = FALLBACK.slice(), selIdx = 0, qty = 1, cgvOK = false, cart = [], screen = 'commande', mode = 'auto', interval = 1;
 
 function parfumOf(name){ return /eucalyptus/i.test(name)?'Eucalyptus' : /pamplemousse/i.test(name)?'Pamplemousse' : ''; }
 function rebuildProducts(){
@@ -297,6 +369,7 @@ function rebuildProducts(){
         return { main: isTest ? (x.name||'Produit') : 'Désinfectant MatSafe 5 L',
                  parfum: isTest ? '' : parfumOf(x.name||''),
                  isTest: isTest, price: x.unit_price_ttc_cents, max: x.max_per_order||10,
+                 ht: x.unit_price_ht_cents, vat: Number(x.vat_rate),
                  dispo: x.disponibilite||'Disponible', product_id: x.product_id };
       });
     // sélection par défaut : premier vrai produit (jamais le TEST)
@@ -311,6 +384,18 @@ function resolveVariant(item){
   return CATALOG.find(function(x){ return FAMILY_RE.test(x.name||'') && (item.parfum ? new RegExp(item.parfum,'i').test(x.name||'') : true); });
 }
 function maxOf(p){ return (p&&p.max)||10; }
+// Prix remisé -10 % (identique au calcul serveur : remise sur le HT, puis TVA).
+function discTtcOf(p){
+  if(p && p.ht!=null && p.vat!=null){ const h=Math.round(p.ht*0.9); return Math.round(h*(1+p.vat/100)); }
+  return Math.round(((p&&p.price)||0)*0.9);
+}
+// En livraison automatique, la quantité est bornée à 5.
+function maxQty(p){ return mode==='auto' ? Math.min(5, maxOf(p)) : maxOf(p); }
+function catalogName(pid){
+  if(CATALOG){ const x=CATALOG.find(function(c){ return c.product_id===pid; });
+    if(x){ return /TEST/i.test(x.name||'') ? x.name : ('Désinfectant MatSafe 5 L'+(parfumOf(x.name||'')?' · '+parfumOf(x.name||''):'')); } }
+  return 'Désinfectant MatSafe 5 L';
+}
 
 /* ===== Rendu ===== */
 function msg(t,k){ const e=$('msg'); if(e){ e.className='msg'+(k?' '+k:''); e.textContent=t||''; } const e2=$('msg2'); if(e2){ e2.className='msg'+(k?' '+k:''); e2.textContent=t||''; } }
@@ -318,8 +403,8 @@ function renderSelected(){
   const p=products[selIdx]||FALLBACK[0];
   $('selName').textContent=p.main;
   $('selParfum').textContent=p.parfum || (p.isTest?'Produit de test':'—');
-  if(qty>maxOf(p)) qty=maxOf(p); if(qty<1) qty=1;
-  $('qVal').textContent=qty; $('qMinus').disabled=qty<=1; $('qPlus').disabled=qty>=maxOf(p);
+  if(qty>maxQty(p)) qty=maxQty(p); if(qty<1) qty=1;
+  $('qVal').textContent=qty; $('qMinus').disabled=qty<=1; $('qPlus').disabled=qty>=maxQty(p);
 }
 function renderList(){
   const box=$('prodList'); box.innerHTML='';
@@ -330,26 +415,74 @@ function renderList(){
       +'<span class="radio"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span>';
     b.querySelector('.prow-nm').textContent=nm;
     b.querySelector('.prow-pr').textContent=euros(p.price)+' TTC';
-    b.addEventListener('click',function(){ selIdx=i; haptic('light'); renderSelected(); renderList(); renderSummary(); renderPaybar(); });
+    b.addEventListener('click',function(){ selIdx=i; haptic('light'); renderMode(); renderList(); renderSummary(); renderPaybar(); });
     box.appendChild(b);
   });
 }
 function renderSummary(){
-  const p=products[selIdx]||FALLBACK[0], tot=p.price*qty;
+  const p=products[selIdx]||FALLBACK[0];
+  const auto = mode==='auto';
+  const unit = auto ? discTtcOf(p) : p.price;
+  const tot = unit*qty;
   const nm=p.isTest ? p.main : (p.main+(p.parfum?' · '+p.parfum:''));
-  $('recapBody').innerHTML=
-    '<div class="sline"><span class="k">Produit</span><span class="v">'+nm+'</span></div>'+
-    '<div class="sline"><span class="k">Quantité</span><span class="v">'+qty+'</span></div>'+
-    '<div class="sline"><span class="k">Prix unitaire TTC</span><span class="v">'+euros(p.price)+'</span></div>'+
-    '<div class="sline tot"><span class="k">Total TTC</span><span class="v">'+euros(tot)+'</span></div>';
+  let html='<div class="sline"><span class="k">Produit</span><span class="v">'+nm+'</span></div>'+
+    '<div class="sline"><span class="k">Quantité</span><span class="v">'+qty+'</span></div>';
+  if(auto){
+    html+='<div class="sline"><span class="k">Fréquence</span><span class="v">'+FREQ[interval]+'</span></div>'+
+      '<div class="sline"><span class="k">Prix unitaire TTC (−10 %)</span><span class="v">'+euros(unit)+'</span></div>'+
+      '<div class="sline tot"><span class="k">Prélevé à chaque livraison</span><span class="v">'+euros(tot)+'</span></div>';
+  } else {
+    html+='<div class="sline"><span class="k">Prix unitaire TTC</span><span class="v">'+euros(unit)+'</span></div>'+
+      '<div class="sline tot"><span class="k">Total TTC</span><span class="v">'+euros(tot)+'</span></div>';
+  }
+  $('recapBody').innerHTML=html;
 }
 function cartTotal(){ return cart.reduce(function(s,c){ return s+c.price*c.qty; },0); }
 function renderPaybar(){
-  let total = (screen==='panier') ? cartTotal() : (products[selIdx]||FALLBACK[0]).price*qty;
+  const auto = (screen!=='panier') && mode==='auto';
+  let total;
+  if(screen==='panier'){ total=cartTotal(); }
+  else { const p=products[selIdx]||FALLBACK[0]; total=(auto?discTtcOf(p):p.price)*qty; }
   $('payAmount').textContent=euros(total);
+  $('payLabel').textContent = auto ? 'Prélevé à chaque livraison' : 'Montant total à payer';
+  $('payGo').textContent = auto ? 'Mettre en place la livraison auto' : 'Continuer vers le paiement';
   const canPay = cgvOK && (screen==='panier' ? cart.length>0 : true);
   $('payGo').disabled=!canPay;
   document.body.classList.toggle('paybar-hide', screen==='panier' && cart.length===0);
+}
+// Carte « Mode de livraison » (unique / automatique -10%) + options de fréquence.
+function renderMode(){
+  const p=products[selIdx]||FALLBACK[0];
+  const auto = mode==='auto';
+  document.body.classList.toggle('mode-auto', auto);
+  $('modeAuto').classList.toggle('on', auto);
+  $('modeUnique').classList.toggle('on', !auto);
+  const opts=$('autoOpts'); if(opts) opts.style.display = auto ? 'block' : 'none';
+  const ab=$('autoBase'); if(ab) ab.textContent=euros(p.price);
+  const ap=$('autoPrice'); if(ap) ap.textContent=euros(discTtcOf(p));
+  const up=$('uniquePrice'); if(up) up.textContent=euros(p.price);
+  document.querySelectorAll('.freq').forEach(function(b){ b.classList.toggle('on', +b.getAttribute('data-iv')===interval); });
+  if(auto && qty>5) qty=5;
+  renderSelected();
+}
+// Bloc gérant : rend l'abonnement en cours (ou masque la carte).
+function renderSubCard(s){
+  const card=$('subCard'); if(!card) return;
+  if(!s){ card.hidden=true; return; }
+  card.hidden=false;
+  $('subProd').textContent=catalogName(s.product_id);
+  $('subQty').textContent=s.quantity+' bidon'+(s.quantity>1?'s':'');
+  $('subFreq').textContent=FREQ[s.interval_count]||('Tous les '+s.interval_count+' mois');
+  $('subAmount').textContent=euros((s.unit_price_ttc_cents||0)*(s.quantity||1));
+  let next='—';
+  if(s.current_period_end){ try{ next=new Date(s.current_period_end).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}); }catch(_){} }
+  else if(s.status==='en_attente_premier_prelevement'){ next='Après le 1er prélèvement'; }
+  $('subNext').textContent=next;
+  const map={ en_attente:['En attente','wait'], paye:['Payé','ok'], echoue:['Échec — à régulariser','wait'] };
+  let lab='—', kind=''; const m=map[s.last_payment_status]; if(m){ lab=m[0]; kind=m[1]; }
+  if(s.status==='annulee'){ lab='Résiliée'; kind='off'; }
+  else if(s.status==='suspendue'){ lab='En pause'; kind='off'; }
+  const b=$('subPayBadge'); b.className='badge'+(kind?' '+kind:''); b.textContent=lab;
 }
 function renderPanier(){
   const host=$('panierBody');
@@ -372,7 +505,7 @@ function renderPanier(){
   host.querySelectorAll('[data-dec]').forEach(function(b){ b.addEventListener('click',function(){ var i=+b.getAttribute('data-dec'); if(cart[i].qty>1){ cart[i].qty--; haptic('light'); renderPanier(); renderPaybar(); } }); });
   host.querySelectorAll('[data-rm]').forEach(function(b){ b.addEventListener('click',function(){ var i=+b.getAttribute('data-rm'); cart.splice(i,1); haptic('light'); renderPanier(); renderPaybar(); }); });
 }
-function renderAll(){ renderSelected(); renderList(); renderSummary(); renderPanier(); renderPaybar(); }
+function renderAll(){ renderMode(); renderList(); renderSummary(); renderPanier(); renderPaybar(); }
 
 function showScreen(s){
   screen=s; document.body.setAttribute('data-screen',s);
@@ -394,6 +527,16 @@ async function resolveClub(){
 }
 async function loadCatalog(){ const r=await rest('POST','/rpc/shop_catalog',{}); if(!r.ok) return null; CATALOG=Array.isArray(r.body)?r.body:[]; rebuildProducts(); return CATALOG; }
 async function ensureSession(){ return !!(await accessToken()); }
+// Abonnement du club (RLS : le gérant ne voit que le sien). On affiche le plus récent non résilié.
+async function loadSubscription(){
+  if(!CLUB){ renderSubCard(null); return null; }
+  const r=await rest('GET','/shop_subscriptions?select=product_id,quantity,interval_count,unit_price_ttc_cents,status,last_payment_status,current_period_end,created_at&club_id=eq.'+encodeURIComponent(CLUB.id)+'&order=created_at.desc&limit=5');
+  const rows=(r.ok&&Array.isArray(r.body))?r.body:[];
+  const active=rows.find(function(s){ return s.status!=='annulee'; }) || null;
+  renderSubCard(active);
+  return active;
+}
+function refreshSubSoon(){ let n=0; const step=async()=>{ n++; const s=await loadSubscription(); if(s){ msg('Livraison automatique en place. Merci !','ok'); haptic('success'); return; } if(n>=6){ msg(''); return; } setTimeout(step,2500); }; step(); }
 
 /* ===== Paiement (inchangé : shop-checkout → Stripe) ===== */
 async function commander(lines){
@@ -418,14 +561,61 @@ async function proceedCheckout(lines){
     const { ok, body } = await callFn('shop-checkout', { club_id:CLUB.id, channel:'appli', lines:reso });
     if(!ok || !body || !body.url){ msg((body&&body.error)||'Commande impossible pour le moment, réessayez.', 'err'); haptic('error'); return; }
     msg('Commande '+(body.order_number||'')+' créée. Terminez le paiement sur la page sécurisée Stripe.', 'ok');
-    awaitingReturn=true;
+    returnKind='order';
     await openPayment(body.url);
   }catch(_){ msg('Erreur réseau. Vérifiez votre connexion et réessayez.', 'err'); haptic('error'); }
   finally{ busy=false; renderPaybar(); }
 }
+
+/* ===== Livraison automatique (abonnement SEPA → shop-checkout mode subscription) ===== */
+async function commanderAuto(){
+  if(busy) return;
+  haptic('medium');
+  const p=products[selIdx]||FALLBACK[0];
+  const item={ parfum:p.parfum, isTest:p.isTest, qty:qty };
+  if(!(await ensureSession())){ openLogin({ action:'sub', item:item, interval:interval }); return; }
+  proceedCheckoutAuto(item, interval);
+}
+async function proceedCheckoutAuto(item, iv){
+  busy=true; $('payGo').disabled=true; msg('Préparation de la livraison automatique…');
+  try{
+    if(!CLUB) await resolveClub();
+    if(!CLUB){ msg("Ce compte n'est pas gérant d'une salle. Contactez MatSafe.", 'err'); haptic('warning'); return; }
+    if(!CATALOG) await loadCatalog();
+    const v=resolveVariant(item);
+    if(!v){ msg("La boutique n'est pas encore ouverte pour votre salle.", 'err'); haptic('warning'); return; }
+    if(v.disponibilite && v.disponibilite!=='Disponible'){ msg('Ce produit est momentanément épuisé.', 'err'); haptic('warning'); return; }
+    const q=Math.max(1, Math.min(item.qty, 5, v.max_per_order||5));
+    const ivv=[1,2,3].includes(+iv) ? +iv : 1;
+    const { ok, body } = await callFn('shop-checkout', { club_id:CLUB.id, channel:'appli', subscription:{ product_id:v.product_id, quantity:q, interval_count:ivv } });
+    if(!ok || !body || !body.url){ msg((body&&body.error)||'Mise en place impossible pour le moment, réessayez.', 'err'); haptic('error'); return; }
+    msg('Finalisez la mise en place (mandat SEPA) sur la page sécurisée Stripe.', 'ok');
+    returnKind='sub';
+    await openPayment(body.url);
+  }catch(_){ msg('Erreur réseau. Vérifiez votre connexion et réessayez.', 'err'); haptic('error'); }
+  finally{ busy=false; renderPaybar(); }
+}
+async function manageSub(){
+  if(busy) return;
+  haptic('medium');
+  if(!(await ensureSession())){ openLogin({ action:'portal' }); return; }
+  busy=true; const btn=$('subManage'); if(btn) btn.disabled=true; msg('Ouverture de la gestion…');
+  try{
+    if(!CLUB) await resolveClub();
+    if(!CLUB){ msg("Ce compte n'est pas gérant d'une salle.", 'err'); haptic('warning'); return; }
+    const { ok, body } = await callFn('shop-portal', { club_id:CLUB.id, channel:'appli' });
+    if(!ok || !body || !body.url){ msg((body&&body.error)||'Gestion indisponible pour le moment, réessayez.', 'err'); haptic('error'); return; }
+    msg('');
+    returnKind='sub';
+    await openPayment(body.url);
+  }catch(_){ msg('Erreur réseau. Vérifiez votre connexion et réessayez.', 'err'); haptic('error'); }
+  finally{ busy=false; if(btn) btn.disabled=false; }
+}
 async function openPayment(url){ if(Browser){ try{ await Browser.open({ url, presentationStyle:'popover' }); return; }catch(_){} } window.open(url,'_blank','noopener'); }
 function stopPolling(){ if(pollTimer){ clearTimeout(pollTimer); pollTimer=null; } }
-function onReturn(){ if(!awaitingReturn) return; awaitingReturn=false; msg('Vérification du paiement…'); startPolling(); }
+function onReturn(){ if(!returnKind) return; const k=returnKind; returnKind=null;
+  if(k==='sub'){ msg('Vérification de la mise en place…'); refreshSubSoon(); }
+  else { msg('Vérification du paiement…'); startPolling(); } }
 try{ if(Browser && Browser.addListener) Browser.addListener('browserFinished', onReturn); }catch(_){}
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') onReturn(); });
 function startPolling(){ stopPolling(); let tries=0; const step=async()=>{ tries++; const orders=await fetchOrders(); const last=orders&&orders[0];
@@ -464,19 +654,26 @@ async function doLogin(){
     $('loginMsg').className='msg err'; $('loginMsg').textContent=/confirm/i.test(m)?"Compte non confirmé : validez l'e-mail reçu, puis réessayez.":"E-mail ou mot de passe incorrect."; haptic('warning'); return; }
   $('loginBtn').disabled=false; try{ localStorage.setItem('ms_gerant_email', email); }catch(_){}
   haptic('success'); closeLogin();
-  CLUB=null; CATALOG=null; await resolveClub(); await loadCatalog();
+  CLUB=null; CATALOG=null; await resolveClub(); await loadCatalog(); await loadSubscription();
   const act=pending; pending=null;
-  if(act&&act.action==='checkout') proceedCheckout(act.lines); else if(act&&act.action==='orders') openOrders();
+  if(act&&act.action==='checkout') proceedCheckout(act.lines);
+  else if(act&&act.action==='sub') proceedCheckoutAuto(act.item, act.interval);
+  else if(act&&act.action==='portal') manageSub();
+  else if(act&&act.action==='orders') openOrders();
 }
 
 /* ===== Init + événements ===== */
 renderAll();
 if(/[?&]panier(\b|=)/.test(location.search)) showScreen('panier');
 try{ var _ge=localStorage.getItem('ms_gerant_email'); if(_ge && $('email')) $('email').value=_ge; }catch(_){}
-(async()=>{ try{ if(await accessToken()){ await resolveClub(); await loadCatalog(); } }catch(_){} })();
+(async()=>{ try{ if(await accessToken()){ await resolveClub(); await loadCatalog(); await loadSubscription(); } }catch(_){} })();
 
 $('qMinus').addEventListener('click', ()=>{ if(qty>1){ qty--; haptic('light'); renderSelected(); renderSummary(); renderPaybar(); } });
-$('qPlus').addEventListener('click', ()=>{ const p=products[selIdx]||FALLBACK[0]; if(qty<maxOf(p)){ qty++; haptic('light'); renderSelected(); renderSummary(); renderPaybar(); } });
+$('qPlus').addEventListener('click', ()=>{ const p=products[selIdx]||FALLBACK[0]; if(qty<maxQty(p)){ qty++; haptic('light'); renderSelected(); renderSummary(); renderPaybar(); } });
+$('modeAuto').addEventListener('click', ()=>{ if(mode!=='auto'){ mode='auto'; haptic('light'); renderMode(); renderSummary(); renderPaybar(); } });
+$('modeUnique').addEventListener('click', ()=>{ if(mode!=='unique'){ mode='unique'; haptic('light'); renderMode(); renderSummary(); renderPaybar(); } });
+document.querySelectorAll('.freq').forEach(function(b){ b.addEventListener('click', function(){ interval=+b.getAttribute('data-iv'); haptic('light'); renderMode(); renderSummary(); renderPaybar(); }); });
+$('subManage').addEventListener('click', manageSub);
 $('selEdit').addEventListener('click', ()=>{ try{ $('prodList').scrollIntoView({behavior:'smooth',block:'center'}); }catch(_){} });
 $('voirTout').addEventListener('click', ()=>{ try{ $('prodList').scrollIntoView({behavior:'smooth',block:'center'}); }catch(_){} });
 $('recapH').addEventListener('click', ()=>{ $('recap').classList.toggle('open'); });
@@ -489,6 +686,7 @@ $('addCart').addEventListener('click', ()=>{
 });
 $('payGo').addEventListener('click', ()=>{
   if(screen==='panier'){ if(!cart.length) return; commander(cart.map(c=>({ parfum:c.parfum, isTest:c.isTest, qty:c.qty }))); }
+  else if(mode==='auto'){ commanderAuto(); }
   else { const p=products[selIdx]||FALLBACK[0]; commander([{ parfum:p.parfum, isTest:p.isTest, qty:qty }]); }
 });
 $('toOrders').addEventListener('click', openOrders);
