@@ -161,9 +161,9 @@
   /* Vedette « Dernier nettoyage » — horloge à volets (flip clock), 24 h, Anton.
      Partagée par l'espace Adhérent (fighter.html) et Coach (app.html). */
   .flip-card2{cursor:pointer}
-  .flip-card2 .flip-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;padding:16px;
-    --w:52px;--h:116px;--fs:92px}
-  .flip-grp{display:flex;gap:5px}
+  .flip-card2 .flip-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;
+    --w:56px;--h:156px;--fs:126px}
+  .flip-grp{display:flex;gap:4px}
   .fd{position:relative;width:var(--w);height:var(--h);perspective:340px;
     font-family:'Anton',Impact,'Arial Narrow',sans-serif;font-weight:400;font-size:var(--fs);line-height:var(--h)}
   .fd-top,.fd-bottom,.fd-fold{position:absolute;left:0;width:100%;height:50%;overflow:hidden;background:#0C0A09;backface-visibility:hidden}

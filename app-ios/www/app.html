@@ -304,11 +304,12 @@
     }
 
     var LAST=null, first=true;
-    function subText(){ return (LAST.by?'par '+LAST.by+' · ':'')+agoText(LAST.date, LAST.time); }
+    function subText(){ return (LAST.zone?LAST.zone+' · ':'')+(LAST.by?'par '+LAST.by+' · ':'')+agoText(LAST.date, LAST.time); }
+    function capText(){ return 'Dernier nettoyage · '+(LAST.zone?LAST.zone+' · ':'')+agoText(LAST.date, LAST.time); }
     function render(animate){
       if(LAST && LAST.time){
         setClock(LAST.time, animate && !reduce);
-        capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time);
+        capEl.textContent=capText();
         if(dotEl) dotEl.style.visibility='visible';
         if(haB) haB.textContent='Dernier nettoyage · '+LAST.time.replace(':','h');
         if(haS) haS.textContent=subText();
@@ -331,7 +332,7 @@
     fetchClean();
     setInterval(fetchClean, 60000);
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') fetchClean(); });
-    setInterval(function(){ if(LAST&&LAST.time){ capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time); if(haS) haS.textContent=subText(); } }, 60000);
+    setInterval(function(){ if(LAST&&LAST.time){ capEl.textContent=capText(); if(haS) haS.textContent=subText(); } }, 60000);
     if(card){ card.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); show('hygiene'); } }); }
   })();
 

@@ -491,10 +491,11 @@
     }
 
     var LAST=null, first=true;
+    function capText(){ return 'Dernier nettoyage · '+(LAST.zone?LAST.zone+' · ':'')+agoText(LAST.date, LAST.time); }
     function render(animate){
       if(LAST && LAST.time){
         setClock(LAST.time, animate && !reduce);
-        capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time);
+        capEl.textContent=capText();
         if(dotEl) dotEl.style.visibility='visible';
       } else {
         setClock(null, false);
@@ -519,7 +520,7 @@
     setInterval(fetchClean, 60000);   // relecture 60 s (repli au Realtime)
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') fetchClean(); });
     // Le « il y a … » se met à jour chaque minute, même sans nouvelle donnée.
-    setInterval(function(){ if(LAST&&LAST.time){ capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time); } }, 60000);
+    setInterval(function(){ if(LAST&&LAST.time){ capEl.textContent=capText(); } }, 60000);
     // Carte = bouton : clavier (le clic/tap est déjà géré par [data-view-go]).
     if(card){ card.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); show('emploi'); } }); }
   })();
