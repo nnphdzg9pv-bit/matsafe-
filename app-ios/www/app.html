@@ -50,7 +50,7 @@
         <p class="sub">Les nettoyages validés et les créneaux de la salle, en un coup d'œil.</p>
         <button class="ha-row" type="button" data-view-go="emploi">
           <span class="har-ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
-          <span class="har-txt"><b>Dernier nettoyage · 19h30</b><span>Tatami · par Alex · 🔥 2 jours de suite</span></span>
+          <span class="har-txt"><b id="haClean">Dernier nettoyage · —</b><span id="haCleanSub">—</span></span>
           <span class="har-ch">›</span>
         </button>
       </div>
@@ -252,6 +252,7 @@
     var stageH=document.getElementById('flipH'), stageM=document.getElementById('flipM');
     var capEl=document.getElementById('cleanCap'), dotEl=document.getElementById('cleanDot');
     var card=document.getElementById('cleanCard');
+    var haB=document.getElementById('haClean'), haS=document.getElementById('haCleanSub'); // bloc « Votre planning d'hygiène »
     if(!stageH||!stageM||!capEl) return;
     var reduce=false; try{ reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
 
@@ -303,15 +304,20 @@
     }
 
     var LAST=null, first=true;
+    function subText(){ return (LAST.by?'par '+LAST.by+' · ':'')+agoText(LAST.date, LAST.time); }
     function render(animate){
       if(LAST && LAST.time){
         setClock(LAST.time, animate && !reduce);
         capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time);
         if(dotEl) dotEl.style.visibility='visible';
+        if(haB) haB.textContent='Dernier nettoyage · '+LAST.time.replace(':','h');
+        if(haS) haS.textContent=subText();
       } else {
         setClock(null, false);
         capEl.textContent='Aucun nettoyage enregistré';
         if(dotEl) dotEl.style.visibility='hidden';
+        if(haB) haB.textContent='Dernier nettoyage';
+        if(haS) haS.textContent='Aucun nettoyage enregistré';
       }
     }
     function apply(data){
@@ -325,7 +331,7 @@
     fetchClean();
     setInterval(fetchClean, 60000);
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') fetchClean(); });
-    setInterval(function(){ if(LAST&&LAST.time){ capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time); } }, 60000);
+    setInterval(function(){ if(LAST&&LAST.time){ capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time); if(haS) haS.textContent=subText(); } }, 60000);
     if(card){ card.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); show('hygiene'); } }); }
   })();
 
