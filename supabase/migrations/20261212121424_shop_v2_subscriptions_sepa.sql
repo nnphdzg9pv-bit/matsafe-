@@ -168,5 +168,8 @@ begin
   return case when v_no_stock then 'payee_sans_stock' else 'ok' end;
 end $function$;
 
+-- Fonction serveur uniquement : EXECUTE révoqué à public, anon ET authenticated
+-- (Supabase accorde EXECUTE à anon/authenticated séparément de public).
 revoke all on function public.shop_subscription_invoice_paid(text, text, text, integer, timestamptz) from public;
+revoke execute on function public.shop_subscription_invoice_paid(text, text, text, integer, timestamptz) from anon, authenticated;
 grant execute on function public.shop_subscription_invoice_paid(text, text, text, integer, timestamptz) to service_role;
