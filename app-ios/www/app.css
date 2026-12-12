@@ -158,6 +158,41 @@
   .fc-name{font-size:11.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:7px}
   .fc-btn{width:100%;border:0;border-radius:999px;background:#fff;color:var(--ink);font-family:inherit;font-weight:700;font-size:14px;padding:12px;cursor:pointer}
 
+  /* Vedette « Dernier nettoyage » — horloge à volets (flip clock), 24 h, Anton.
+     Partagée par l'espace Adhérent (fighter.html) et Coach (app.html). */
+  .flip-card2{cursor:pointer}
+  .flip-card2 .flip-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;padding:16px;
+    --w:52px;--h:116px;--fs:92px}
+  .flip-grp{display:flex;gap:5px}
+  .fd{position:relative;width:var(--w);height:var(--h);perspective:340px;
+    font-family:'Anton',Impact,'Arial Narrow',sans-serif;font-weight:400;font-size:var(--fs);line-height:var(--h)}
+  .fd-top,.fd-bottom,.fd-fold{position:absolute;left:0;width:100%;height:50%;overflow:hidden;background:#0C0A09;backface-visibility:hidden}
+  .fd-top{top:0;border-radius:12px 12px 0 0}
+  .fd-bottom{bottom:0;border-radius:0 0 12px 12px;background:linear-gradient(180deg,#0C0A09,#1C1511)}
+  .fd-top span,.fd-bottom span,.fd-fold span{position:absolute;left:0;width:100%;height:var(--h);text-align:center;color:#fff}
+  .fd-top span{top:0}
+  .fd-bottom span{bottom:0}
+  .fd-hinge{position:absolute;top:calc(50% - 1px);left:0;width:100%;height:2px;background:rgba(0,0,0,.6);z-index:5}
+  .fd-fold{display:none;z-index:4}
+  .fd-fold-top{top:0;border-radius:12px 12px 0 0;transform-origin:50% 100%;background:#0C0A09}
+  .fd-fold-top span{top:0}
+  .fd-fold-bottom{bottom:0;border-radius:0 0 12px 12px;transform-origin:50% 0%;background:linear-gradient(180deg,#0C0A09,#1C1511)}
+  .fd-fold-bottom span{bottom:0}
+  .fd.flip .fd-fold{display:block}
+  .fd.flip .fd-fold-top{animation:fdFoldTop .3s ease-in forwards}
+  .fd.flip .fd-fold-bottom{animation:fdFoldBottom .3s ease-out .3s both}
+  @keyframes fdFoldTop{from{transform:rotateX(0)}to{transform:rotateX(-90deg)}}
+  @keyframes fdFoldBottom{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+  .flip-card2 .flip-cap{display:flex;align-items:center;justify-content:center;gap:8px;
+    background:rgba(0,0,0,.30);padding:16px;color:#fff;font-size:13px;font-weight:600}
+  .live-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 0 rgba(200,63,50,.55);animation:livePulse 2.2s ease-out infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(200,63,50,.5)}70%{box-shadow:0 0 0 7px rgba(200,63,50,0)}100%{box-shadow:0 0 0 0 rgba(200,63,50,0)}}
+  @media (prefers-reduced-motion: reduce){
+    .live-dot{animation:none}
+    .fd.flip .fd-fold-top,.fd.flip .fd-fold-bottom{animation:none}
+  }
+
   /* ---- Club (étape 3) ---- */
   .club-card{padding:18px;display:flex;flex-direction:column}
   .cc-top{display:flex;align-items:center;gap:14px}

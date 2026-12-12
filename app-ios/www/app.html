@@ -63,13 +63,13 @@
           <div class="fc-top"><span class="fc-word">le tatami</span></div>
           <div class="fc-bot"><div class="fc-name">Prochain cours · 20:00 Sparring 🥋</div><button class="fc-btn" type="button" data-view-go="emploi">Voir les cours</button></div>
         </div>
-        <div class="feat-card" style="--c:#3A3D3C">
-          <div class="fc-top"><span class="fc-word">les vestiaires</span></div>
-          <div class="fc-bot"><div class="fc-name">Dernier nettoyage · 18:30 🧼</div><button class="fc-btn" type="button" data-view-go="hygiene">Voir le suivi</button></div>
-        </div>
-        <div class="feat-card" style="--c:#161718">
-          <div class="fc-top"><span class="fc-word">les douches</span></div>
-          <div class="fc-bot"><div class="fc-name">Dernier nettoyage · 12:15 💧</div><button class="fc-btn" type="button" data-view-go="hygiene">Voir le suivi</button></div>
+        <!-- Dernier nettoyage — horloge à volets (dernier nettoyage validé du club, en direct) -->
+        <div class="feat-card flip-card2" style="--c:#14100F" id="cleanCard" role="button" tabindex="0" data-view-go="hygiene" aria-label="Dernier nettoyage — voir le suivi">
+          <div class="flip-stage">
+            <div class="flip-grp" id="flipH"></div>
+            <div class="flip-grp" id="flipM"></div>
+          </div>
+          <div class="flip-cap"><span class="live-dot" id="cleanDot" aria-hidden="true"></span><span id="cleanCap">Dernier nettoyage · —</span></div>
         </div>
       </div>
     </section>
@@ -238,6 +238,96 @@
   var hyFilter=document.getElementById('hyFilter');
   if(hyFilter) hyFilter.addEventListener('click', function(){ hyZoneI=(hyZoneI+1)%ZONES.length; var l=document.getElementById('hyFilterLabel'); if(l) l.textContent=ZONES[hyZoneI]; renderHygiene(); });
   renderHygiene();
+
+  /* =========== Vedette « Dernier nettoyage » — horloge à volets, en direct ===========
+     Source : get_club_clean_home (anon, par slug) — même donnée que l'espace Adhérent,
+     rien de nouveau côté serveur. Format 24 h. Repli au Realtime : relecture toutes les
+     60 s + au retour de l'app au premier plan. */
+  (function(){
+    var MS={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
+      anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo',
+      slug:(function(){ try{ return localStorage.getItem('matsafe_club_slug')||'demo-matsafe'; }catch(_){ return 'demo-matsafe'; } })() };
+    function msRpc(fn, body){ return fetch(MS.url+'/rest/v1/rpc/'+fn,{ method:'POST', headers:{ 'apikey':MS.anon,'Authorization':'Bearer '+MS.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error('rpc '+fn+' '+r.status); return r.json(); }); }
+
+    var stageH=document.getElementById('flipH'), stageM=document.getElementById('flipM');
+    var capEl=document.getElementById('cleanCap'), dotEl=document.getElementById('cleanDot');
+    var card=document.getElementById('cleanCard');
+    if(!stageH||!stageM||!capEl) return;
+    var reduce=false; try{ reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
+
+    // Un volet = un chiffre (haut + bas + repli animé). Ne s'anime que s'il change.
+    function makeFlip(){
+      var el=document.createElement('div'); el.className='fd';
+      el.innerHTML='<div class="fd-top"><span>-</span></div><div class="fd-bottom"><span>-</span></div>'
+        +'<div class="fd-fold fd-fold-top"><span>-</span></div><div class="fd-fold fd-fold-bottom"><span>-</span></div>'
+        +'<div class="fd-hinge"></div>';
+      var topS=el.querySelector('.fd-top span'), botS=el.querySelector('.fd-bottom span'),
+          ftS=el.querySelector('.fd-fold-top span'), fbS=el.querySelector('.fd-fold-bottom span');
+      var cur='-', tmo=null;
+      function set(ch, animate){
+        ch=String(ch);
+        if(ch===cur) return;
+        if(!animate){ topS.textContent=ch; botS.textContent=ch; cur=ch; return; }
+        ftS.textContent=cur; fbS.textContent=ch;
+        topS.textContent=ch; botS.textContent=cur;
+        el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip');
+        if(tmo) clearTimeout(tmo);
+        tmo=setTimeout(function(){ botS.textContent=ch; el.classList.remove('flip'); }, 640);
+        cur=ch;
+      }
+      return { el:el, set:set };
+    }
+    var dH=[makeFlip(),makeFlip()], dM=[makeFlip(),makeFlip()];
+    dH.forEach(function(d){ stageH.appendChild(d.el); });
+    dM.forEach(function(d){ stageM.appendChild(d.el); });
+
+    function setClock(hhmm, animate){
+      var a=(hhmm&&/^\d{2}:\d{2}$/.test(hhmm)) ? hhmm.replace(':','') : '----';
+      dH[0].set(a.charAt(0),animate); dH[1].set(a.charAt(1),animate);
+      dM[0].set(a.charAt(2),animate); dM[1].set(a.charAt(3),animate);
+    }
+    function pad(n){ return (n<10?'0':'')+n; }
+    function localDateStr(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+    function agoText(dateStr, timeStr){
+      var now=new Date();
+      var today=localDateStr(now), yest=localDateStr(new Date(now.getTime()-86400000));
+      if(dateStr===today){
+        var dt=new Date(dateStr+'T'+timeStr+':00');
+        var mins=Math.round((now-dt)/60000); if(!isFinite(mins)||mins<0) mins=0;
+        if(mins<1) return 'à l’instant';
+        if(mins<60) return 'il y a '+mins+' min';
+        return 'il y a '+Math.floor(mins/60)+' h';
+      }
+      if(dateStr===yest) return 'hier';
+      var p=String(dateStr).split('-'); return (p.length===3)?('le '+p[2]+'/'+p[1]):'';
+    }
+
+    var LAST=null, first=true;
+    function render(animate){
+      if(LAST && LAST.time){
+        setClock(LAST.time, animate && !reduce);
+        capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time);
+        if(dotEl) dotEl.style.visibility='visible';
+      } else {
+        setClock(null, false);
+        capEl.textContent='Aucun nettoyage enregistré';
+        if(dotEl) dotEl.style.visibility='hidden';
+      }
+    }
+    function apply(data){
+      var lv=(data && data.lastValidated) ? data.lastValidated : null;
+      var changed=(!LAST&&lv)||(LAST&&!lv)||(LAST&&lv&&(LAST.time!==lv.time||LAST.date!==lv.date));
+      LAST=lv; render(!first && changed); first=false;
+    }
+    function fetchClean(){ try{ msRpc('get_club_clean_home', { p_slug: MS.slug }).then(function(d){ apply(d||{}); }).catch(function(){}); }catch(_){} }
+
+    render(false);
+    fetchClean();
+    setInterval(fetchClean, 60000);
+    document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') fetchClean(); });
+    setInterval(function(){ if(LAST&&LAST.time){ capEl.textContent='Dernier nettoyage · '+agoText(LAST.date, LAST.time); } }, 60000);
+    if(card){ card.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); show('hygiene'); } }); }
+  })();
 
   /* =========== Fenêtre de connexion (point 5) =========== */
   var loginSheet=document.getElementById('loginSheet');
