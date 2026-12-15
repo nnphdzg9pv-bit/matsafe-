@@ -202,6 +202,15 @@
   .bub-sub{margin-top:10px;font-family:'Baloo 2','Barlow',sans-serif;font-weight:800;font-size:19px;color:rgba(255,255,255,.9);letter-spacing:.3px;line-height:1.15;max-width:16ch}
   .bub-stars{margin-top:12px;font-size:19px;letter-spacing:5px;color:#fff;text-indent:5px}
 
+  /* Vedette « Planning » — calendrier 3D glossy sur carte claire (type « icône 3D ») */
+  .cal-card{background:#F4F2ED}
+  .cal-card .fc-top.fc-cal{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px}
+  .cal3d{width:72%;max-width:188px;height:auto;display:block}
+  .cal-sub{font-family:var(--font);font-weight:700;font-size:13px;color:var(--ink2);text-align:center}
+  .cal-card .fc-bot{background:rgba(0,0,0,.05);color:var(--ink)}
+  .cal-card .fc-name{color:var(--ink2)}
+  .cal-card .fc-btn{background:var(--accent);color:#fff}
+
   /* ---- Club (étape 3) ---- */
   .club-card{padding:18px;display:flex;flex-direction:column}
   .cc-top{display:flex;align-items:center;gap:14px}

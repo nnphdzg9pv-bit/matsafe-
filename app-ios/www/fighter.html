@@ -80,6 +80,32 @@
           </div>
           <div class="fc-bot"><div class="fc-name">Faire un retour</div><button class="fc-btn" type="button" id="homeRetour">Donner mon avis</button></div>
         </div>
+        <!-- 4 · Planning — calendrier 3D (date du jour) -->
+        <div class="feat-card cal-card" style="--c:#F4F2ED">
+          <div class="fc-top fc-cal">
+            <svg class="cal3d" viewBox="0 0 200 206" aria-hidden="true">
+              <defs>
+                <linearGradient id="cTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1594C"/><stop offset="1" stop-color="#D53B2C"/></linearGradient>
+                <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#ECECEF"/></linearGradient>
+                <linearGradient id="cRing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6DADF"/><stop offset="1" stop-color="#868C95"/></linearGradient>
+                <filter id="cSh" x="-40%" y="-20%" width="180%" height="165%"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#6a4a44" flood-opacity="0.3"/></filter>
+              </defs>
+              <rect x="62" y="16" width="12" height="40" rx="6" fill="url(#cRing)"/>
+              <rect x="126" y="16" width="12" height="40" rx="6" fill="url(#cRing)"/>
+              <g filter="url(#cSh)">
+                <rect x="26" y="40" width="148" height="152" rx="20" fill="url(#cBody)"/>
+                <path d="M26 60a20 20 0 0 1 20-20h108a20 20 0 0 1 20 20v18H26z" fill="url(#cTop)"/>
+              </g>
+              <circle cx="68" cy="52" r="3.6" fill="#AE2F22"/>
+              <circle cx="132" cy="52" r="3.6" fill="#AE2F22"/>
+              <rect x="40" y="86" width="120" height="7" rx="3.5" fill="#fff" opacity="0.55"/>
+              <text id="calMonth" x="100" y="67" text-anchor="middle" fill="#fff" font-family="'Baloo 2',Barlow,sans-serif" font-weight="800" font-size="19" letter-spacing="1.5">DÉC</text>
+              <text id="calDay" x="100" y="158" text-anchor="middle" fill="#2A2A2E" font-family="'Baloo 2',Barlow,sans-serif" font-weight="800" font-size="80">15</text>
+            </svg>
+            <div class="cal-sub" id="homeNextCourse">—</div>
+          </div>
+          <div class="fc-bot"><div class="fc-name">Planning</div><button class="fc-btn" type="button" data-view-go="emploi">Voir le planning</button></div>
+        </div>
       </div>
     </section>
 
@@ -417,6 +443,11 @@
     if(last && typeof CLUB_NEWS!=='undefined' && CLUB_NEWS[0]){ last.textContent=CLUB_NEWS[0].t; }
     var nx=document.getElementById('homeNextCourse');
     if(nx){ nx.textContent=nextCourseText(); }
+    // Calendrier 3D de la vedette Planning : date du jour.
+    var _d=new Date(), _M=['JANV','FÉVR','MARS','AVR','MAI','JUIN','JUIL','AOÛT','SEPT','OCT','NOV','DÉC'];
+    var _cd=document.getElementById('calDay'), _cm=document.getElementById('calMonth');
+    if(_cd) _cd.textContent=String(_d.getDate());
+    if(_cm) _cm.textContent=_M[_d.getMonth()];
   })();
 
   /* ===== Vedette « Dernier nettoyage » — horloge à volets, en direct =====
