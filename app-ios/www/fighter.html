@@ -71,8 +71,8 @@
           </div>
           <div class="flip-cap"><span class="live-dot" id="cleanDot" aria-hidden="true"></span><span id="cleanCap">Dernier nettoyage · —</span></div>
         </div>
-        <!-- 3 · Faire un retour — « Avis clients » (typo bulle) -->
-        <div class="feat-card bub-card" style="--c:#3A3D3C">
+        <!-- 3 · Faire un retour — « Avis clients » (typo bulle, rouge MatSafe) -->
+        <div class="feat-card bub-card" style="--c:#D63428">
           <div class="fc-top fc-bub">
             <div class="bub-word">Avis<span class="bub-ic"><svg viewBox="0 0 40 36"><path d="M7 3h26a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H18l-8 7 1.4-7H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M20 20.5s-6-3.4-6-7.6a3 3 0 0 1 6-1.2 3 3 0 0 1 6 1.2c0 4.2-6 7.6-6 7.6z" fill="#8EE6C6"/></svg></span></div>
             <div class="bub-sub">clients</div>
@@ -80,8 +80,35 @@
           </div>
           <div class="fc-bot"><div class="fc-name">Faire un retour</div><button class="fc-btn" type="button" id="homeRetour">Donner mon avis</button></div>
         </div>
-        <!-- 4 · Planning — calendrier 3D (date du jour) -->
-        <div class="feat-card v3d-card" style="--c:#F4F2ED">
+        <!-- 4 · Faire mon check — « Check » (typo bulle, vert) -->
+        <div class="feat-card bub-card" style="--c:#2F7D4F">
+          <div class="fc-top fc-bub">
+            <div class="bub-word">Check<span class="bub-ic"><svg viewBox="0 0 40 36"><rect x="4" y="3" width="32" height="28" rx="10" fill="#8EE6C6"/><path d="M13 17l5 5 10-11" fill="none" stroke="#14100F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+            <div class="bub-sub">avant le tatami</div>
+          </div>
+          <div class="fc-bot"><div class="fc-name">Faire mon check</div><button class="fc-btn" type="button" id="homeCheck">Commencer</button></div>
+        </div>
+        <!-- 5 · Infos du club — icône info 3D (bulle blanche + « i » bleu, fond bleu) -->
+        <div class="feat-card v3d-card on-dark" style="--c:#2F5DA8">
+          <div class="fc-top">
+            <svg class="v3d-ico" viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="iBub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4EDF8"/></linearGradient>
+                <filter id="iSh" x="-40%" y="-30%" width="180%" height="175%"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#102a50" flood-opacity=".42"/></filter>
+              </defs>
+              <g filter="url(#iSh)">
+                <path d="M72 140 Q58 180 42 186 Q84 178 102 146 Z" fill="url(#iBub)"/>
+                <rect x="28" y="24" width="144" height="120" rx="34" fill="url(#iBub)"/>
+              </g>
+              <circle cx="100" cy="60" r="13" fill="#2F5DA8"/>
+              <rect x="88" y="80" width="24" height="52" rx="12" fill="#2F5DA8"/>
+            </svg>
+            <div class="v3d-sub" id="homeNewsLast">—</div>
+          </div>
+          <div class="fc-bot"><div class="fc-name">Infos du club</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
+        </div>
+        <!-- 6 · Planning — calendrier 3D (date du jour), fond ambre, texte noir -->
+        <div class="feat-card v3d-card on-light" style="--c:#E2A23C">
           <div class="fc-top">
             <svg class="v3d-ico" viewBox="0 0 200 206" aria-hidden="true">
               <defs>
@@ -105,27 +132,6 @@
             <div class="v3d-sub" id="homeNextCourse">—</div>
           </div>
           <div class="fc-bot"><div class="fc-name">Planning</div><button class="fc-btn" type="button" data-view-go="emploi">Voir le planning</button></div>
-        </div>
-        <!-- 5 · Infos du club — icône info 3D (bulle bleue) -->
-        <div class="feat-card v3d-card" style="--c:#F4F2ED">
-          <div class="fc-top">
-            <svg class="v3d-ico" viewBox="0 0 200 200" aria-hidden="true">
-              <defs>
-                <linearGradient id="iBub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DB2EE"/><stop offset="1" stop-color="#3B88D2"/></linearGradient>
-                <linearGradient id="iGls" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
-                <filter id="iSh" x="-40%" y="-30%" width="180%" height="175%"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#2b5d8f" flood-opacity=".32"/></filter>
-              </defs>
-              <g filter="url(#iSh)">
-                <path d="M72 140 Q58 180 42 186 Q84 178 102 146 Z" fill="url(#iBub)"/>
-                <rect x="28" y="24" width="144" height="120" rx="34" fill="url(#iBub)"/>
-              </g>
-              <ellipse cx="80" cy="58" rx="46" ry="21" fill="url(#iGls)"/>
-              <circle cx="100" cy="60" r="13" fill="#235FA6"/>
-              <rect x="88" y="80" width="24" height="52" rx="12" fill="#235FA6"/>
-            </svg>
-            <div class="v3d-sub" id="homeNewsLast">—</div>
-          </div>
-          <div class="fc-bot"><div class="fc-name">Infos du club</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
         </div>
       </div>
     </section>
