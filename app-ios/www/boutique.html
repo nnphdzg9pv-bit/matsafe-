@@ -807,7 +807,7 @@ $('ordersSheet').addEventListener('click', e=>{ if(e.target===$('ordersSheet')) 
 
   /* Arrivée : 1 tour complet (lent → rapide → lent), fin sur la vue de face */
   function introSpin(){
-    const dur=1500, t0=nowMs();
+    const dur=2500, t0=nowMs();
     function ease(t){ return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }  // easeInOutCubic
     (function step(){
       if(revealed || dragStarted) return;            // l'utilisateur a pris la main
