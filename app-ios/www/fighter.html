@@ -22,14 +22,6 @@
   .fc-note{margin:10px 0 0;font-size:10px;line-height:1.35;color:rgba(255,255,255,.72)}
   /* Logo Kry (wordmark) — vert menthe + « kry » teal, fidèle à la marque */
   .fc-kry{font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:84px;line-height:.82;letter-spacing:-3px;color:#17352C}
-
-  /* Vedette « Avis clients » — typo bulle (Baloo 2), bulle + cœur menthe, étoiles */
-  .avis-card .fc-avis{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 16px 4px;text-align:center}
-  .avis-word{position:relative;display:inline-block;font-family:'Baloo 2','Barlow',sans-serif;font-weight:800;font-size:72px;line-height:.9;color:#fff;letter-spacing:-1px}
-  .avis-bub{position:absolute;top:-18px;right:-24px;width:44px;height:40px}
-  .avis-bub svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
-  .avis-sub{margin-top:8px;font-family:'Baloo 2','Barlow',sans-serif;font-weight:800;font-size:22px;color:rgba(255,255,255,.88);letter-spacing:.5px}
-  .avis-stars{margin-top:12px;font-size:19px;letter-spacing:5px;color:#fff;text-indent:5px}
 </style>
 </head>
 <body>
@@ -79,28 +71,37 @@
           </div>
           <div class="flip-cap"><span class="live-dot" id="cleanDot" aria-hidden="true"></span><span id="cleanCap">Dernier nettoyage · —</span></div>
         </div>
-        <!-- 3 · Faire un retour -->
-        <div class="feat-card avis-card" style="--c:#3A3D3C">
-          <div class="fc-top fc-avis">
-            <div class="avis-word">Avis<span class="avis-bub"><svg viewBox="0 0 40 36"><path d="M7 3h26a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H18l-8 7 1.4-7H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M20 20.5s-6-3.4-6-7.6a3 3 0 0 1 6-1.2 3 3 0 0 1 6 1.2c0 4.2-6 7.6-6 7.6z" fill="#8EE6C6"/></svg></span></div>
-            <div class="avis-sub">clients</div>
-            <div class="avis-stars" aria-hidden="true">★★★★★</div>
+        <!-- 3 · Faire un retour — « Avis clients » (typo bulle) -->
+        <div class="feat-card bub-card" style="--c:#3A3D3C">
+          <div class="fc-top fc-bub">
+            <div class="bub-word">Avis<span class="bub-ic"><svg viewBox="0 0 40 36"><path d="M7 3h26a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H18l-8 7 1.4-7H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M20 20.5s-6-3.4-6-7.6a3 3 0 0 1 6-1.2 3 3 0 0 1 6 1.2c0 4.2-6 7.6-6 7.6z" fill="#8EE6C6"/></svg></span></div>
+            <div class="bub-sub">clients</div>
+            <div class="bub-stars" aria-hidden="true">★★★★★</div>
           </div>
           <div class="fc-bot"><div class="fc-name">Faire un retour</div><button class="fc-btn" type="button" id="homeRetour">Donner mon avis</button></div>
         </div>
-        <!-- 4 · Faire mon check -->
-        <div class="feat-card" style="--c:#2F7D4F">
-          <div class="fc-top"><span class="fc-word">mon check ✅</span></div>
+        <!-- 4 · Faire mon check — « Check » (typo bulle) -->
+        <div class="feat-card bub-card" style="--c:#2F7D4F">
+          <div class="fc-top fc-bub">
+            <div class="bub-word">Check<span class="bub-ic"><svg viewBox="0 0 40 36"><rect x="4" y="3" width="32" height="28" rx="10" fill="#8EE6C6"/><path d="M13 17l5 5 10-11" fill="none" stroke="#14100F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+            <div class="bub-sub">avant le tatami</div>
+          </div>
           <div class="fc-bot"><div class="fc-name">Faire mon check</div><button class="fc-btn" type="button" id="homeCheck">Commencer</button></div>
         </div>
-        <!-- 5 · Infos du club -->
-        <div class="feat-card" style="--c:#4A5A6A">
-          <div class="fc-top"><div><span class="fc-word">infos 📣</span><span class="fc-line" id="homeNewsLast">—</span></div></div>
+        <!-- 5 · Infos du club — « Infos » (typo bulle) -->
+        <div class="feat-card bub-card" style="--c:#4A5A6A">
+          <div class="fc-top fc-bub">
+            <div class="bub-word">Infos<span class="bub-ic"><svg viewBox="0 0 40 40"><path d="M20 6a7 7 0 0 1 7 7c0 6 3 8 3 8H10s3-2 3-8a7 7 0 0 1 7-7z" fill="#fff"/><path d="M17 30a3 3 0 0 0 6 0" fill="#fff"/><circle cx="20" cy="6" r="3.2" fill="#8EE6C6"/></svg></span></div>
+            <div class="bub-sub" id="homeNewsLast">—</div>
+          </div>
           <div class="fc-bot"><div class="fc-name">Infos du club</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
         </div>
-        <!-- 6 · Planning -->
-        <div class="feat-card" style="--c:#161718">
-          <div class="fc-top"><div><span class="fc-word">planning 📅</span><span class="fc-line" id="homeNextCourse">—</span></div></div>
+        <!-- 6 · Planning — « Cours » (typo bulle) -->
+        <div class="feat-card bub-card" style="--c:#161718">
+          <div class="fc-top fc-bub">
+            <div class="bub-word">Cours<span class="bub-ic"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="27" rx="6" fill="none" stroke="#fff" stroke-width="3"/><path d="M5 16h30M13 5v6M27 5v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="25" r="3.5" fill="#8EE6C6"/></svg></span></div>
+            <div class="bub-sub" id="homeNextCourse">—</div>
+          </div>
           <div class="fc-bot"><div class="fc-name">Planning</div><button class="fc-btn" type="button" data-view-go="emploi">Voir le planning</button></div>
         </div>
       </div>
@@ -437,9 +438,9 @@
   }
   (function(){
     var last=document.getElementById('homeNewsLast');
-    if(last && typeof CLUB_NEWS!=='undefined' && CLUB_NEWS[0]){ last.textContent=CLUB_NEWS[0].t+' · '+CLUB_NEWS[0].d; }
+    if(last && typeof CLUB_NEWS!=='undefined' && CLUB_NEWS[0]){ last.textContent=CLUB_NEWS[0].t; }
     var nx=document.getElementById('homeNextCourse');
-    if(nx){ nx.textContent='Prochain : '+nextCourseText(); }
+    if(nx){ nx.textContent=nextCourseText(); }
   })();
 
   /* ===== Vedette « Dernier nettoyage » — horloge à volets, en direct =====

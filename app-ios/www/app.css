@@ -193,6 +193,15 @@
     .fd.flip .fd-fold-top,.fd.flip .fd-fold-bottom{animation:none}
   }
 
+  /* Vedettes « bulle » (Baloo 2) : un service = un gros mot rond + icône + sous-titre.
+     Partagé Adhérent (fighter.html) + Coach (app.html). */
+  .bub-card .fc-bub{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px 6px;text-align:center}
+  .bub-word{position:relative;display:inline-block;font-family:'Baloo 2','Barlow',sans-serif;font-weight:800;font-size:64px;line-height:.9;color:#fff;letter-spacing:-1px}
+  .bub-ic{position:absolute;top:-14px;right:-26px;width:42px;height:40px}
+  .bub-ic svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.28))}
+  .bub-sub{margin-top:10px;font-family:'Baloo 2','Barlow',sans-serif;font-weight:800;font-size:19px;color:rgba(255,255,255,.9);letter-spacing:.3px;line-height:1.15;max-width:16ch}
+  .bub-stars{margin-top:12px;font-size:19px;letter-spacing:5px;color:#fff;text-indent:5px}
+
   /* ---- Club (étape 3) ---- */
   .club-card{padding:18px;display:flex;flex-direction:column}
   .cc-top{display:flex;align-items:center;gap:14px}
