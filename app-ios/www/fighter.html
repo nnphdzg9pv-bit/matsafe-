@@ -565,6 +565,23 @@
     // Carte = bouton : clavier (le clic/tap est déjà géré par [data-view-go]).
     if(card){ card.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); show('emploi'); } }); }
   })();
+
+  /* Anti-blocage navigation : retire tout écran de transition résiduel (.ms-leave)
+     au chargement / retour cache / retour au premier plan, + geste de retour (bord gauche). */
+  (function(){
+    function clr(){ try{ var n=document.querySelectorAll('.ms-leave'); for(var i=0;i<n.length;i++) n[i].remove(); }catch(_){} }
+    clr(); window.addEventListener('pageshow', clr);
+    document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') clr(); });
+    function backGesture(){
+      var rf=document.getElementById('retourForm'); if(rf && rf.classList.contains('on')){ closeRetour(); return; }
+      var cf=document.getElementById('checkForm'); if(cf && cf.classList.contains('on')){ closeCheck(); return; }
+      var ss=document.getElementById('setSheet'); if(ss && ss.classList.contains('on')){ closeSet(); return; }
+      if(document.body.getAttribute('data-view')!=='accueil'){ show('accueil'); }
+    }
+    var x0=null,y0=0,t0=0;
+    window.addEventListener('touchstart',function(e){var t=e.touches&&e.touches[0];if(t&&t.clientX<=26){x0=t.clientX;y0=t.clientY;t0=Date.now();}else x0=null;},{passive:true});
+    window.addEventListener('touchend',function(e){if(x0==null)return;var t=e.changedTouches&&e.changedTouches[0];var ok=t&&(t.clientX-x0)>60&&Math.abs(t.clientY-y0)<55&&(Date.now()-t0)<700;x0=null;if(ok){try{backGesture();}catch(_){}}},{passive:true});
+  })();
 </script>
 </body>
 </html>

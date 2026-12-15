@@ -93,11 +93,10 @@
 
 <script src="offline.js"></script>
 <script type="module">
-  import { haptic } from './native.js';
-  document.getElementById('back').addEventListener('click', function(){
-    haptic('light');
-    if(history.length>1) history.back(); else location.href='index.html';
-  });
+  import { haptic, goBack, spaceHome, edgeSwipeBack } from './native.js';
+  function aideBack(){ goBack(spaceHome()); }
+  document.getElementById('back').addEventListener('click', aideBack);
+  edgeSwipeBack(aideBack);
   // léger retour tactile à l'ouverture/fermeture d'une question
   Array.prototype.forEach.call(document.querySelectorAll('details'), function(d){
     d.addEventListener('toggle', function(){ if(d.open) haptic('light'); });

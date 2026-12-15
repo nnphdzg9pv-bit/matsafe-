@@ -1,4 +1,4 @@
-/* MatSafe — petites finitions natives partagées (vibration + transition).
+/* MatSafe — finitions natives partagées (vibration + navigation sûre).
  * Tout est protégé : si le natif n'est pas là (navigateur), on dégrade proprement. */
 
 const Cap = window.Capacitor || null;
@@ -21,33 +21,57 @@ export function haptic(kind){
   try{ if(navigator.vibrate) navigator.vibrate(kind==='heavy'?28:10); }catch(_){}
 }
 
-let cssDone = false;
-function injectCss(){
-  if(cssDone) return; cssDone = true;
-  const s = document.createElement('style');
-  s.textContent =
-  '.ms-leave{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;'
-  +'justify-content:center;gap:22px;background:var(--page,#F2F0EC);opacity:0;transition:opacity .22s ease}'
-  +'.ms-leave.on{opacity:1}'
-  +'.ms-leave .ms-logo{width:min(56vw,240px);height:auto;display:block;animation:ms-pop .45s cubic-bezier(.2,.9,.3,1.2) both}'
-  +'.ms-leave .ms-bar{width:132px;height:4px;border-radius:4px;background:rgba(0,0,0,.08);overflow:hidden}'
-  +'.ms-leave .ms-bar i{display:block;height:100%;width:40%;border-radius:4px;background:var(--brand,#C83F32);animation:ms-slide 1s ease-in-out infinite}'
-  +'@keyframes ms-pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}'
-  +'@keyframes ms-slide{0%{transform:translateX(-120%)}100%{transform:translateX(330%)}}'
-  +'@media (prefers-color-scheme:dark){.ms-leave .ms-bar{background:rgba(255,255,255,.1)}}';
-  document.head.appendChild(s);
+/* Supprime tout écran de transition résiduel (ancien overlay « .ms-leave »).
+ * Sécurité anti-blocage : une page restaurée depuis le cache de retour arrière
+ * pouvait rester coincée sur l'écran crème (logo + barre). On l'enlève toujours. */
+export function clearLeave(){
+  try{ var n=document.querySelectorAll('.ms-leave'); for(var i=0;i<n.length;i++) n[i].remove(); }catch(_){}
+}
+try{
+  clearLeave();
+  addEventListener('pageshow', clearLeave);
+  addEventListener('load', clearLeave);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') clearLeave(); });
+}catch(_){}
+
+/* Accueil de l'espace courant, selon le rôle mémorisé. */
+export function spaceHome(){
+  try{
+    var r = localStorage.getItem('matsafe_app_role');
+    if(r==='adherent') return 'fighter.html';
+    if(r==='staff') return 'app.html';
+  }catch(_){}
+  return 'index.html';
 }
 
-/* Navigation « premium » : petite vibration + écran de transition de marque,
- * puis chargement de la page (utile car Fighter/Club sont volumineux). */
+/* Retour EXPLICITE vers une page parente : remplace l'entrée d'historique
+ * (pas d'empilement, pas de history.back() hasardeux). */
+export function goBack(fallback){
+  haptic('light');
+  try{ location.replace(fallback || spaceHome()); }
+  catch(_){ location.href = fallback || spaceHome(); }
+}
+
+/* Navigation AVANT directe : vibration seulement, plus aucun écran de marque. */
 export function leaveTo(url, opts){
   opts = opts || {};
   haptic(opts.haptic || 'medium');
-  injectCss();
-  const ov = document.createElement('div'); ov.className = 'ms-leave';
-  ov.innerHTML = '<picture><source srcset="logo-matsafe-white.png" media="(prefers-color-scheme:dark)">'
-    + '<img src="logo-matsafe.png" alt="" class="ms-logo"></picture><div class="ms-bar"><i></i></div>';
-  document.body.appendChild(ov);
-  requestAnimationFrame(()=>ov.classList.add('on'));
-  setTimeout(function(){ location.href = url; }, opts.delay || 460);
+  location.href = url;
+}
+
+/* Geste : balayage depuis le bord gauche de l'écran = même action que le Retour. */
+export function edgeSwipeBack(fn){
+  if(typeof fn !== 'function') return;
+  var x0=null, y0=0, t0=0;
+  addEventListener('touchstart', function(e){
+    var t = e.touches && e.touches[0];
+    if(t && t.clientX <= 26){ x0=t.clientX; y0=t.clientY; t0=Date.now(); } else { x0=null; }
+  }, {passive:true});
+  addEventListener('touchend', function(e){
+    if(x0==null) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    var ok = t && (t.clientX - x0) > 60 && Math.abs(t.clientY - y0) < 55 && (Date.now() - t0) < 700;
+    x0=null;
+    if(ok){ try{ fn(); }catch(_){} }
+  }, {passive:true});
 }

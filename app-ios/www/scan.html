@@ -130,14 +130,16 @@
 <script type="module">
 "use strict";
 import { parseMatsafeQR, validateDestination } from './qr.js';
-import { haptic } from './native.js';
+import { haptic, goBack, spaceHome, edgeSwipeBack } from './native.js';
 import jsQR from './vendor/jsqr.js';
 
 const $ = (id)=>document.getElementById(id);
 const Cap = window.Capacitor || null;
 const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 
-$('back').addEventListener('click', ()=>{ haptic('light'); if(history.length>1) history.back(); else location.href='index.html'; });
+function scanBack(){ goBack(spaceHome()); }
+$('back').addEventListener('click', scanBack);
+edgeSwipeBack(scanBack);
 
 function result(kind, tag, msg){
   const r=$('result'); r.className='result on '+(kind||''); $('resTag').textContent=tag; $('resMsg').textContent=msg;

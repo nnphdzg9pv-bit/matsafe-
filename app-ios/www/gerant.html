@@ -211,7 +211,7 @@
 
 <script src="offline.js"></script>
 <script type="module">
-import { haptic, leaveTo } from './native.js';
+import { haptic, leaveTo, goBack, spaceHome, edgeSwipeBack } from './native.js';
 // Librairie Supabase (~250 Ko) RETIRÉE de l'écran gérant : on parle directement aux API
 // REST (GoTrue + PostgREST) via fetch, comme le reste de l'appli. qrcode.js est chargé
 // à la demande (seulement au moment de générer un QR). -> démarrage bien plus léger.
@@ -273,7 +273,9 @@ function doSignOut(){ var t=SESSION&&SESSION.access_token; _clearSess(); if(t){ 
 let CLUB = null; // { id, name, slug }
 let TEAM = [];   // membres actifs (pour le sélecteur « Activer un coach »)
 
-$('back').addEventListener('click', ()=>{ haptic('light'); if(!$('view-shop').classList.contains('hidden')){ try{ SHOP.leave(); }catch(_){} show('dash'); return; } if(!$('view-activate').classList.contains('hidden')){ leaveActivate(); show('dash'); return; } if(history.length>1) history.back(); else location.href='index.html'; });
+function gerantBack(){ haptic('light'); if(!$('view-shop').classList.contains('hidden')){ try{ SHOP.leave(); }catch(_){} show('dash'); return; } if(!$('view-activate').classList.contains('hidden')){ leaveActivate(); show('dash'); return; } goBack(spaceHome()); }
+$('back').addEventListener('click', gerantBack);
+edgeSwipeBack(gerantBack);
 $('toClub').addEventListener('click', ()=>{ haptic('light'); location.href='club.html'; });
 $('openClub').addEventListener('click', ()=>{ haptic('medium'); location.href='club.html'; });
 

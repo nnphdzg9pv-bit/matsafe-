@@ -126,9 +126,12 @@
     :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
     :root:not([data-theme="light"]) body{background:var(--page)}
   }
+  .nav-back{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:16px;z-index:50;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;color:var(--ink);cursor:pointer}
+  .nav-back svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
+  <button class="nav-back" id="back" type="button" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <div class="hero">
     <picture>
       <source srcset="logo-matsafe-white.png" media="(prefers-color-scheme: dark)">
@@ -209,7 +212,7 @@
 
 <script src="offline.js"></script>
 <script type="module">
-  import { haptic, leaveTo } from './native.js';
+  import { haptic, leaveTo, goBack, spaceHome, edgeSwipeBack } from './native.js';
   // Coque MatSafe : une seule appli, interface selon le rôle.
   // - adhérent  -> MatSafe Fighter (fighter.html)
   // - coach/gérant -> MatSafe Club (club.html)  [connexion réelle ajoutée à l'étape "rôles"]
@@ -221,6 +224,10 @@
   var LABEL={ adherent:'adhérent', staff:'coach / gérant' };
 
   function go(role){ try{ localStorage.setItem(KEY, role); }catch(_){ } leaveTo(DEST[role] || 'fighter.html'); }
+
+  function classicBack(){ goBack(spaceHome()); }
+  var _backBtn=document.getElementById('back'); if(_backBtn) _backBtn.addEventListener('click', classicBack);
+  edgeSwipeBack(classicBack);
 
   // Club actif (multi-salles) : mémorisé sur l'appareil ; défaut « Le Cube Fight Club ».
   var SLUG_KEY='matsafe_club_slug', NAME_KEY='matsafe_club_name';

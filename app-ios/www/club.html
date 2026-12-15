@@ -844,6 +844,12 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 </style>
 </head>
 <body>
+<style>
+  .club-exit{display:none}
+  @media (max-width:640px){ .club-exit{display:grid;position:fixed;top:calc(env(safe-area-inset-top, 0px) + 10px);left:12px;z-index:300;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2,#E6E3DE);background:var(--panel,#fff);color:var(--ink,#1b1b1b);place-items:center;cursor:pointer;box-shadow:0 6px 16px -10px rgba(0,0,0,.35)} }
+  .club-exit svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<button class="club-exit" id="clubExit" type="button" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
 <div class="app">
 
   <!-- SIDEBAR -->
@@ -3215,5 +3221,19 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 })();
 </script>
 <script src="offline.js"></script>
+<script>
+/* Anti-blocage navigation : sortie explicite + nettoyage overlay résiduel + geste bord gauche. */
+(function(){
+  function clr(){ try{ var n=document.querySelectorAll('.ms-leave'); for(var i=0;i<n.length;i++) n[i].remove(); }catch(_){} }
+  clr(); window.addEventListener('pageshow', clr);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') clr(); });
+  function home(){ try{ var r=localStorage.getItem('matsafe_app_role'); if(r==='adherent') return 'fighter.html'; if(r==='staff') return 'app.html'; }catch(_){} return 'index.html'; }
+  function back(){ try{ location.replace(home()); }catch(_){ location.href=home(); } }
+  var b=document.getElementById('clubExit'); if(b) b.addEventListener('click', back);
+  var x0=null,y0=0,t0=0;
+  window.addEventListener('touchstart',function(e){var t=e.touches&&e.touches[0];if(t&&t.clientX<=26){x0=t.clientX;y0=t.clientY;t0=Date.now();}else x0=null;},{passive:true});
+  window.addEventListener('touchend',function(e){if(x0==null)return;var t=e.changedTouches&&e.changedTouches[0];var ok=t&&(t.clientX-x0)>60&&Math.abs(t.clientY-y0)<55&&(Date.now()-t0)<700;x0=null;if(ok){back();}},{passive:true});
+})();
+</script>
 </body>
 </html>
