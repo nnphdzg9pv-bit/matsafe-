@@ -81,9 +81,9 @@
           <div class="fc-bot"><div class="fc-name">Faire un retour</div><button class="fc-btn" type="button" id="homeRetour">Donner mon avis</button></div>
         </div>
         <!-- 4 · Planning — calendrier 3D (date du jour) -->
-        <div class="feat-card cal-card" style="--c:#F4F2ED">
-          <div class="fc-top fc-cal">
-            <svg class="cal3d" viewBox="0 0 200 206" aria-hidden="true">
+        <div class="feat-card v3d-card" style="--c:#F4F2ED">
+          <div class="fc-top">
+            <svg class="v3d-ico" viewBox="0 0 200 206" aria-hidden="true">
               <defs>
                 <linearGradient id="cTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1594C"/><stop offset="1" stop-color="#D53B2C"/></linearGradient>
                 <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#ECECEF"/></linearGradient>
@@ -102,9 +102,30 @@
               <text id="calMonth" x="100" y="67" text-anchor="middle" fill="#fff" font-family="'Baloo 2',Barlow,sans-serif" font-weight="800" font-size="19" letter-spacing="1.5">DÉC</text>
               <text id="calDay" x="100" y="158" text-anchor="middle" fill="#2A2A2E" font-family="'Baloo 2',Barlow,sans-serif" font-weight="800" font-size="80">15</text>
             </svg>
-            <div class="cal-sub" id="homeNextCourse">—</div>
+            <div class="v3d-sub" id="homeNextCourse">—</div>
           </div>
           <div class="fc-bot"><div class="fc-name">Planning</div><button class="fc-btn" type="button" data-view-go="emploi">Voir le planning</button></div>
+        </div>
+        <!-- 5 · Infos du club — icône info 3D (bulle bleue) -->
+        <div class="feat-card v3d-card" style="--c:#F4F2ED">
+          <div class="fc-top">
+            <svg class="v3d-ico" viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="iBub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DB2EE"/><stop offset="1" stop-color="#3B88D2"/></linearGradient>
+                <linearGradient id="iGls" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+                <filter id="iSh" x="-40%" y="-30%" width="180%" height="175%"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#2b5d8f" flood-opacity=".32"/></filter>
+              </defs>
+              <g filter="url(#iSh)">
+                <path d="M72 140 Q58 180 42 186 Q84 178 102 146 Z" fill="url(#iBub)"/>
+                <rect x="28" y="24" width="144" height="120" rx="34" fill="url(#iBub)"/>
+              </g>
+              <ellipse cx="80" cy="58" rx="46" ry="21" fill="url(#iGls)"/>
+              <circle cx="100" cy="60" r="13" fill="#235FA6"/>
+              <rect x="88" y="80" width="24" height="52" rx="12" fill="#235FA6"/>
+            </svg>
+            <div class="v3d-sub" id="homeNewsLast">—</div>
+          </div>
+          <div class="fc-bot"><div class="fc-name">Infos du club</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
         </div>
       </div>
     </section>
