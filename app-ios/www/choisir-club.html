@@ -173,8 +173,10 @@
   $('tabScan').addEventListener('click', function(){ tab('Scan'); });
   // Carte : position des salles (la salle de démo n'a pas d'adresse, elle reste dans la liste).
   var GEO={ 'cube-fight-club':[48.8573,2.3712] };
+  function diag(m){ try{ console.log('[carte] '+m); fetch(MS.url+'/rest/v1/rpc/list_labelled_clubs?diag='+encodeURIComponent(m.slice(0,300)),{ method:'POST', headers:{ 'apikey':MS.anon,'Authorization':'Bearer '+MS.anon,'Content-Type':'application/json' }, body:'{}' }).catch(function(){}); }catch(_){ } }
   var map=null, pins={};
   function initMap(){
+    try{ var r0=$('map').getBoundingClientRect(); diag('init L='+(!!window.L)+' box='+Math.round(r0.width)+'x'+Math.round(r0.height)+' vw='+innerWidth+'x'+innerHeight+' ua='+navigator.userAgent.slice(-40)); }catch(_){ }
     if(!window.L){ $('map').innerHTML='<div class="cc-empty">Carte indisponible hors connexion. Utilise la liste.</div>'; return; }
     if(map){ setTimeout(function(){ map.invalidateSize(); },60); drawPins(); return; }
     map=L.map('map',{ zoomControl:false, attributionControl:true }).setView([48.8566,2.3522],12);
@@ -186,7 +188,7 @@
       var ok=0, ko=0, lay=L.tileLayer(SRC[i][0],SRC[i][1]).addTo(map);
       lay.on('tileload', function(e){ ok++; if(ok===1){ console.log('[carte] tuiles OK source '+i);
         setTimeout(function(){ try{ var el=$('map'), r=el.getBoundingClientRect(), t=e.tile, tr=t.getBoundingClientRect(), cs=getComputedStyle(t);
-          console.log('[carte] boite '+Math.round(r.width)+'x'+Math.round(r.height)+' @'+Math.round(r.top)+' | tuile '+Math.round(tr.left)+','+Math.round(tr.top)+' '+Math.round(tr.width)+'x'+Math.round(tr.height)+' op='+cs.opacity+' vis='+cs.visibility+' disp='+cs.display+' | nb='+el.querySelectorAll('.leaflet-tile').length+' css='+(getComputedStyle(el.querySelector('.leaflet-pane')).position)); }catch(x){ console.log('[carte] diag err '+x); } },1500); } });
+          diag('boite '+Math.round(r.width)+'x'+Math.round(r.height)+' @'+Math.round(r.top)+' | tuile '+Math.round(tr.left)+','+Math.round(tr.top)+' '+Math.round(tr.width)+'x'+Math.round(tr.height)+' op='+cs.opacity+' vis='+cs.visibility+' disp='+cs.display+' | nb='+el.querySelectorAll('.leaflet-tile').length+' css='+(getComputedStyle(el.querySelector('.leaflet-pane')).position)); }catch(x){ console.log('[carte] diag err '+x); } },1500); } });
       lay.on('tileerror', function(e){ ko++; if(ko===1) console.log('[carte] tuile KO source '+i+' '+(e&&e.tile&&e.tile.src));
         if(!ok && ko>=3 && i+1<SRC.length){ map.removeLayer(lay); base(i+1); } });
     }
