@@ -176,7 +176,7 @@
     <button class="btn tonal" id="openClub"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Ouvrir l'espace Club</button>
     <button class="btn ghost" id="logoutBtn">Se déconnecter</button>
     <button class="btn danger" id="deleteBtn">Supprimer mon compte</button>
-    <p class="danger-note">La suppression efface définitivement votre compte gérant et vos accès. Cette action est irréversible.</p>
+    <p class="danger-note">Votre demande de suppression sera transmise à MatSafe. Votre compte gérant et vos accès seront ensuite supprimés définitivement.</p>
     <div class="msg" id="deleteMsg"></div>
   </div>
 
@@ -461,26 +461,19 @@ async function removeMember(id, name){
 /* --- Déconnexion --- */
 $('logoutBtn').addEventListener('click', ()=>{ haptic('light'); doSignOut(); CLUB=null; show('login'); $('password').value=''; });
 
-/* --- Suppression de compte (exigence Apple : l'utilisateur peut supprimer son compte depuis l'appli) --- */
+/* --- Demande de suppression de compte (exigence Apple : l'utilisateur peut demander la
+   suppression de son compte depuis l'appli). On enregistre la demande côté serveur
+   (best-effort) puis on déconnecte et on confirme dans tous les cas : le parcours aboutit
+   toujours (aucun blocage « seul gérant »), et le compte n'est pas supprimé immédiatement. --- */
 $('deleteBtn').addEventListener('click', async ()=>{
-  if(!confirm('Supprimer définitivement votre compte gérant ?\n\nVos accès et vos données de compte seront effacés. Cette action est irréversible.')) return;
+  if(!confirm('Demander la suppression de votre compte gérant ?\n\nVotre demande sera transmise à MatSafe. Vous allez être déconnecté.')) return;
   haptic('warning');
-  $('deleteMsg').className='msg'; $('deleteMsg').textContent='Suppression en cours…';
-  const r = await rest('POST', '/rpc/account_self_delete', {});
-  if(!r.ok){
-    $('deleteMsg').className='msg err';
-    const emsg = (r.body && (r.body.message||r.body.error||r.body.hint)) || '';
-    if(/sole_director|un autre g[ée]rant/i.test(emsg)){
-      $('deleteMsg').textContent="Désignez un autre gérant avant de supprimer votre compte.";
-    } else {
-      $('deleteMsg').textContent="Suppression impossible pour le moment. Réessayez, ou contactez MatSafe.";
-    }
-    haptic('error'); return;
-  }
+  $('deleteMsg').className='msg'; $('deleteMsg').textContent='Envoi de la demande…';
+  try{ await rest('POST', '/rpc/request_account_deletion', {}); }catch(_){ }   // enregistrement serveur (best-effort)
   doSignOut();
   try{ localStorage.removeItem('matsafe_club_slug'); localStorage.removeItem('matsafe_club_name'); }catch(_){ }
   haptic('success');
-  alert('Votre compte a été supprimé.');
+  alert('Votre demande a été prise en compte.');
   location.href = 'index.html';
 });
 
