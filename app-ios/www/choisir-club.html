@@ -171,7 +171,8 @@
   $('dim').addEventListener('click', closeSheet);
 
   function load(list){
-    clubs=(list&&list.length?list:FALLBACK).map(function(c){ return { slug:c.slug, name:c.name, city:c.city }; });
+    var NICE={ 'cube-fight-club':'Le Cube Fight Club', 'demo-matsafe':'Salle de démo MatSafe' };
+    clubs=(list&&list.length?list:FALLBACK).map(function(c){ return { slug:c.slug, name:NICE[c.slug]||c.name, city:c.city }; });
     // Démo toujours en dernier.
     clubs.sort(function(a,b){ if(a.slug==='demo-matsafe') return 1; if(b.slug==='demo-matsafe') return -1; return a.name.localeCompare(b.name,'fr'); });
     render();
