@@ -179,9 +179,17 @@
     if(map){ setTimeout(function(){ map.invalidateSize(); },60); drawPins(); return; }
     map=L.map('map',{ zoomControl:false, attributionControl:true }).setView([48.8566,2.3522],12);
     map.attributionControl.setPrefix(false);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ maxZoom:19, subdomains:'abcd',
-      attribution:'&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
-    setTimeout(function(){ map.invalidateSize(); },60);
+    // Fond de plan : CARTO clair ; si aucune tuile ne charge, bascule sur OpenStreetMap.
+    var SRC=[ ['https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ maxZoom:19, subdomains:'abcd', attribution:'&copy; OpenStreetMap &copy; CARTO' }],
+              ['https://tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom:19, attribution:'&copy; OpenStreetMap' }] ];
+    function base(i){
+      var ok=0, ko=0, lay=L.tileLayer(SRC[i][0],SRC[i][1]).addTo(map);
+      lay.on('tileload', function(){ ok++; if(ok===1) console.log('[carte] tuiles OK source '+i); });
+      lay.on('tileerror', function(e){ ko++; if(ko===1) console.log('[carte] tuile KO source '+i+' '+(e&&e.tile&&e.tile.src));
+        if(!ok && ko>=3 && i+1<SRC.length){ map.removeLayer(lay); base(i+1); } });
+    }
+    base(0);
+    setTimeout(function(){ map.invalidateSize(); },60); setTimeout(function(){ map.invalidateSize(); },450);
     drawPins();
   }
   function drawPins(){
