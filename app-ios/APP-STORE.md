@@ -83,7 +83,9 @@ validated by scanning a QR code. From the home screen you choose one of two side
 "Adhérent" (member) or "Coach / Gérant" (coach / manager).
 
 USE THE DEMO CLUB (test data only — no real club data)
-On the home screen, tap the club-name chip and enter: demo-matsafe
+Tap the club-name chip, then tap "Salle de démo" — one tap, no code to type.
+(The member side also opens on the demo club by default. The code demo-matsafe
+can still be typed in the "Autre salle" field if needed.)
 
 DEMO MANAGER ACCOUNT (test club only)
 Home screen → "Je suis coach / gérant" → "Espace gérant" → log in with:
@@ -108,7 +110,10 @@ The camera is used only to scan MatSafe QR codes (cleaning validation and coach
 activation). No photos are taken, stored or transmitted.
 
 ACCOUNT DELETION
-Managers can delete their account in-app: "Espace gérant" → "Supprimer mon compte".
+Managers can request account deletion in-app: "Espace gérant" → "Supprimer mon
+compte" → confirm. The app submits the request, signs the user out, and shows
+"Votre demande a été prise en compte". The account and its data are then deleted
+by MatSafe.
 
 TELECONSULTATION
 The member side links to a teleconsultation service provided by an external partner
