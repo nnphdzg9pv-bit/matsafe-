@@ -164,7 +164,13 @@
   .pay-add svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
   .pay-go{flex:1;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-weight:800;font-size:15px;padding:14px;cursor:pointer;box-shadow:0 14px 30px -16px rgba(200,63,50,.7)}
   .pay-go:active{transform:scale(.99)}
-  .pay-go[disabled]{background:rgba(22,23,24,.12);color:var(--muted);box-shadow:none;pointer-events:none}
+  .pay-go[disabled],.pay-go.off{background:rgba(22,23,24,.12);color:var(--muted);box-shadow:none}
+  .pay-go[disabled]{pointer-events:none}
+  .pay-msg{min-height:0;margin:0 2px 8px;font-size:13px;line-height:1.4;text-align:center;color:var(--accent);font-weight:700}
+  .pay-msg:empty{display:none}
+  .pay-cgv.nudge{animation:cgvNudge .45s ease}
+  @keyframes cgvNudge{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+  @media (prefers-reduced-motion:reduce){.pay-cgv.nudge{animation:none}}
   body[data-screen="panier"] .pay-add{display:none}
   body.paybar-hide .paybar{display:none}   /* panier vide : on masque tout le bloc paiement */
 
@@ -340,9 +346,10 @@
     <div class="paybar-in">
       <div class="pay-total"><span id="payLabel">Montant total à payer</span><b id="payAmount">0,00 €</b></div>
       <div class="pay-cgv"><span class="cgv-t">J'accepte les <a href="apropos.html">Conditions Générales de vente</a></span><button class="sw" id="cgvToggle" type="button" role="switch" aria-checked="false" aria-label="J'accepte les Conditions Générales de vente"></button></div>
+      <div class="pay-msg" id="payMsg" role="alert" aria-live="assertive"></div>
       <div class="pay-btns">
         <button class="pay-add" id="addCart" type="button"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5H5l2.3 11.3a1.4 1.4 0 0 0 1.4 1.1h8.1a1.4 1.4 0 0 0 1.4-1.1L21 7.5H6"/></svg> Ajouter au panier</button>
-        <button class="pay-go" id="payGo" type="button" disabled>Continuer vers le paiement</button>
+        <button class="pay-go off" id="payGo" type="button">Continuer vers le paiement</button>
       </div>
     </div>
   </div>
@@ -458,7 +465,7 @@ function catalogName(pid){
 }
 
 /* ===== Rendu ===== */
-function msg(t,k){ const e=$('msg'); if(e){ e.className='msg'+(k?' '+k:''); e.textContent=t||''; } const e2=$('msg2'); if(e2){ e2.className='msg'+(k?' '+k:''); e2.textContent=t||''; } }
+function msg(t,k){ const pm=$('payMsg'); if(pm) pm.textContent=(k==='err')?(t||''):''; const e=$('msg'); if(e){ e.className='msg'+(k?' '+k:''); e.textContent=t||''; } const e2=$('msg2'); if(e2){ e2.className='msg'+(k?' '+k:''); e2.textContent=t||''; } }
 function renderSelected(){
   const p=products[selIdx]||FALLBACK[0];
   $('selName').textContent=p.main;
@@ -507,7 +514,10 @@ function renderPaybar(){
   $('payLabel').textContent = auto ? 'Prélevé à chaque livraison' : 'Montant total à payer';
   $('payGo').textContent = auto ? 'Mettre en place la livraison auto' : 'Continuer vers le paiement';
   const canPay = cgvOK && (screen==='panier' ? cart.length>0 : true);
-  $('payGo').disabled=!canPay;
+  // Le bouton reste cliquable pour pouvoir expliquer ce qui manque (CGV) ; il n'est vraiment désactivé que pendant un traitement.
+  $('payGo').disabled=!!busy;
+  $('payGo').classList.toggle('off', !canPay);
+  if(cgvOK && $('payMsg') && /Conditions/.test($('payMsg').textContent)) $('payMsg').textContent='';
   document.body.classList.toggle('paybar-hide', screen==='panier' && cart.length===0);
 }
 // Carte « Mode de livraison » (unique / automatique -10%) + options de fréquence.
@@ -745,6 +755,8 @@ $('addCart').addEventListener('click', ()=>{
   haptic('success'); showScreen('panier');
 });
 $('payGo').addEventListener('click', ()=>{
+  if(!cgvOK){ const pm=$('payMsg'); if(pm) pm.textContent='Acceptez les Conditions Générales de vente pour continuer.'; const c=document.querySelector('.pay-cgv'); if(c){ c.classList.remove('nudge'); void c.offsetWidth; c.classList.add('nudge'); } haptic('warning'); return; }
+  const pm0=$('payMsg'); if(pm0) pm0.textContent='';
   if(screen==='panier'){ if(!cart.length) return; commander(cart.map(c=>({ parfum:c.parfum, isTest:c.isTest, qty:c.qty }))); }
   else if(mode==='auto'){ commanderAuto(); }
   else { const p=products[selIdx]||FALLBACK[0]; commander([{ parfum:p.parfum, isTest:p.isTest, qty:qty }]); }
