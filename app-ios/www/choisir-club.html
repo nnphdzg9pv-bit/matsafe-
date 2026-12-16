@@ -7,6 +7,7 @@
 <title>MatSafe · Ton club</title>
 <link rel="stylesheet" href="barlow.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
   body{min-height:100vh}
   .cc{max-width:520px;margin:0 auto;padding:calc(var(--safe-t) + 18px) 18px calc(var(--safe-b) + 120px)}
@@ -19,9 +20,9 @@
   .cc-search{flex:1;display:none;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:0 16px;height:46px}
   .cc-search input{border:0;outline:0;background:transparent;font:inherit;font-size:16px;flex:1;min-width:0;color:var(--ink)}
   body.searching .cc-search{display:flex} body.searching .cc-city{display:none}
-  .cc-city{border:0;border-radius:999px;background:var(--card);display:inline-flex;align-items:center;gap:8px;padding:11px 18px;font:inherit;font-weight:700;font-size:16px;color:var(--ink)}
+  .cc-city{border:0;border-radius:999px;background:var(--card);display:inline-flex;align-items:center;gap:8px;padding:11px 14px;white-space:nowrap;min-width:0;overflow:hidden;font:inherit;font-weight:700;font-size:16px;color:var(--ink)}
   .cc-seg{display:inline-flex;background:#DCE0D9;border-radius:999px;padding:4px;flex:none}
-  .cc-seg button{border:0;background:transparent;font:inherit;padding:9px 16px;border-radius:999px;font-weight:700;color:#6b6e69;font-size:15px;cursor:pointer}
+  .cc-seg button{border:0;background:transparent;font:inherit;padding:9px 12px;border-radius:999px;font-weight:700;color:#6b6e69;font-size:15px;cursor:pointer}
   .cc-seg button.on{background:var(--card);color:var(--ink)}
   .cc-list{background:var(--card);border-radius:var(--r);box-shadow:0 8px 24px -16px rgba(0,0,0,.25);overflow:hidden}
   .cc-dh{font-size:14px;font-weight:600;color:#8D908A;padding:16px 18px 6px}
@@ -41,8 +42,8 @@
   .cc-foot .cc-cta{max-width:484px;margin:0 auto}
   .cc-note{font-size:13px;color:#8D908A;text-align:center;margin:14px 0 0}
   /* Fiche du club (feuille du bas) */
-  .cc-dim{position:fixed;inset:0;background:rgba(22,23,24,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
-  .cc-sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 18px calc(var(--safe-b) + 26px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:21}
+  .cc-dim{position:fixed;inset:0;background:rgba(22,23,24,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:1100}
+  .cc-sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 18px calc(var(--safe-b) + 26px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:1101}
   body.cc-open .cc-dim{opacity:1;pointer-events:auto} body.cc-open .cc-sheet{transform:none}
   .cc-grab{width:40px;height:5px;border-radius:5px;background:#C9CCC5;margin:0 auto 16px}
   .cc-fh{display:flex;align-items:center;gap:12px}
@@ -52,6 +53,13 @@
   .cc-stats div{flex:1;background:var(--card);border-radius:16px;padding:12px}
   .cc-stats b{display:block;font-size:20px}.cc-stats span{font-size:12px;color:#8D908A}
   .cc-other{display:block;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink2);margin-top:14px;padding:6px;cursor:pointer}
+  /* Carte */
+  .cc-map{height:calc(100vh - 330px);min-height:340px;border-radius:var(--r);overflow:hidden;background:#E3E6E0;box-shadow:0 8px 24px -16px rgba(0,0,0,.25)}
+  .cc-map .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7)}
+  .cc-pin{display:inline-block;white-space:nowrap;background:var(--accent);color:#fff;font:800 13px/1 Barlow,system-ui,sans-serif;padding:8px 11px;border-radius:999px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);position:relative;transform:translate(-50%,-100%);margin-top:-8px}
+  .cc-pin:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--accent)}
+  .cc-pin.on{background:var(--ink)} .cc-pin.on:after{border-top-color:var(--ink)}
+  .leaflet-div-icon{background:transparent;border:0}
   @media (prefers-reduced-motion:reduce){ .cc-sheet,.cc-dim{transition:none} }
 </style>
 </head>
@@ -66,12 +74,16 @@
   <div class="cc-bar">
     <button class="cc-city" id="cityBtn" type="button"><svg class="cc-ico" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="cityLbl">Toutes les villes</span></button>
     <label class="cc-search"><svg class="cc-ico" viewBox="0 0 24 24" style="color:#9A9D97"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Nom du club ou ville" autocomplete="off"></label>
-    <div class="cc-seg" role="tablist"><button type="button" class="on" id="tabList" role="tab">Liste</button><button type="button" id="tabScan" role="tab">Scanner</button></div>
+    <div class="cc-seg" role="tablist"><button type="button" class="on" id="tabList" role="tab">Liste</button><button type="button" id="tabMap" role="tab">Carte</button><button type="button" id="tabScan" role="tab">Scanner</button></div>
   </div>
 
   <div id="paneList">
     <div class="cc-list" id="list"><div class="cc-dh">Clubs labellisés MatSafe</div><div class="cc-empty">Chargement…</div></div>
     <p class="cc-note">Ton club est enregistré uniquement sur ce téléphone. Aucun compte n'est nécessaire.</p>
+  </div>
+  <div id="paneMap" hidden>
+    <div class="cc-map" id="map"></div>
+    <p class="cc-note">Touche un club sur la carte pour voir sa fiche.</p>
   </div>
   <div id="paneScan" hidden>
     <div class="cc-scan">
@@ -94,6 +106,7 @@
 </div>
 
 <script src="offline.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script>
 (function(){
   var MS={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
@@ -153,9 +166,32 @@
   }
 
   // Onglets Liste / Scanner
-  function tab(scan){ $('tabList').classList.toggle('on',!scan); $('tabScan').classList.toggle('on',scan); $('paneList').hidden=scan; $('paneScan').hidden=!scan; $('goBtn').parentNode.style.display=scan?'none':''; hap('light'); }
-  $('tabList').addEventListener('click', function(){ tab(false); });
-  $('tabScan').addEventListener('click', function(){ tab(true); });
+  function tab(w){ ['List','Map','Scan'].forEach(function(k){ $('tab'+k).classList.toggle('on',k===w); $('pane'+k).hidden=(k!==w); });
+    $('goBtn').parentNode.style.display=(w==='List')?'':'none'; hap('light'); if(w==='Map') initMap(); }
+  $('tabList').addEventListener('click', function(){ tab('List'); });
+  $('tabMap').addEventListener('click', function(){ tab('Map'); });
+  $('tabScan').addEventListener('click', function(){ tab('Scan'); });
+  // Carte : position des salles (la salle de démo n'a pas d'adresse, elle reste dans la liste).
+  var GEO={ 'cube-fight-club':[48.8573,2.3712] };
+  var map=null, pins={};
+  function initMap(){
+    if(!window.L){ $('map').innerHTML='<div class="cc-empty">Carte indisponible hors connexion. Utilise la liste.</div>'; return; }
+    if(map){ setTimeout(function(){ map.invalidateSize(); },60); drawPins(); return; }
+    map=L.map('map',{ zoomControl:false, attributionControl:true }).setView([48.8566,2.3522],12);
+    map.attributionControl.setPrefix(false);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ maxZoom:19, subdomains:'abcd',
+      attribution:'&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
+    setTimeout(function(){ map.invalidateSize(); },60);
+    drawPins();
+  }
+  function drawPins(){
+    if(!map) return; var pts=[];
+    Object.keys(pins).forEach(function(k){ map.removeLayer(pins[k]); }); pins={};
+    clubs.forEach(function(c){ var g=GEO[c.slug]; if(!g) return; pts.push(g);
+      var m=L.marker(g,{ icon:L.divIcon({ className:'', html:'<span class="cc-pin'+(c.slug===sel?' on':'')+'">'+esc(c.name)+'</span>', iconSize:[0,0] }) }).addTo(map);
+      m.on('click', function(){ openSheet(c.slug); drawPins(); }); pins[c.slug]=m; });
+    if(pts.length===1) map.setView(pts[0],14); else if(pts.length>1) map.fitBounds(pts,{ padding:[60,60] });
+  }
   // Recherche
   $('searchBtn').addEventListener('click', function(){ document.body.classList.toggle('searching'); if(document.body.classList.contains('searching')) setTimeout(function(){ $('q').focus(); },50); else { $('q').value=''; q=''; render(); } });
   $('q').addEventListener('input', function(){ q=$('q').value.trim().toLowerCase(); render(); });
