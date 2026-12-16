@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9ECE6">
+<title>MatSafe · Ton club</title>
+<link rel="stylesheet" href="barlow.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  body{min-height:100vh}
+  .cc{max-width:520px;margin:0 auto;padding:calc(var(--safe-t) + 18px) 18px calc(var(--safe-b) + 120px)}
+  .cc-top{display:flex;justify-content:space-between;align-items:center}
+  .cc-top h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.02em}
+  .cc-sub{margin:6px 2px 16px;color:var(--ink2);font-size:16px}
+  .cc-btn{width:48px;height:48px;border-radius:50%;background:var(--card);border:0;display:grid;place-items:center;box-shadow:0 6px 16px -10px rgba(0,0,0,.3);cursor:pointer;color:var(--ink)}
+  .cc-btn svg,.cc-ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .cc-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+  .cc-search{flex:1;display:none;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:0 16px;height:46px}
+  .cc-search input{border:0;outline:0;background:transparent;font:inherit;font-size:16px;flex:1;min-width:0;color:var(--ink)}
+  body.searching .cc-search{display:flex} body.searching .cc-city{display:none}
+  .cc-city{border:0;border-radius:999px;background:var(--card);display:inline-flex;align-items:center;gap:8px;padding:11px 18px;font:inherit;font-weight:700;font-size:16px;color:var(--ink)}
+  .cc-seg{display:inline-flex;background:#DCE0D9;border-radius:999px;padding:4px;flex:none}
+  .cc-seg button{border:0;background:transparent;font:inherit;padding:9px 16px;border-radius:999px;font-weight:700;color:#6b6e69;font-size:15px;cursor:pointer}
+  .cc-seg button.on{background:var(--card);color:var(--ink)}
+  .cc-list{background:var(--card);border-radius:var(--r);box-shadow:0 8px 24px -16px rgba(0,0,0,.25);overflow:hidden}
+  .cc-dh{font-size:14px;font-weight:600;color:#8D908A;padding:16px 18px 6px}
+  .cc-row{display:flex;align-items:center;gap:14px;padding:16px 18px;border-top:1px solid var(--line);cursor:pointer;width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit}
+  .cc-row:first-of-type{border-top:0}
+  .cc-n{font-weight:800;font-size:17px;letter-spacing:.01em;text-transform:uppercase}
+  .cc-c{font-size:14px;color:#8D908A;margin-top:2px}
+  .cc-r{margin-left:auto;color:#C3C6C0;flex:none}
+  .cc-sel{margin-left:auto;width:30px;height:30px;border-radius:50%;border:2px solid var(--accent);color:var(--accent);display:grid;place-items:center;flex:none}
+  .cc-sel svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .cc-empty{padding:22px 18px;color:#8D908A;font-size:15px;text-align:center}
+  .cc-scan{background:var(--card);border-radius:var(--r);padding:22px 18px;text-align:center;box-shadow:0 8px 24px -16px rgba(0,0,0,.25)}
+  .cc-scan p{color:var(--ink2);font-size:15px;margin:0 0 16px;line-height:1.4}
+  .cc-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
+  .cc-cta[disabled]{background:rgba(22,23,24,.12);color:var(--muted)}
+  .cc-foot{position:fixed;left:0;right:0;bottom:0;padding:14px 18px calc(var(--safe-b) + 18px);background:linear-gradient(180deg,rgba(233,236,230,0),var(--bg) 30%)}
+  .cc-foot .cc-cta{max-width:484px;margin:0 auto}
+  .cc-note{font-size:13px;color:#8D908A;text-align:center;margin:14px 0 0}
+  /* Fiche du club (feuille du bas) */
+  .cc-dim{position:fixed;inset:0;background:rgba(22,23,24,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+  .cc-sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 18px calc(var(--safe-b) + 26px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:21}
+  body.cc-open .cc-dim{opacity:1;pointer-events:auto} body.cc-open .cc-sheet{transform:none}
+  .cc-grab{width:40px;height:5px;border-radius:5px;background:#C9CCC5;margin:0 auto 16px}
+  .cc-fh{display:flex;align-items:center;gap:12px}
+  .cc-chip{width:44px;height:44px;border-radius:12px;background:#F8E3E0;color:var(--accent);display:grid;place-items:center;flex:none}
+  .cc-fn{font-size:24px;font-weight:800;letter-spacing:-.01em}
+  .cc-stats{display:flex;gap:10px;margin:14px 0}
+  .cc-stats div{flex:1;background:var(--card);border-radius:16px;padding:12px}
+  .cc-stats b{display:block;font-size:20px}.cc-stats span{font-size:12px;color:#8D908A}
+  .cc-other{display:block;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink2);margin-top:14px;padding:6px;cursor:pointer}
+  @media (prefers-reduced-motion:reduce){ .cc-sheet,.cc-dim{transition:none} }
+</style>
+</head>
+<body>
+<div class="cc">
+  <div class="cc-top">
+    <h1>Ton club</h1>
+    <button class="cc-btn" id="searchBtn" type="button" aria-label="Rechercher un club"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+  </div>
+  <p class="cc-sub">Choisis la salle où tu t'entraînes.</p>
+
+  <div class="cc-bar">
+    <button class="cc-city" id="cityBtn" type="button"><svg class="cc-ico" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="cityLbl">Toutes les villes</span></button>
+    <label class="cc-search"><svg class="cc-ico" viewBox="0 0 24 24" style="color:#9A9D97"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Nom du club ou ville" autocomplete="off"></label>
+    <div class="cc-seg" role="tablist"><button type="button" class="on" id="tabList" role="tab">Liste</button><button type="button" id="tabScan" role="tab">Scanner</button></div>
+  </div>
+
+  <div id="paneList">
+    <div class="cc-list" id="list"><div class="cc-dh">Clubs labellisés MatSafe</div><div class="cc-empty">Chargement…</div></div>
+    <p class="cc-note">Ton club est enregistré uniquement sur ce téléphone. Aucun compte n'est nécessaire.</p>
+  </div>
+  <div id="paneScan" hidden>
+    <div class="cc-scan">
+      <p>Scanne n'importe quel QR MatSafe collé dans ta salle (accueil, tatami, vestiaires) : l'app reconnaît ton club.</p>
+      <a class="cc-cta" href="scan.html?pick=club"><svg class="cc-ico" viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>Ouvrir l'appareil photo</a>
+    </div>
+  </div>
+</div>
+
+<div class="cc-foot"><button class="cc-cta" id="goBtn" type="button" disabled>Continuer</button></div>
+
+<div class="cc-dim" id="dim"></div>
+<div class="cc-sheet" id="sheet" role="dialog" aria-label="Ton club" aria-hidden="true">
+  <div class="cc-grab"></div>
+  <div class="cc-fh"><div class="cc-chip"><svg class="cc-ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div><div class="cc-fn" id="fName">—</div><div class="cc-c" id="fCity"></div></div></div>
+  <div class="cc-stats"><div><b id="fClean">—</b><span id="fCleanL">Dernier nettoyage</span></div><div><b>Labellisé</b><span>MatSafe</span></div></div>
+  <button class="cc-cta" id="confirmBtn" type="button">C'est mon club</button>
+  <button class="cc-other" id="otherBtn" type="button">Choisir un autre club</button>
+</div>
+
+<script src="offline.js"></script>
+<script>
+(function(){
+  var MS={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
+    anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo' };
+  function rpc(fn, body){ return fetch(MS.url+'/rest/v1/rpc/'+fn,{ method:'POST', headers:{ 'apikey':MS.anon,'Authorization':'Bearer '+MS.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error(fn+' '+r.status); return r.json(); }); }
+  // Repli si le serveur ne répond pas : les salles connues de l'app.
+  var FALLBACK=[ {slug:'cube-fight-club', name:'Le Cube Fight Club', city:'Paris'}, {slug:'demo-matsafe', name:'Salle de démo MatSafe', city:'Démo'} ];
+  var $=function(id){ return document.getElementById(id); };
+  function hap(k){ try{ var C=window.Capacitor; var H=C&&C.registerPlugin&&C.isNativePlatform&&C.isNativePlatform()?C.registerPlugin('Haptics'):null; if(H){ if(k==='success') H.notification({type:'SUCCESS'}); else H.impact({style:'LIGHT'}); } }catch(_){ } }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function cityOf(c){ return (c.city==='Demo'||c.city==='Démo'||c.slug==='demo-matsafe') ? 'Découvrir l’app' : (c.city||''); }
+
+  var clubs=[], sel=null, city='', q='';
+  try{ sel=localStorage.getItem('matsafe_club_slug'); }catch(_){ }
+
+  function render(){
+    var host=$('list'), rows=clubs.filter(function(c){
+      if(city && c.city!==city) return false;
+      if(!q) return true; var s=(c.name+' '+(c.city||'')).toLowerCase(); return s.indexOf(q)>=0;
+    });
+    var h='<div class="cc-dh">Clubs labellisés MatSafe</div>';
+    if(!rows.length) h+='<div class="cc-empty">Aucun club trouvé. Scanne le QR de ta salle.</div>';
+    rows.forEach(function(c){
+      var on=c.slug===sel;
+      h+='<button type="button" class="cc-row" data-slug="'+esc(c.slug)+'"><div><div class="cc-n">'+esc(c.name)+'</div><div class="cc-c">'+esc(cityOf(c))+'</div></div>'+
+         (on?'<span class="cc-sel"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>':'<svg class="cc-ico cc-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>')+'</button>';
+    });
+    host.innerHTML=h;
+    Array.prototype.forEach.call(host.querySelectorAll('.cc-row'), function(b){ b.addEventListener('click', function(){ openSheet(b.getAttribute('data-slug')); }); });
+    $('goBtn').disabled=!sel || !clubs.some(function(c){ return c.slug===sel; });
+  }
+
+  function openSheet(slug){
+    var c=clubs.filter(function(x){ return x.slug===slug; })[0]; if(!c) return;
+    hap('light'); sel=slug; render();
+    $('fName').textContent=c.name; $('fCity').textContent=cityOf(c);
+    $('fClean').textContent='…'; $('fCleanL').textContent='Dernier nettoyage';
+    document.body.classList.add('cc-open'); $('sheet').setAttribute('aria-hidden','false');
+    rpc('get_club_clean_home',{ p_slug:slug }).then(function(d){
+      var l=d&&(d.lastValidated||d.last); if(!l||!l.time){ $('fClean').textContent='—'; return; }
+      $('fClean').textContent=l.time;
+      var today=new Date(); var ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+      if(l.date && l.date!==ds){ var p=String(l.date).split('-'); $('fCleanL').textContent='Dernier nettoyage · le '+p[2]+'/'+p[1]; }
+    }).catch(function(){ $('fClean').textContent='—'; });
+  }
+  function closeSheet(){ document.body.classList.remove('cc-open'); $('sheet').setAttribute('aria-hidden','true'); }
+
+  function confirmClub(){
+    var c=clubs.filter(function(x){ return x.slug===sel; })[0]; if(!c) return;
+    hap('success');
+    try{
+      localStorage.setItem('matsafe_club_slug', c.slug); localStorage.setItem('matsafe_club_name', c.name);
+      localStorage.setItem('matsafe_club_chosen','1');
+      localStorage.setItem('matsafe_app_role','adherent'); localStorage.setItem('matsafe_space_chosen','1');
+    }catch(_){ }
+    location.replace('fighter.html');
+  }
+
+  // Onglets Liste / Scanner
+  function tab(scan){ $('tabList').classList.toggle('on',!scan); $('tabScan').classList.toggle('on',scan); $('paneList').hidden=scan; $('paneScan').hidden=!scan; $('goBtn').parentNode.style.display=scan?'none':''; hap('light'); }
+  $('tabList').addEventListener('click', function(){ tab(false); });
+  $('tabScan').addEventListener('click', function(){ tab(true); });
+  // Recherche
+  $('searchBtn').addEventListener('click', function(){ document.body.classList.toggle('searching'); if(document.body.classList.contains('searching')) setTimeout(function(){ $('q').focus(); },50); else { $('q').value=''; q=''; render(); } });
+  $('q').addEventListener('input', function(){ q=$('q').value.trim().toLowerCase(); render(); });
+  // Filtre ville (cycle simple sur les villes connues)
+  $('cityBtn').addEventListener('click', function(){
+    var cities=[]; clubs.forEach(function(c){ if(c.city && c.slug!=='demo-matsafe' && cities.indexOf(c.city)<0) cities.push(c.city); });
+    var all=[''].concat(cities), i=all.indexOf(city); city=all[(i+1)%all.length];
+    $('cityLbl').textContent=city||'Toutes les villes'; hap('light'); render();
+  });
+  $('goBtn').addEventListener('click', function(){ if(sel) openSheet(sel); });
+  $('confirmBtn').addEventListener('click', confirmClub);
+  $('otherBtn').addEventListener('click', closeSheet);
+  $('dim').addEventListener('click', closeSheet);
+
+  function load(list){
+    clubs=(list&&list.length?list:FALLBACK).map(function(c){ return { slug:c.slug, name:c.name, city:c.city }; });
+    // Démo toujours en dernier.
+    clubs.sort(function(a,b){ if(a.slug==='demo-matsafe') return 1; if(b.slug==='demo-matsafe') return -1; return a.name.localeCompare(b.name,'fr'); });
+    render();
+    // Retour du scan : ?slug=… → ouvre directement la fiche.
+    var m=/[?&]slug=([^&]+)/.exec(location.search); if(m){ openSheet(decodeURIComponent(m[1])); }
+  }
+  rpc('list_labelled_clubs',{}).then(load).catch(function(){ load(null); });
+})();
+</script>
+</body>
+</html>

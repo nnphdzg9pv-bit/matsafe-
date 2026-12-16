@@ -77,7 +77,9 @@
   document.querySelectorAll('.go[data-role]').forEach(function(b){
     b.addEventListener('click', function(){
       try{ localStorage.setItem('matsafe_app_role', b.getAttribute('data-role')); localStorage.setItem('matsafe_space_chosen','1'); }catch(_){ }
-      location.replace(b.getAttribute('data-go'));
+      var go=b.getAttribute('data-go');
+      if(b.getAttribute('data-role')==='adherent'){ var chosen=null; try{ chosen=localStorage.getItem('matsafe_club_chosen'); }catch(_){ } if(chosen!=='1') go='choisir-club.html'; }
+      location.replace(go);
     });
   });
 })();
