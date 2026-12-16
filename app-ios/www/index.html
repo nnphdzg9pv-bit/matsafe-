@@ -20,41 +20,67 @@
   }catch(_){ } })();
 </script>
 <style>
-  .choose-wrap{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;max-width:460px;margin:0 auto;padding:calc(var(--safe-t) + 30px) 24px calc(var(--safe-b) + 30px)}
-  .choose-logo{width:min(46vw,180px);height:auto;margin:0 auto}
-  .choose-title{font-size:27px;font-weight:800;letter-spacing:-.02em;margin:22px 0 5px}
-  .choose-sub{font-size:14px;color:var(--muted);margin:0 0 26px}
-  .choose-wrap .join-cards{width:100%}
+  html,body{height:100%}
+  body{margin:0;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  .splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;
+    padding:var(--safe-t) 0 var(--safe-b)}
+  .splash picture{display:block;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .splash-logo{width:min(66vw,300px);height:auto;display:block;animation:logoIn .7s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes logoIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+  body.open .splash picture{transform:translateY(-14vh) scale(.86)}
+  .hint{position:fixed;left:50%;bottom:calc(var(--safe-b) + 22px);width:46px;height:5px;margin-left:-23px;border-radius:5px;
+    background:var(--muted);opacity:.55;animation:pulse 1.8s ease-in-out 1s infinite;transition:opacity .2s}
+  @keyframes pulse{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:.75;transform:translateY(-4px)}}
+  body.open .hint{opacity:0;animation:none}
+  .veil{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .3s}
+  body.open .veil{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;
+    padding:12px 20px calc(var(--safe-b) + 22px);transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 -12px 40px -20px rgba(0,0,0,.35)}
+  body.open .sheet{transform:none}
+  .grab{width:38px;height:5px;border-radius:5px;background:rgba(22,23,24,.15);margin:0 auto 18px}
+  .go{display:block;width:100%;height:54px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;margin:0 0 12px}
+  .go.primary{background:var(--accent);color:#fff;border:0}
+  .go.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent);margin:0}
+  .go:active{transform:scale(.99)}
+  @media (prefers-color-scheme:dark){ .sheet{background:#1E1F21} .grab{background:rgba(255,255,255,.2)} }
+  @media (prefers-reduced-motion:reduce){ .splash-logo,.hint{animation:none} .splash picture,.sheet,.veil{transition:none} }
 </style>
 </head>
 <body>
-  <div class="choose-wrap">
+  <div class="splash" id="splash" role="button" tabindex="0" aria-label="Entrer dans MATSAFE">
     <picture>
       <source srcset="logo-matsafe-white.png" media="(prefers-color-scheme: dark)">
-      <img class="choose-logo" src="logo-matsafe.png" alt="MATSAFE" width="707" height="465">
+      <img class="splash-logo" src="logo-matsafe.png" alt="MATSAFE" width="707" height="465">
     </picture>
-    <h1 class="choose-title">Rejoignez votre club</h1>
-    <p class="choose-sub">Choisissez votre espace pour continuer</p>
-    <div class="join-cards">
-      <div class="join-card">
-        <span class="join-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></span>
-        <span class="join-q">Vous êtes adhérent ?</span>
-        <button class="join-btn" type="button" data-role="adherent" data-go="fighter.html">Je suis adhérent</button>
-      </div>
-      <div class="join-card">
-        <span class="join-ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-        <span class="join-q">Vous encadrez ?</span>
-        <button class="join-btn" type="button" data-role="staff" data-go="app.html">Je suis coach ou gérant</button>
-      </div>
-    </div>
+  </div>
+  <div class="hint" aria-hidden="true"></div>
+  <div class="veil" id="veil"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="Choisir votre espace" aria-hidden="true">
+    <div class="grab"></div>
+    <button class="go primary" type="button" data-role="adherent" data-go="fighter.html">Je suis adhérent</button>
+    <button class="go ghost" type="button" data-role="staff" data-go="app.html">Je suis coach ou gérant</button>
   </div>
 <script>
-  document.querySelectorAll('.join-btn[data-role]').forEach(function(b){
+(function(){
+  var body=document.body, sheet=document.getElementById('sheet');
+  function open(){ body.classList.add('open'); sheet.setAttribute('aria-hidden','false'); }
+  function close(){ body.classList.remove('open'); sheet.setAttribute('aria-hidden','true'); }
+  document.getElementById('splash').addEventListener('click', open);
+  document.getElementById('splash').addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+  document.getElementById('veil').addEventListener('click', close);
+  // Balayage vers le haut : ouvre ; vers le bas sur le panneau : ferme.
+  var y0=null;
+  document.addEventListener('touchstart', function(e){ y0=e.touches[0].clientY; }, {passive:true});
+  document.addEventListener('touchend', function(e){ if(y0==null) return; var dy=e.changedTouches[0].clientY-y0; y0=null;
+    if(dy<-40 && !body.classList.contains('open')) open(); else if(dy>60 && body.classList.contains('open')) close(); }, {passive:true});
+  document.querySelectorAll('.go[data-role]').forEach(function(b){
     b.addEventListener('click', function(){
       try{ localStorage.setItem('matsafe_app_role', b.getAttribute('data-role')); localStorage.setItem('matsafe_space_chosen','1'); }catch(_){ }
       location.replace(b.getAttribute('data-go'));
     });
   });
+})();
 </script>
 </body>
 </html>
