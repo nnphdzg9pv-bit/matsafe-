@@ -32,13 +32,14 @@
   .eyebrow.row{display:flex;align-items:center;justify-content:space-between}
   .eyebrow .all{border:0;background:none;color:var(--accent);font-family:inherit;font-weight:700;font-size:12px;letter-spacing:0;text-transform:none;cursor:pointer}
 
-  /* ===== Produit : bidon 5 L — photo 360° (36 vues white_00..35), fond transparent ===== */
-  .pz-hero{position:relative;display:flex;align-items:center;min-height:300px;margin:2px 0 2px}
-  .pz-stage{position:relative;flex:1 1 100%;height:300px;touch-action:none;cursor:grab;
+  /* ===== Produit : bidon 5 L noir (image fixe), fond transparent ===== */
+  .pz-hero{position:relative;display:flex;align-items:center;min-height:300px;margin:2px 0 16px}
+  .pz-stage{position:relative;flex:1 1 100%;height:300px;
     transform-origin:50% 52%;transition:transform .8s cubic-bezier(.34,.02,.18,1);will-change:transform}
-  .pz-stage.drag{cursor:grabbing}
   .pz-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
-    pointer-events:none;-webkit-user-drag:none;user-select:none}
+    pointer-events:none;-webkit-user-drag:none;user-select:none;
+    opacity:0;transform:scale(.92);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+  .pz-hero.arrived .pz-img{opacity:1;transform:none}
   .pz-args{position:absolute;top:50%;right:0;width:49%;transform:translateY(-50%);
     display:flex;flex-direction:column;gap:17px;opacity:0;pointer-events:none}
   .pz-hero.revealed .pz-stage{transform:translateX(-27%) scale(.78)}
@@ -47,8 +48,6 @@
   .pz-arg.in{opacity:1;transform:none}
   .pz-num{display:block;font-family:'Anton',var(--font);font-weight:400;font-size:32px;line-height:.9;letter-spacing:.4px;color:var(--accent)}
   .pz-txt{display:block;font-size:11.5px;line-height:1.3;color:var(--ink2);margin-top:4px}
-  .stage-hint{display:flex;align-items:center;justify-content:center;gap:7px;margin:4px 0 16px;color:var(--muted);font-size:12.5px;font-weight:600}
-  .stage-hint svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
   /* Réassurance */
   .pz-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:0 0 9px}
@@ -79,6 +78,7 @@
   /* Réduction des animations */
   @media (prefers-reduced-motion:reduce){
     .pz-stage{transition:none}
+    .pz-img{transition:none}
     .pz-arg{transition:none}
   }
 
@@ -237,7 +237,7 @@
     <div class="wrap">
       <div class="pz-hero" id="pzHero">
         <div class="pz-stage" id="pzStage">
-          <img class="pz-img" id="pzImg" src="img/bidon/white_00.webp" alt="Désinfectant MatSafe 5 L" width="672" height="820" draggable="false">
+          <img class="pz-img" id="pzImg" src="assets/produit-matsafe-5l-noir.png" alt="Désinfectant MatSafe 5 L — bidon noir" width="452" height="614" draggable="false">
         </div>
         <div class="pz-args" id="pzArgs" aria-hidden="true">
           <div class="pz-arg"><span class="pz-num">5 MIN</span><span class="pz-txt">Bactéricide et virucide (EN 1276 · EN 14476, à 2,5 %)</span></div>
@@ -245,7 +245,6 @@
           <div class="pz-arg"><span class="pz-num">4 EN 1</span><span class="pz-txt">Bactéries, virus, levures, champignons (champignons : 15 min à 5 %)</span></div>
         </div>
       </div>
-      <div class="stage-hint"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/></svg> Glissez pour tourner le produit</div>
 
       <div class="pz-trust">
         <span class="pz-tr"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Paiement sécurisé</span>
@@ -762,67 +761,27 @@ $('loginSheet').addEventListener('click', e=>{ if(e.target===$('loginSheet')) cl
 $('ordersClose').addEventListener('click', ()=>{ $('ordersSheet').classList.remove('on'); });
 $('ordersSheet').addEventListener('click', e=>{ if(e.target===$('ordersSheet')) $('ordersSheet').classList.remove('on'); });
 
-/* ===== Produit : bidon 5 L — photo 360° (36 vues), arrivée animée + arguments ===== */
+/* ===== Produit : bidon 5 L noir (image fixe) — petite apparition + arguments ===== */
 (function(){
-  const hero=$('pzHero'), stage=$('pzStage'), img=$('pzImg');
-  if(!hero||!stage||!img) return;
-  const N=36, BASE='img/bidon/white_';
-  const url=(i)=> BASE+('0'+(((i%N)+N)%N)).slice(-2)+'.webp';
+  const hero=$('pzHero'), args=$('pzArgs');
+  if(!hero) return;
   let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
-  let cur=0, fpos=0;
-  function setFrame(v){ const i=((Math.round(v)%N)+N)%N; if(i===cur) return; cur=i; img.src=url(i); }
 
-  /* Révélation : le bidon se décale + les 3 arguments apparaissent un par un */
-  let revealed=false;
+  /* Décalage du bidon + apparition des 3 arguments un par un */
   function reveal(){
-    if(revealed) return; revealed=true;
     hero.classList.add('revealed');
+    if(args) args.removeAttribute('aria-hidden');
     const list=hero.querySelectorAll('.pz-arg');
     if(reduce){ list.forEach(function(a){ a.classList.add('in'); }); return; }
     list.forEach(function(a,k){ setTimeout(function(){ a.classList.add('in'); }, 260+k*300); });
   }
 
-  /* Rotation au doigt + inertie */
-  let dragging=false, dragStarted=false, startX=0, startFpos=0, lastX=0, lastT=0, fvel=0, raf=0;
-  const SENS=7;
-  const nowMs=function(){ return (window.performance&&performance.now)?performance.now():Date.now(); };
-  const px=function(e){ return (e.touches&&e.touches[0])?e.touches[0].clientX:((e.changedTouches&&e.changedTouches[0])?e.changedTouches[0].clientX:e.clientX); };
-  function down(e){ dragStarted=true; dragging=true; stage.classList.add('drag'); if(raf) cancelAnimationFrame(raf);
-    startX=px(e); startFpos=fpos; lastX=startX; lastT=nowMs(); fvel=0; reveal(); }
-  function move(e){ if(!dragging) return; const x=px(e);
-    fpos=startFpos-(x-startX)/SENS; setFrame(fpos);
-    const t=nowMs(), dt=t-lastT; if(dt>0){ fvel=-((x-lastX)/SENS)/dt; } lastX=x; lastT=t;
-    if(e.cancelable && e.type==='touchmove') e.preventDefault(); }
-  function up(){ if(!dragging) return; dragging=false; stage.classList.remove('drag');
-    let last=nowMs();
-    (function glide(){ const t=nowMs(); let dt=t-last; if(dt>40) dt=40; last=t;
-      fpos+=fvel*dt; setFrame(fpos); fvel*=Math.pow(0.9, dt/16);
-      if(Math.abs(fvel)>0.0006) raf=requestAnimationFrame(glide); })(); }
-  stage.addEventListener('touchstart', function(e){ e.stopPropagation(); down(e); }, {passive:true});
-  stage.addEventListener('touchmove', move, {passive:false});
-  stage.addEventListener('touchend', up, {passive:true});
-  stage.addEventListener('touchcancel', up, {passive:true});
-  stage.addEventListener('mousedown', function(e){ e.preventDefault(); down(e); window.addEventListener('mousemove', move); window.addEventListener('mouseup', upOnce); });
-  function upOnce(){ up(); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', upOnce); }
-
-  /* Arrivée : 1 tour complet (lent → rapide → lent), fin sur la vue de face */
-  function introSpin(){
-    const dur=2500, t0=nowMs();
-    function ease(t){ return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }  // easeInOutCubic
-    (function step(){
-      if(revealed || dragStarted) return;            // l'utilisateur a pris la main
-      const t=Math.min((nowMs()-t0)/dur, 1);
-      setFrame(ease(t)*N);
-      if(t<1) requestAnimationFrame(step);
-      else { setFrame(0); fpos=0; setTimeout(reveal, 120); }
-    })();
+  if(reduce){ hero.classList.add('arrived'); reveal(); }
+  else {
+    // petite apparition (fondu + léger zoom), puis décalage + arguments
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ hero.classList.add('arrived'); }); });
+    setTimeout(reveal, 850);
   }
-
-  /* Préchargement des 36 vues, puis démarrage (ou direct en mode réduit) */
-  let started=false, nLoaded=0;
-  function begin(){ if(started) return; started=true; if(reduce){ setFrame(0); fpos=0; reveal(); } else introSpin(); }
-  for(let i=0;i<N;i++){ const im=new Image(); im.onload=im.onerror=function(){ if(++nLoaded===N) begin(); }; im.src=url(i); }
-  setTimeout(begin, 2600);   // sécurité réseau : démarre même si une vue traîne
 
   /* Bandeau -10% : met en avant la livraison automatique (choix existant inchangé) */
   const banner=$('pzSubBanner');
