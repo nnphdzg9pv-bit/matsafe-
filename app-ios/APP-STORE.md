@@ -154,3 +154,40 @@ aucun identifiant publicitaire).
 - Autorisation caméra : `npm run ios:perms` (après `npx cap add ios`).
 - Build : Xcode → Product → Archive → Distribute → App Store Connect → Upload.
 - Prérequis bloquant pour publier : **compte Apple Developer (99 $/an)**.
+
+---
+
+## 11. Réponse au Resolution Center (build 3 — si le build 2 a été rejeté)
+
+> À coller dans le **Resolution Center** d'App Store Connect en répondant au rejet.
+> Rédigée pour un rejet **Guideline 5.1.1(v) — Account deletion**. Si le motif réel
+> était différent, adapter le 1er paragraphe.
+
+```
+Hello, and thank you for your review.
+
+This build (version 1.0, build 3) adds an in-app account deletion option for
+manager accounts, addressing Guideline 5.1.1(v).
+
+How to find and test it:
+1. From the home screen, choose "Coach / Gérant", then "Espace gérant".
+2. Sign in with the demo manager account (see App Review Information):
+   Email:    apple.review@matsafe.fr
+   Password: (provided in App Review Information)
+3. On the manager dashboard, tap "Supprimer mon compte" (Delete my account),
+   then confirm in the dialog.
+4. The app submits the deletion request, signs the user out, and shows
+   "Votre demande a été prise en compte" (your request has been received).
+
+Notes:
+- Only manager accounts are account-based. The member side ("Adhérent") is
+  anonymous and requires no account, so it has nothing to delete.
+- Tapping "Supprimer mon compte" initiates deletion from within the app; the
+  account and its associated data are then permanently deleted by MatSafe.
+
+To browse test content without a real club, use the demo club: on the home
+screen tap the club-name chip, then tap "Salle de démo" (one tap, no code to
+type).
+
+Thank you — please let us know if you need anything else.
+```
