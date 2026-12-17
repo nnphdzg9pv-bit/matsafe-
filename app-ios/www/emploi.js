@@ -56,9 +56,9 @@ function renderList(){
     cs.forEach(function(c){
       html+='<div class="crow">'
         +'<div class="cl"><div class="ct">'+c.t+'</div><div class="cd">'+(c.dur||60)+' mins</div></div>'
-        +'<div class="cr"><div class="cn">'+esc(dispName(c.d).toUpperCase())+'<span class="ch">'+hearts(intensityOf(c.d))+'</span></div>'
+        +'<div class="cr"><div class="cn">'+esc(dispName(c.d).toUpperCase())+'</div>'
         +'<div class="cs">Tatami · '+levelOf(c.d)+'</div>'
-        +(c.cleanedAt?'<div class="clean">🧼 Tatami nettoyé à '+c.cleanedAt+'</div>':'')
+        +(c.cleanedAt?'<div class="clean"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Tatami nettoyé à '+c.cleanedAt+'</div>':'')
         +'</div></div>';
     });
     html+='</div>';
