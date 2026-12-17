@@ -32,14 +32,14 @@
   body.typing .res{display:block}
   /* Liste du bas */
   .bot{position:fixed;left:0;right:0;bottom:0;z-index:500;padding:0 12px calc(var(--safe-b) + 12px)}
-  .card{background:var(--card);border-radius:24px;box-shadow:0 -6px 30px -18px rgba(0,0,0,.35);overflow:hidden;max-width:520px;margin:0 auto}
+  .zc-card{background:var(--card);border-radius:24px;box-shadow:0 -6px 30px -18px rgba(0,0,0,.35);overflow:hidden;max-width:520px;margin:0 auto}
   .lab{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9A9D97;padding:16px 18px 4px}
   .rows{max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch}
   .row{display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;border-top:1px solid var(--line);width:100%;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
   .row:first-child{border-top:0}
-  .chip{width:40px;height:40px;border-radius:12px;background:#F8E3E0;color:var(--accent);display:grid;place-items:center;flex:none}
-  .chip.g{background:#ECEEEA;color:#5C5F5B}
-  .chip .ico{width:20px;height:20px}
+  .zc-chip{width:40px;height:40px;border-radius:12px;background:#F8E3E0;color:var(--accent);display:grid;place-items:center;flex:none}
+  .zc-chip.g{background:#ECEEEA;color:#5C5F5B}
+  .zc-chip .ico{width:20px;height:20px}
   .n{font-weight:800;font-size:16px}
   .c{font-size:13px;color:#8D908A;margin-top:2px}
   .d{margin-left:auto;font-size:13px;font-weight:700;color:var(--ink2);flex:none}
@@ -56,7 +56,7 @@
   .i-mid p{font-size:17px;line-height:1.45;color:var(--ink2);margin:0}
   .i-steps{margin:26px 0 0;display:grid;gap:10px}
   .i-step{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:14px 16px;font-weight:700;font-size:15px}
-  .i-step .chip{width:34px;height:34px;border-radius:10px}
+  .i-step .zc-chip{width:34px;height:34px;border-radius:10px}
   .i-in>*{opacity:0;transform:translateY(14px);animation:up .6s cubic-bezier(.2,.8,.2,1) forwards}
   .i-in>*:nth-child(2){animation-delay:.12s}.i-in>*:nth-child(3){animation-delay:.24s}.i-in>*:nth-child(4){animation-delay:.36s}
   .i-steps .i-step{opacity:0;transform:translateY(10px);animation:up .5s cubic-bezier(.2,.8,.2,1) forwards}
@@ -67,16 +67,16 @@
   .lnk.sm{font-size:13px;color:#9A9D97;padding-top:8px}
   /* Fiche du club */
   .dim{position:fixed;inset:0;background:rgba(22,23,24,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:1100}
-  .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 18px calc(var(--safe-b) + 26px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:1101}
-  body.open .dim{opacity:1;pointer-events:auto} body.open .sheet{transform:none}
+  .zc-sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 18px calc(var(--safe-b) + 26px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:1101}
+  body.open .dim{opacity:1;pointer-events:auto} body.open .zc-sheet{transform:none}
   .grab{width:40px;height:5px;border-radius:5px;background:#C9CCC5;margin:0 auto 16px}
   .fh{display:flex;align-items:center;gap:12px}
-  .fh .chip{width:44px;height:44px}
+  .fh .zc-chip{width:44px;height:44px}
   .fn{font-size:24px;font-weight:800;letter-spacing:-.01em}
   .stats{display:flex;gap:10px;margin:14px 0}
   .stats div{flex:1;background:var(--card);border-radius:16px;padding:12px}
   .stats b{display:block;font-size:20px}.stats span{font-size:12px;color:#8D908A}
-  @media (prefers-reduced-motion:reduce){ .intro,.sheet,.dim{transition:none} .pin{animation:none;opacity:1} .i-in>*,.i-steps .i-step{animation:none;opacity:1;transform:none} }
+  @media (prefers-reduced-motion:reduce){ .intro,.zc-sheet,.dim{transition:none} .pin{animation:none;opacity:1} .i-in>*,.i-steps .i-step{animation:none;opacity:1;transform:none} }
 </style>
 </head>
 <body>
@@ -92,7 +92,7 @@
 <a class="rnd back" id="backBtn" href="fighter.html" aria-label="Retour"><svg class="ico" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
 <button class="rnd" id="locBtn" type="button" aria-label="Me localiser" style="position:fixed;right:16px;top:calc(var(--safe-t) + 70px);z-index:500"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
 
-<div class="bot" id="bot"><div class="card"><div class="lab" id="lab">Clubs labellisés MatSafe</div><div class="rows" id="rows"><div class="none">Chargement…</div></div></div></div>
+<div class="bot" id="bot"><div class="zc-card"><div class="lab" id="lab">Clubs labellisés MatSafe</div><div class="rows" id="rows"><div class="none">Chargement…</div></div></div></div>
 
 <!-- Intro du premier lancement -->
 <div class="intro" id="intro" hidden>
@@ -102,9 +102,9 @@
       <h1>Trouve<br>ton club</h1>
       <p>Les salles labellisées MatSafe autour de toi, sur la carte.</p>
       <div class="i-steps">
-        <div class="i-step"><span class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Les clubs près de chez toi</div>
-        <div class="i-step"><span class="chip"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>Ou tape le nom de ton club</div>
-        <div class="i-step"><span class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg></span>Ou scanne le QR de ta salle</div>
+        <div class="i-step"><span class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Les clubs près de chez toi</div>
+        <div class="i-step"><span class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>Ou tape le nom de ton club</div>
+        <div class="i-step"><span class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg></span>Ou scanne le QR de ta salle</div>
       </div>
     </div>
     <div>
@@ -117,9 +117,9 @@
 </div>
 
 <div class="dim" id="dim"></div>
-<div class="sheet" id="sheet" role="dialog" aria-label="Ton club" aria-hidden="true">
+<div class="zc-sheet" id="zcsheet" role="dialog" aria-label="Ton club" aria-hidden="true">
   <div class="grab"></div>
-  <div class="fh"><div class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+  <div class="fh"><div class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
     <div><div class="fn" id="fName">—</div><div class="c" id="fCity"></div></div></div>
   <div class="stats"><div><b id="fClean">—</b><span id="fCleanL">Dernier nettoyage</span></div><div><b>Labellisé</b><span>MatSafe</span></div></div>
   <button class="cta" id="confirmBtn" type="button">C'est mon club</button>
@@ -127,6 +127,7 @@
 </div>
 
 <script src="offline.js"></script>
+<script>window.L_DISABLE_3D=true;</script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>
 (function(){
@@ -147,8 +148,8 @@
   function cityOf(c){ return c.slug==='demo-matsafe' ? 'Découvrir l’app' : (c.city||''); }
   function km(a,b){ var R=6371,t=Math.PI/180,dl=(b[0]-a[0])*t,dg=(b[1]-a[1])*t,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dg/2)*Math.sin(dg/2); return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)); }
   function fmtKm(d){ return d<1 ? Math.round(d*1000/50)*50+' m' : (d<10 ? d.toFixed(1).replace('.',',') : Math.round(d))+' km'; }
-  var CHIP='<span class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>';
-  var CHIP_DEMO='<span class="chip g"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>';
+  var CHIP='<span class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>';
+  var CHIP_DEMO='<span class="zc-chip g"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>';
 
   var clubs=[], sel=ls('matsafe_club_slug'), me=null, map=null, pins={}, meMark=null;
   if(ls('matsafe_club_chosen')==='1') document.body.classList.add('canback');
@@ -162,8 +163,10 @@
               ['https://tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom:19, attribution:'&copy; OpenStreetMap' }] ];
     function base(i){
       var ok=0, ko=0, lay=L.tileLayer(SRC[i][0],SRC[i][1]).addTo(map);
-      lay.on('tileload', function(e){ ok++; if(ok===1) setTimeout(function(){ try{ var el=$('map'), r=el.getBoundingClientRect(), tr=e.tile.getBoundingClientRect(), cs=getComputedStyle(e.tile);
-        diag('src'+i+' boite '+Math.round(r.width)+'x'+Math.round(r.height)+' tuile '+Math.round(tr.left)+','+Math.round(tr.top)+' '+Math.round(tr.width)+'x'+Math.round(tr.height)+' op='+cs.opacity+' nb='+el.querySelectorAll('.leaflet-tile').length+' pane='+getComputedStyle(el.querySelector('.leaflet-pane')).position); }catch(x){ diag('err '+x); } },1500); });
+      lay.on('tileload', function(){ ok++; if(ok===1) setTimeout(function(){ try{ var el=$('map'), r=el.getBoundingClientRect();
+        var ts=el.querySelectorAll('img.leaflet-tile-loaded'), t=ts[0], tr=t?t.getBoundingClientRect():{}, cs=t?getComputedStyle(t):{};
+        var top=document.elementFromPoint(innerWidth/2, innerHeight/2), tp=el.querySelector('.leaflet-tile-pane');
+        diag('v3 src'+i+' 3d='+(L.Browser.any3d)+' boite '+Math.round(r.width)+'x'+Math.round(r.height)+' charg='+ts.length+' t1 '+Math.round(tr.left||0)+','+Math.round(tr.top||0)+' '+Math.round(tr.width||0)+'x'+Math.round(tr.height||0)+' op='+cs.opacity+' vis='+cs.visibility+' nw='+(t&&t.naturalWidth)+' pane_op='+(tp&&getComputedStyle(tp).opacity)+' dessus='+(top&&(top.tagName+'.'+String(top.className).slice(0,40)))); }catch(x){ diag('err '+x); } },3000); });
       lay.on('tileerror', function(){ ko++; if(ko===1) diag('tuile KO src'+i); if(!ok && ko>=3 && i+1<SRC.length){ map.removeLayer(lay); base(i+1); } });
     }
     base(0);
@@ -230,7 +233,7 @@
     hap('light'); sel=slug; drawPins();
     $('fName').textContent=c.name; $('fCity').textContent=cityOf(c)+((me&&GEO[slug])?' · '+fmtKm(km(me,GEO[slug])):'');
     $('fClean').textContent='…'; $('fCleanL').textContent='Dernier nettoyage';
-    document.body.classList.add('open'); $('sheet').setAttribute('aria-hidden','false');
+    document.body.classList.add('open'); $('zcsheet').setAttribute('aria-hidden','false');
     rpc('get_club_clean_home',{ p_slug:slug }).then(function(d){
       var l=d&&(d.lastValidated||d.last); if(!l||!l.time){ $('fClean').textContent='—'; return; }
       $('fClean').textContent=l.time;
@@ -238,7 +241,7 @@
       if(l.date && l.date!==ds){ var p=String(l.date).split('-'); $('fCleanL').textContent='Dernier nettoyage · le '+p[2]+'/'+p[1]; }
     }).catch(function(){ $('fClean').textContent='—'; });
   }
-  function closeSheet(){ document.body.classList.remove('open'); $('sheet').setAttribute('aria-hidden','true'); }
+  function closeSheet(){ document.body.classList.remove('open'); $('zcsheet').setAttribute('aria-hidden','true'); }
   function confirmClub(){
     var c=clubs.filter(function(x){ return x.slug===sel; })[0]; if(!c) return;
     hap('success');
