@@ -156,8 +156,25 @@
   if(ls('matsafe_club_chosen')==='1') document.body.classList.add('canback');
 
   // ---------- Carte ----------
-  // Fond de carte OpenFreeMap (libre, sans clé), style clair « Positron ».
-  var STYLE='https://tiles.openfreemap.org/styles/positron';
+  // Fond de carte OpenFreeMap (libre, sans clé), style coloré « Liberty », teintes ajustées à la DA MatSafe.
+  var STYLE='https://tiles.openfreemap.org/styles/liberty';
+  function tune(){
+    try{
+      var Ls=map.getStyle().layers||[];
+      Ls.forEach(function(l){
+        var id=l.id, t=l.type;
+        function P(k,v){ try{ map.setPaintProperty(id,k,v); }catch(_){ } }
+        if(t==='background') P('background-color','#EEF0EA');
+        else if(t==='fill' && /water/.test(id)) P('fill-color','#A9D2EC');
+        else if(t==='line' && /waterway/.test(id)) P('line-color','#A9D2EC');
+        else if(t==='fill' && /park|grass|wood|forest|landcover|pitch|garden|cemetery/.test(id)) { P('fill-color','#CFE6C0'); P('fill-opacity',0.9); }
+        else if(t==='fill' && /building/.test(id)) P('fill-color','#E1E2DB');
+        else if(t==='fill-extrusion') P('fill-extrusion-color','#E1E2DB');
+        else if(t==='symbol' && /place|city|town|village|suburb|quarter|neighbourhood/.test(id)){ P('text-color','#161718'); P('text-halo-color','rgba(255,255,255,.9)'); P('text-halo-width',1.6); }
+        else if(t==='symbol' && /road|street|highway/.test(id)){ P('text-color','#5C5F5B'); }
+      });
+    }catch(x){ diag('tune '+x); }
+  }
   function ll(g){ return [g[1],g[0]]; }
   function initMap(){
     if(!window.maplibregl){ diag('pas de MapLibre'); return; }
@@ -165,7 +182,7 @@
       map=new maplibregl.Map({ container:'map', style:STYLE, center:ll(PARIS), zoom:11, attributionControl:{ compact:true }, pitchWithRotate:false, dragRotate:false, touchPitch:false });
       map.touchZoomRotate.disableRotation();
       var t0=Date.now();
-      map.on('load', function(){ diag('ml ok '+(Date.now()-t0)+'ms'); });
+      map.on('load', function(){ tune(); diag('ml ok liberty '+(Date.now()-t0)+'ms'); });
       map.on('error', function(e){ diag('ml err '+(e&&e.error&&e.error.message)); });
       map.on('click', function(){ document.body.classList.remove('typing'); $('q').blur(); });
     }catch(x){ diag('ml init '+x); map=null; }
