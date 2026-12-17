@@ -13,6 +13,8 @@
   .ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   /* Carte plein écran */
   #map{position:fixed;inset:0;background:#E3E6E0;z-index:0}
+  /* Leaflet 1.9 additionne les tuiles au fond (plus-lighter) : sur iPhone la carte devient blanche. */
+  #map img.leaflet-tile{mix-blend-mode:normal!important}
   #map .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7);margin-bottom:calc(var(--sheetH,0px) + 4px)}
   .leaflet-div-icon{background:transparent;border:0}
   .pin{display:inline-block;white-space:nowrap;background:var(--accent);color:#fff;font:800 13px/1 Barlow,system-ui,sans-serif;padding:8px 11px;border-radius:999px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);position:relative;transform:translate(-50%,-100%);margin-top:-8px;opacity:0;animation:drop .45s cubic-bezier(.2,.9,.3,1.3) forwards}
