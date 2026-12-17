@@ -117,3 +117,6 @@ body.ms-skin .feat-card{flex-basis:64%;height:330px}
 body.ms-skin .v3d-ico{width:58%}
 body.ms-skin .bub-word{font-size:52px}
 body.ms-skin .fc-kry{font-size:70px}
+
+/* ---- En-tête d'accueil : nom du club seul, sans pictogramme ---- */
+body.ms-skin .hh-logo{display:none}
