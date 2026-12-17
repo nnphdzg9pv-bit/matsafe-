@@ -103,9 +103,8 @@
 <div class="dim" id="dim"></div>
 <div class="zc-sheet" id="zcsheet" role="dialog" aria-label="Ton club" aria-hidden="true">
   <div class="grab"></div>
-  <div class="fh"><div class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+  <div class="fh" style="margin-bottom:20px"><div class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
     <div><div class="fn" id="fName">—</div><div class="c" id="fCity"></div></div></div>
-  <div class="stats"><div><b id="fClean">—</b><span id="fCleanL">Dernier nettoyage</span></div><div><b>Labellisé</b><span>MatSafe</span></div></div>
   <button class="cta" id="confirmBtn" type="button">C'est mon club</button>
   <button class="lnk" id="otherBtn" type="button">Choisir un autre club</button>
 </div>
@@ -247,14 +246,7 @@
     var c=clubs.filter(function(x){ return x.slug===slug; })[0]; if(!c) return;
     hap('light'); sel=slug; drawPins();
     $('fName').textContent=c.name; $('fCity').textContent=cityOf(c)+((me&&GEO[slug])?' · '+fmtKm(km(me,GEO[slug])):'');
-    $('fClean').textContent='…'; $('fCleanL').textContent='Dernier nettoyage';
     document.body.classList.add('open'); $('zcsheet').setAttribute('aria-hidden','false');
-    rpc('get_club_clean_home',{ p_slug:slug }).then(function(d){
-      var l=d&&(d.lastValidated||d.last); if(!l||!l.time){ $('fClean').textContent='—'; return; }
-      $('fClean').textContent=l.time;
-      var t=new Date(), ds=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
-      if(l.date && l.date!==ds){ var p=String(l.date).split('-'); $('fCleanL').textContent='Dernier nettoyage · le '+p[2]+'/'+p[1]; }
-    }).catch(function(){ $('fClean').textContent='—'; });
   }
   function closeSheet(){ document.body.classList.remove('open'); $('zcsheet').setAttribute('aria-hidden','true'); }
   function confirmClub(){
