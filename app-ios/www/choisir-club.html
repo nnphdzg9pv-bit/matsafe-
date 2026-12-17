@@ -138,7 +138,7 @@
   var FALLBACK=[ {slug:'cube-fight-club', name:'Le Cube Fight Club', city:'Paris'}, {slug:'demo-matsafe', name:'Salle de démo MatSafe', city:'Démo'} ];
   var NICE={ 'cube-fight-club':'Le Cube Fight Club', 'demo-matsafe':'Salle de démo MatSafe' };
   // Position des salles (la salle de démo n'a pas d'adresse : liste seulement).
-  var GEO={ 'cube-fight-club':[48.8573,2.3712] };
+  var GEO={ 'cube-fight-club':[48.8559,2.3699] }; // 21-23 bd Richard-Lenoir, 75011
   var FR=[46.6,2.4], PARIS=[48.8566,2.3522];
   var $=function(id){ return document.getElementById(id); };
   function hap(k){ try{ var C=window.Capacitor; var H=C&&C.registerPlugin&&C.isNativePlatform&&C.isNativePlatform()?C.registerPlugin('Haptics'):null; if(H){ if(k==='success') H.notification({type:'SUCCESS'}); else H.impact({style:'LIGHT'}); } }catch(_){ } }
