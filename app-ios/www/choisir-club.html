@@ -51,19 +51,16 @@
   /* Intro (premier lancement) */
   .intro{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--safe-t) + 26px) 24px calc(var(--safe-b) + 24px);transition:transform .7s cubic-bezier(.7,0,.2,1),opacity .5s}
   .intro.gone{transform:translateY(-104%);opacity:.6;pointer-events:none}
-  .i-logo{width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;color:#fff}
-  .i-logo .ico{width:24px;height:24px;stroke-width:2.2}
-  .i-mid{margin:auto 0}
-  .i-mid h1{font-size:44px;line-height:1.02;font-weight:800;letter-spacing:-.025em;margin:0 0 14px}
-  .i-mid p{font-size:17px;line-height:1.45;color:var(--ink2);margin:0}
-  .i-steps{margin:26px 0 0;display:grid;gap:10px}
-  .i-step{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:14px 16px;font-weight:700;font-size:15px}
-  .i-step .zc-chip{width:34px;height:34px;border-radius:10px}
-  .i-in>*{opacity:0;transform:translateY(14px);animation:up .6s cubic-bezier(.2,.8,.2,1) forwards}
-  .i-in>*:nth-child(2){animation-delay:.12s}.i-in>*:nth-child(3){animation-delay:.24s}.i-in>*:nth-child(4){animation-delay:.36s}
-  .i-steps .i-step{opacity:0;transform:translateY(10px);animation:up .5s cubic-bezier(.2,.8,.2,1) forwards}
-  .i-steps .i-step:nth-child(1){animation-delay:.5s}.i-steps .i-step:nth-child(2){animation-delay:.62s}.i-steps .i-step:nth-child(3){animation-delay:.74s}
+  .i-anim{position:relative;flex:1;display:grid;place-items:center}
+  .i-pin{position:relative;z-index:2;width:96px;height:96px;border-radius:30px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 18px 40px -18px rgba(200,63,50,.7);animation:bob 2.4s ease-in-out infinite}
+  .i-pin .ico{width:46px;height:46px;stroke-width:2}
+  .ring{position:absolute;width:96px;height:96px;border-radius:50%;border:2px solid rgba(200,63,50,.45);animation:pulse 2.4s cubic-bezier(.2,.6,.3,1) infinite;opacity:0}
+  .ring.r2{animation-delay:.8s}.ring.r3{animation-delay:1.6s}
+  @keyframes pulse{0%{transform:scale(.9);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .i-bot{opacity:0;transform:translateY(14px);animation:up .6s .3s cubic-bezier(.2,.8,.2,1) forwards}
   @keyframes up{to{opacity:1;transform:none}}
+  .res .sec{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9A9D97;padding:12px 18px 2px}
   .cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
   .lnk{display:block;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink2);padding:14px 6px 4px;cursor:pointer;font-size:15px}
   .lnk.sm{font-size:13px;color:#9A9D97;padding-top:8px}
@@ -78,7 +75,7 @@
   .stats{display:flex;gap:10px;margin:14px 0}
   .stats div{flex:1;background:var(--card);border-radius:16px;padding:12px}
   .stats b{display:block;font-size:20px}.stats span{font-size:12px;color:#8D908A}
-  @media (prefers-reduced-motion:reduce){ .intro,.zc-sheet,.dim{transition:none} .pin{animation:none;opacity:1} .i-in>*,.i-steps .i-step{animation:none;opacity:1;transform:none} }
+  @media (prefers-reduced-motion:reduce){ .intro,.zc-sheet,.dim{transition:none} .pin{animation:none;opacity:1} .ring,.i-pin{animation:none} .i-bot{animation:none;opacity:1;transform:none} }
 </style>
 </head>
 <body>
@@ -86,7 +83,7 @@
 
 <div class="top">
   <div class="srch">
-    <label class="sbox"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rechercher ton club" autocomplete="off" enterkeyhint="search"></label>
+    <label class="sbox"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Ton club ou une ville" autocomplete="off" enterkeyhint="search"></label>
     <div class="res" id="res"></div>
   </div>
   <a class="rnd red" href="scan.html?pick=club" aria-label="Scanner le QR de ma salle"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg></a>
@@ -96,25 +93,15 @@
 
 <div class="bot" id="bot"><div class="zc-card"><div class="lab" id="lab">Clubs labellisés MatSafe</div><div class="rows" id="rows"><div class="none">Chargement…</div></div></div></div>
 
-<!-- Intro du premier lancement -->
+<!-- Intro du premier lancement : une animation + un bouton -->
 <div class="intro" id="intro" hidden>
-  <div class="i-in" style="display:flex;flex-direction:column;flex:1">
-    <div class="i-logo"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-    <div class="i-mid">
-      <h1>Trouve<br>ton club</h1>
-      <p>Les salles labellisées MatSafe autour de toi, sur la carte.</p>
-      <div class="i-steps">
-        <div class="i-step"><span class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Les clubs près de chez toi</div>
-        <div class="i-step"><span class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>Ou tape le nom de ton club</div>
-        <div class="i-step"><span class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg></span>Ou scanne le QR de ta salle</div>
-      </div>
-    </div>
-    <div>
-      <button class="cta" id="geoYes" type="button">Autoriser la localisation</button>
-      <button class="lnk" id="geoNo" type="button">Plus tard</button>
-      <p style="font-size:12px;color:#9A9D97;text-align:center;margin:6px 0 0;line-height:1.4">Ta position reste sur ton téléphone. Elle sert seulement à centrer la carte.</p>
-      <button class="lnk sm" id="coach" type="button">Je suis coach ou gérant</button>
-    </div>
+  <div class="i-anim" aria-hidden="true">
+    <span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span>
+    <span class="i-pin"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+  </div>
+  <div class="i-bot">
+    <button class="cta" id="geoYes" type="button">Autoriser la localisation</button>
+    <button class="lnk sm" id="coach" type="button">Je suis coach ou gérant</button>
   </div>
 </div>
 
@@ -234,13 +221,29 @@
     $('rows').innerHTML=h||'<div class="none">Aucun club pour le moment.</div>'; bind($('rows'));
     try{ document.documentElement.style.setProperty('--sheetH', $('bot').offsetHeight+'px'); }catch(_){ }
   }
+  // Recherche : les clubs par leur nom, et toutes les villes de France (Base Adresse Nationale, sans clé).
+  var places=[], qT=null, qSeq=0;
+  var PIN_ICO='<span class="zc-chip g"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>';
   function renderSearch(){
     var q=$('q').value.trim().toLowerCase();
-    if(!q){ document.body.classList.remove('typing'); return; }
+    if(!q){ document.body.classList.remove('typing'); places=[]; return; }
     document.body.classList.add('typing');
     var rows=sorted().filter(function(c){ return (c.name+' '+(c.city||'')).toLowerCase().indexOf(q)>=0; });
-    var h=''; rows.forEach(function(c){ h+=rowHtml(c); });
-    $('res').innerHTML=h||'<div class="none">Aucun club trouvé. Il n’est peut-être pas encore labellisé : scanne le QR de ta salle si elle en a un.</div>'; bind($('res'));
+    var h=''; if(rows.length){ h+='<div class="sec">Clubs</div>'; rows.forEach(function(c){ h+=rowHtml(c); }); }
+    if(places.length){ h+='<div class="sec">Villes</div>'; places.forEach(function(p,k){ h+='<button type="button" class="row" data-place="'+k+'">'+PIN_ICO+'<div><div class="n">'+esc(p.name)+'</div><div class="c">'+esc(p.ctx)+'</div></div></button>'; }); }
+    $('res').innerHTML=h||'<div class="none">Recherche…</div>'; bind($('res'));
+    Array.prototype.forEach.call($('res').querySelectorAll('[data-place]'), function(b){ b.addEventListener('click', function(){ var p=places[+b.getAttribute('data-place')]; document.body.classList.remove('typing'); $('q').blur(); hap('light'); if(map) map.flyTo({ center:[p.lon,p.lat], zoom:12, duration:1200 }); }); });
+  }
+  function searchPlaces(){
+    var q=$('q').value.trim(); clearTimeout(qT);
+    if(q.length<2){ places=[]; renderSearch(); return; }
+    qT=setTimeout(function(){ var my=++qSeq;
+      fetch('https://api-adresse.data.gouv.fr/search/?type=municipality&limit=5&q='+encodeURIComponent(q)).then(function(r){ return r.json(); }).then(function(d){
+        if(my!==qSeq) return;
+        places=((d&&d.features)||[]).map(function(f){ var pr=f.properties||{}; return { name:pr.city||pr.name||pr.label, ctx:(pr.postcode?pr.postcode+' · ':'')+(pr.context||'').split(',').slice(1).join(',').trim(), lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1] }; });
+        renderSearch();
+      }).catch(function(){ if(my===qSeq){ places=[]; renderSearch(); } });
+    },250);
   }
   function focusClub(slug){ var g=GEO[slug]; if(map&&g) map.flyTo({ center:ll(g), zoom:15, duration:900 }); }
 
@@ -279,12 +282,13 @@
   function endIntro(){ ls('matsafe_geo_asked','1'); $('intro').classList.add('gone'); setTimeout(function(){ $('intro').hidden=true; },750); drawPins(); }
   var wantIntro=/[?&]intro=1/.test(location.search) || ls('matsafe_geo_asked')!=='1';
   if(wantIntro && !/[?&]slug=/.test(location.search)){ $('intro').hidden=false; }
-  $('geoYes').addEventListener('click', function(){ hap('light'); locate(true); endIntro(); });
-  $('geoNo').addEventListener('click', function(){ endIntro(); frame(true); });
+  $('geoYes').addEventListener('click', function(){ hap('light'); $('geoYes').disabled=true;
+    var done=false; function fin(){ if(done) return; done=true; endIntro(); if(!me) frame(true); }
+    locate(true, fin); setTimeout(fin, 12000); });
   $('coach').addEventListener('click', function(){ ls('matsafe_app_role','staff'); ls('matsafe_space_chosen','1'); location.replace('app.html'); });
 
   // ---------- Événements ----------
-  $('q').addEventListener('input', renderSearch);
+  $('q').addEventListener('input', function(){ renderSearch(); searchPlaces(); });
   $('q').addEventListener('focus', function(){ if($('q').value.trim()) document.body.classList.add('typing'); });
   $('locBtn').addEventListener('click', function(){ hap('light'); if(me){ frame(true); } else locate(true); });
   $('confirmBtn').addEventListener('click', confirmClub);
