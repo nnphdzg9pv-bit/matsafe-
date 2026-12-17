@@ -111,3 +111,9 @@ body.ms-skin .cc-social .sq svg{width:17px;height:17px;stroke:currentColor;strok
 body.ms-skin .cc-badge svg{width:13px;height:13px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
 @media (prefers-reduced-motion:reduce){ .sk{animation:none} .sk-in{animation:none} }
+
+/* ---- Vedettes : taille « Moyen » (≈ -25 %), on voit la carte suivante ---- */
+body.ms-skin .feat-card{flex-basis:64%;height:330px}
+body.ms-skin .v3d-ico{width:58%}
+body.ms-skin .bub-word{font-size:52px}
+body.ms-skin .fc-kry{font-size:70px}
