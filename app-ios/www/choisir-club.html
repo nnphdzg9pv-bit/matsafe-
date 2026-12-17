@@ -9,100 +9,121 @@
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
-  body{min-height:100vh}
-  .cc{max-width:520px;margin:0 auto;padding:calc(var(--safe-t) + 18px) 18px calc(var(--safe-b) + 120px)}
-  .cc-top{display:flex;justify-content:space-between;align-items:center}
-  .cc-top h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.02em}
-  .cc-sub{margin:6px 2px 16px;color:var(--ink2);font-size:16px}
-  .cc-btn{width:48px;height:48px;border-radius:50%;background:var(--card);border:0;display:grid;place-items:center;box-shadow:0 6px 16px -10px rgba(0,0,0,.3);cursor:pointer;color:var(--ink)}
-  .cc-btn svg,.cc-ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .cc-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
-  .cc-search{flex:1;display:none;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:0 16px;height:46px}
-  .cc-search input{border:0;outline:0;background:transparent;font:inherit;font-size:16px;flex:1;min-width:0;color:var(--ink)}
-  body.searching .cc-search{display:flex} body.searching .cc-city{display:none}
-  .cc-city{border:0;border-radius:999px;background:var(--card);display:inline-flex;align-items:center;gap:8px;padding:11px 14px;white-space:nowrap;min-width:0;overflow:hidden;font:inherit;font-weight:700;font-size:16px;color:var(--ink)}
-  .cc-seg{display:inline-flex;background:#DCE0D9;border-radius:999px;padding:4px;flex:none}
-  .cc-seg button{border:0;background:transparent;font:inherit;padding:9px 12px;border-radius:999px;font-weight:700;color:#6b6e69;font-size:15px;cursor:pointer}
-  .cc-seg button.on{background:var(--card);color:var(--ink)}
-  .cc-list{background:var(--card);border-radius:var(--r);box-shadow:0 8px 24px -16px rgba(0,0,0,.25);overflow:hidden}
-  .cc-dh{font-size:14px;font-weight:600;color:#8D908A;padding:16px 18px 6px}
-  .cc-row{display:flex;align-items:center;gap:14px;padding:16px 18px;border-top:1px solid var(--line);cursor:pointer;width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit}
-  .cc-row:first-of-type{border-top:0}
-  .cc-n{font-weight:800;font-size:17px;letter-spacing:.01em;text-transform:uppercase}
-  .cc-c{font-size:14px;color:#8D908A;margin-top:2px}
-  .cc-r{margin-left:auto;color:#C3C6C0;flex:none}
-  .cc-sel{margin-left:auto;width:30px;height:30px;border-radius:50%;border:2px solid var(--accent);color:var(--accent);display:grid;place-items:center;flex:none}
-  .cc-sel svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-  .cc-empty{padding:22px 18px;color:#8D908A;font-size:15px;text-align:center}
-  .cc-scan{background:var(--card);border-radius:var(--r);padding:22px 18px;text-align:center;box-shadow:0 8px 24px -16px rgba(0,0,0,.25)}
-  .cc-scan p{color:var(--ink2);font-size:15px;margin:0 0 16px;line-height:1.4}
-  .cc-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
-  .cc-cta[disabled]{background:rgba(22,23,24,.12);color:var(--muted)}
-  .cc-foot{position:fixed;left:0;right:0;bottom:0;padding:14px 18px calc(var(--safe-b) + 18px);background:linear-gradient(180deg,rgba(233,236,230,0),var(--bg) 30%)}
-  .cc-foot .cc-cta{max-width:484px;margin:0 auto}
-  .cc-note{font-size:13px;color:#8D908A;text-align:center;margin:14px 0 0}
-  /* Fiche du club (feuille du bas) */
-  .cc-dim{position:fixed;inset:0;background:rgba(22,23,24,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:1100}
-  .cc-sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 18px calc(var(--safe-b) + 26px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:1101}
-  body.cc-open .cc-dim{opacity:1;pointer-events:auto} body.cc-open .cc-sheet{transform:none}
-  .cc-grab{width:40px;height:5px;border-radius:5px;background:#C9CCC5;margin:0 auto 16px}
-  .cc-fh{display:flex;align-items:center;gap:12px}
-  .cc-chip{width:44px;height:44px;border-radius:12px;background:#F8E3E0;color:var(--accent);display:grid;place-items:center;flex:none}
-  .cc-fn{font-size:24px;font-weight:800;letter-spacing:-.01em}
-  .cc-stats{display:flex;gap:10px;margin:14px 0}
-  .cc-stats div{flex:1;background:var(--card);border-radius:16px;padding:12px}
-  .cc-stats b{display:block;font-size:20px}.cc-stats span{font-size:12px;color:#8D908A}
-  .cc-other{display:block;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink2);margin-top:14px;padding:6px;cursor:pointer}
-  /* Carte */
-  .cc-map{position:relative;height:calc(100vh - 330px);min-height:340px;border-radius:var(--r);overflow:hidden;background:#E3E6E0;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);box-shadow:0 8px 24px -16px rgba(0,0,0,.25)}
-  .cc-map .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7)}
-  .cc-pin{display:inline-block;white-space:nowrap;background:var(--accent);color:#fff;font:800 13px/1 Barlow,system-ui,sans-serif;padding:8px 11px;border-radius:999px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);position:relative;transform:translate(-50%,-100%);margin-top:-8px}
-  .cc-pin:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--accent)}
-  .cc-pin.on{background:var(--ink)} .cc-pin.on:after{border-top-color:var(--ink)}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
+  .ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  /* Carte plein écran */
+  #map{position:fixed;inset:0;background:#E3E6E0;z-index:0}
+  #map .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7);margin-bottom:calc(var(--sheetH,0px) + 4px)}
   .leaflet-div-icon{background:transparent;border:0}
-  @media (prefers-reduced-motion:reduce){ .cc-sheet,.cc-dim{transition:none} }
+  .pin{display:inline-block;white-space:nowrap;background:var(--accent);color:#fff;font:800 13px/1 Barlow,system-ui,sans-serif;padding:8px 11px;border-radius:999px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);position:relative;transform:translate(-50%,-100%);margin-top:-8px;opacity:0;animation:drop .45s cubic-bezier(.2,.9,.3,1.3) forwards}
+  .pin:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--accent)}
+  .pin.on{background:var(--ink)} .pin.on:after{border-top-color:var(--ink)}
+  @keyframes drop{from{opacity:0;transform:translate(-50%,-160%)}to{opacity:1;transform:translate(-50%,-100%)}}
+  .me{width:18px;height:18px;border-radius:50%;background:#2F5DA8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,93,168,.18);transform:translate(-50%,-50%)}
+  /* Barre du haut */
+  .top{position:fixed;left:0;right:0;top:0;z-index:500;padding:calc(var(--safe-t) + 12px) 16px 0;display:flex;gap:10px;align-items:flex-start}
+  .rnd{width:48px;height:48px;border-radius:50%;background:var(--card);border:0;display:grid;place-items:center;box-shadow:0 6px 16px -8px rgba(0,0,0,.35);cursor:pointer;color:var(--ink);flex:none;text-decoration:none}
+  .rnd.red{color:var(--accent)}
+  .srch{flex:1;min-width:0}
+  .sbox{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:0 16px;height:48px;box-shadow:0 6px 16px -8px rgba(0,0,0,.35)}
+  .sbox input{border:0;outline:0;background:transparent;font:inherit;font-size:16px;flex:1;min-width:0;color:var(--ink)}
+  .sbox .ico{color:#9A9D97;width:20px;height:20px}
+  .res{margin-top:8px;background:var(--card);border-radius:20px;box-shadow:0 10px 24px -14px rgba(0,0,0,.35);overflow:hidden;display:none}
+  body.typing .res{display:block}
+  /* Liste du bas */
+  .bot{position:fixed;left:0;right:0;bottom:0;z-index:500;padding:0 12px calc(var(--safe-b) + 12px)}
+  .card{background:var(--card);border-radius:24px;box-shadow:0 -6px 30px -18px rgba(0,0,0,.35);overflow:hidden;max-width:520px;margin:0 auto}
+  .lab{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9A9D97;padding:16px 18px 4px}
+  .rows{max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  .row{display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;border-top:1px solid var(--line);width:100%;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+  .row:first-child{border-top:0}
+  .chip{width:40px;height:40px;border-radius:12px;background:#F8E3E0;color:var(--accent);display:grid;place-items:center;flex:none}
+  .chip.g{background:#ECEEEA;color:#5C5F5B}
+  .chip .ico{width:20px;height:20px}
+  .n{font-weight:800;font-size:16px}
+  .c{font-size:13px;color:#8D908A;margin-top:2px}
+  .d{margin-left:auto;font-size:13px;font-weight:700;color:var(--ink2);flex:none}
+  .none{padding:18px;color:#8D908A;font-size:15px}
+  .back{position:fixed;left:16px;top:calc(var(--safe-t) + 70px);z-index:500;display:none}
+  body.canback .back{display:grid}
+  /* Intro (premier lancement) */
+  .intro{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--safe-t) + 26px) 24px calc(var(--safe-b) + 24px);transition:transform .7s cubic-bezier(.7,0,.2,1),opacity .5s}
+  .intro.gone{transform:translateY(-104%);opacity:.6;pointer-events:none}
+  .i-logo{width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;color:#fff}
+  .i-logo .ico{width:24px;height:24px;stroke-width:2.2}
+  .i-mid{margin:auto 0}
+  .i-mid h1{font-size:44px;line-height:1.02;font-weight:800;letter-spacing:-.025em;margin:0 0 14px}
+  .i-mid p{font-size:17px;line-height:1.45;color:var(--ink2);margin:0}
+  .i-steps{margin:26px 0 0;display:grid;gap:10px}
+  .i-step{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:14px 16px;font-weight:700;font-size:15px}
+  .i-step .chip{width:34px;height:34px;border-radius:10px}
+  .i-in>*{opacity:0;transform:translateY(14px);animation:up .6s cubic-bezier(.2,.8,.2,1) forwards}
+  .i-in>*:nth-child(2){animation-delay:.12s}.i-in>*:nth-child(3){animation-delay:.24s}.i-in>*:nth-child(4){animation-delay:.36s}
+  .i-steps .i-step{opacity:0;transform:translateY(10px);animation:up .5s cubic-bezier(.2,.8,.2,1) forwards}
+  .i-steps .i-step:nth-child(1){animation-delay:.5s}.i-steps .i-step:nth-child(2){animation-delay:.62s}.i-steps .i-step:nth-child(3){animation-delay:.74s}
+  @keyframes up{to{opacity:1;transform:none}}
+  .cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
+  .lnk{display:block;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink2);padding:14px 6px 4px;cursor:pointer;font-size:15px}
+  .lnk.sm{font-size:13px;color:#9A9D97;padding-top:8px}
+  /* Fiche du club */
+  .dim{position:fixed;inset:0;background:rgba(22,23,24,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:1100}
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 18px calc(var(--safe-b) + 26px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:1101}
+  body.open .dim{opacity:1;pointer-events:auto} body.open .sheet{transform:none}
+  .grab{width:40px;height:5px;border-radius:5px;background:#C9CCC5;margin:0 auto 16px}
+  .fh{display:flex;align-items:center;gap:12px}
+  .fh .chip{width:44px;height:44px}
+  .fn{font-size:24px;font-weight:800;letter-spacing:-.01em}
+  .stats{display:flex;gap:10px;margin:14px 0}
+  .stats div{flex:1;background:var(--card);border-radius:16px;padding:12px}
+  .stats b{display:block;font-size:20px}.stats span{font-size:12px;color:#8D908A}
+  @media (prefers-reduced-motion:reduce){ .intro,.sheet,.dim{transition:none} .pin{animation:none;opacity:1} .i-in>*,.i-steps .i-step{animation:none;opacity:1;transform:none} }
 </style>
 </head>
 <body>
-<div class="cc">
-  <div class="cc-top">
-    <h1>Ton club</h1>
-    <button class="cc-btn" id="searchBtn" type="button" aria-label="Rechercher un club"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
-  </div>
-  <p class="cc-sub">Choisis la salle où tu t'entraînes.</p>
+<div id="map"></div>
 
-  <div class="cc-bar">
-    <button class="cc-city" id="cityBtn" type="button"><svg class="cc-ico" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="cityLbl">Toutes les villes</span></button>
-    <label class="cc-search"><svg class="cc-ico" viewBox="0 0 24 24" style="color:#9A9D97"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Nom du club ou ville" autocomplete="off"></label>
-    <div class="cc-seg" role="tablist"><button type="button" class="on" id="tabList" role="tab">Liste</button><button type="button" id="tabMap" role="tab">Carte</button><button type="button" id="tabScan" role="tab">Scanner</button></div>
+<div class="top">
+  <div class="srch">
+    <label class="sbox"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rechercher ton club" autocomplete="off" enterkeyhint="search"></label>
+    <div class="res" id="res"></div>
   </div>
+  <a class="rnd red" href="scan.html?pick=club" aria-label="Scanner le QR de ma salle"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg></a>
+</div>
+<a class="rnd back" id="backBtn" href="fighter.html" aria-label="Retour"><svg class="ico" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
+<button class="rnd" id="locBtn" type="button" aria-label="Me localiser" style="position:fixed;right:16px;top:calc(var(--safe-t) + 70px);z-index:500"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
 
-  <div id="paneList">
-    <div class="cc-list" id="list"><div class="cc-dh">Clubs labellisés MatSafe</div><div class="cc-empty">Chargement…</div></div>
-    <p class="cc-note">Ton club est enregistré uniquement sur ce téléphone. Aucun compte n'est nécessaire.</p>
-  </div>
-  <div id="paneMap" hidden>
-    <div class="cc-map" id="map"></div>
-    <p class="cc-note">Touche un club sur la carte pour voir sa fiche.</p>
-  </div>
-  <div id="paneScan" hidden>
-    <div class="cc-scan">
-      <p>Scanne n'importe quel QR MatSafe collé dans ta salle (accueil, tatami, vestiaires) : l'app reconnaît ton club.</p>
-      <a class="cc-cta" href="scan.html?pick=club"><svg class="cc-ico" viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>Ouvrir l'appareil photo</a>
+<div class="bot" id="bot"><div class="card"><div class="lab" id="lab">Clubs labellisés MatSafe</div><div class="rows" id="rows"><div class="none">Chargement…</div></div></div></div>
+
+<!-- Intro du premier lancement -->
+<div class="intro" id="intro" hidden>
+  <div class="i-in" style="display:flex;flex-direction:column;flex:1">
+    <div class="i-logo"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div class="i-mid">
+      <h1>Trouve<br>ton club</h1>
+      <p>Les salles labellisées MatSafe autour de toi, sur la carte.</p>
+      <div class="i-steps">
+        <div class="i-step"><span class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Les clubs près de chez toi</div>
+        <div class="i-step"><span class="chip"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>Ou tape le nom de ton club</div>
+        <div class="i-step"><span class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg></span>Ou scanne le QR de ta salle</div>
+      </div>
+    </div>
+    <div>
+      <button class="cta" id="geoYes" type="button">Autoriser la localisation</button>
+      <button class="lnk" id="geoNo" type="button">Plus tard</button>
+      <p style="font-size:12px;color:#9A9D97;text-align:center;margin:6px 0 0;line-height:1.4">Ta position reste sur ton téléphone. Elle sert seulement à centrer la carte.</p>
+      <button class="lnk sm" id="coach" type="button">Je suis coach ou gérant</button>
     </div>
   </div>
 </div>
 
-<div class="cc-foot"><button class="cc-cta" id="goBtn" type="button" disabled>Continuer</button></div>
-
-<div class="cc-dim" id="dim"></div>
-<div class="cc-sheet" id="sheet" role="dialog" aria-label="Ton club" aria-hidden="true">
-  <div class="cc-grab"></div>
-  <div class="cc-fh"><div class="cc-chip"><svg class="cc-ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-    <div><div class="cc-fn" id="fName">—</div><div class="cc-c" id="fCity"></div></div></div>
-  <div class="cc-stats"><div><b id="fClean">—</b><span id="fCleanL">Dernier nettoyage</span></div><div><b>Labellisé</b><span>MatSafe</span></div></div>
-  <button class="cc-cta" id="confirmBtn" type="button">C'est mon club</button>
-  <button class="cc-other" id="otherBtn" type="button">Choisir un autre club</button>
+<div class="dim" id="dim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Ton club" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="fh"><div class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div><div class="fn" id="fName">—</div><div class="c" id="fCity"></div></div></div>
+  <div class="stats"><div><b id="fClean">—</b><span id="fCleanL">Dernier nettoyage</span></div><div><b>Labellisé</b><span>MatSafe</span></div></div>
+  <button class="cta" id="confirmBtn" type="button">C'est mon club</button>
+  <button class="lnk" id="otherBtn" type="button">Choisir un autre club</button>
 </div>
 
 <script src="offline.js"></script>
@@ -111,122 +132,152 @@
 (function(){
   var MS={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
     anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo' };
-  function rpc(fn, body){ return fetch(MS.url+'/rest/v1/rpc/'+fn,{ method:'POST', headers:{ 'apikey':MS.anon,'Authorization':'Bearer '+MS.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error(fn+' '+r.status); return r.json(); }); }
-  // Repli si le serveur ne répond pas : les salles connues de l'app.
+  function rpc(fn, body, qs){ return fetch(MS.url+'/rest/v1/rpc/'+fn+(qs||''),{ method:'POST', headers:{ 'apikey':MS.anon,'Authorization':'Bearer '+MS.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error(fn+' '+r.status); return r.json(); }); }
+  // Diagnostic temporaire de la carte (journal serveur, aucune donnée personnelle).
+  function diag(m){ try{ console.log('[carte] '+m); rpc('list_labelled_clubs',{},'?diag='+encodeURIComponent(String(m).slice(0,300))).catch(function(){}); }catch(_){ } }
   var FALLBACK=[ {slug:'cube-fight-club', name:'Le Cube Fight Club', city:'Paris'}, {slug:'demo-matsafe', name:'Salle de démo MatSafe', city:'Démo'} ];
+  var NICE={ 'cube-fight-club':'Le Cube Fight Club', 'demo-matsafe':'Salle de démo MatSafe' };
+  // Position des salles (la salle de démo n'a pas d'adresse : liste seulement).
+  var GEO={ 'cube-fight-club':[48.8573,2.3712] };
+  var FR=[46.6,2.4], PARIS=[48.8566,2.3522];
   var $=function(id){ return document.getElementById(id); };
   function hap(k){ try{ var C=window.Capacitor; var H=C&&C.registerPlugin&&C.isNativePlatform&&C.isNativePlatform()?C.registerPlugin('Haptics'):null; if(H){ if(k==='success') H.notification({type:'SUCCESS'}); else H.impact({style:'LIGHT'}); } }catch(_){ } }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function cityOf(c){ return (c.city==='Demo'||c.city==='Démo'||c.slug==='demo-matsafe') ? 'Découvrir l’app' : (c.city||''); }
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(_){ return null; } }
+  function cityOf(c){ return c.slug==='demo-matsafe' ? 'Découvrir l’app' : (c.city||''); }
+  function km(a,b){ var R=6371,t=Math.PI/180,dl=(b[0]-a[0])*t,dg=(b[1]-a[1])*t,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dg/2)*Math.sin(dg/2); return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)); }
+  function fmtKm(d){ return d<1 ? Math.round(d*1000/50)*50+' m' : (d<10 ? d.toFixed(1).replace('.',',') : Math.round(d))+' km'; }
+  var CHIP='<span class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>';
+  var CHIP_DEMO='<span class="chip g"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>';
 
-  var clubs=[], sel=null, city='', q='';
-  try{ sel=localStorage.getItem('matsafe_club_slug'); }catch(_){ }
+  var clubs=[], sel=ls('matsafe_club_slug'), me=null, map=null, pins={}, meMark=null;
+  if(ls('matsafe_club_chosen')==='1') document.body.classList.add('canback');
 
-  function render(){
-    var host=$('list'), rows=clubs.filter(function(c){
-      if(city && c.city!==city) return false;
-      if(!q) return true; var s=(c.name+' '+(c.city||'')).toLowerCase(); return s.indexOf(q)>=0;
-    });
-    var h='<div class="cc-dh">Clubs labellisés MatSafe</div>';
-    if(!rows.length) h+='<div class="cc-empty">Aucun club trouvé. Scanne le QR de ta salle.</div>';
-    rows.forEach(function(c){
-      var on=c.slug===sel;
-      h+='<button type="button" class="cc-row" data-slug="'+esc(c.slug)+'"><div><div class="cc-n">'+esc(c.name)+'</div><div class="cc-c">'+esc(cityOf(c))+'</div></div>'+
-         (on?'<span class="cc-sel"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>':'<svg class="cc-ico cc-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>')+'</button>';
-    });
-    host.innerHTML=h;
-    Array.prototype.forEach.call(host.querySelectorAll('.cc-row'), function(b){ b.addEventListener('click', function(){ openSheet(b.getAttribute('data-slug')); }); });
-    $('goBtn').disabled=!sel || !clubs.some(function(c){ return c.slug===sel; });
-  }
-
-  function openSheet(slug){
-    var c=clubs.filter(function(x){ return x.slug===slug; })[0]; if(!c) return;
-    hap('light'); sel=slug; render();
-    $('fName').textContent=c.name; $('fCity').textContent=cityOf(c);
-    $('fClean').textContent='…'; $('fCleanL').textContent='Dernier nettoyage';
-    document.body.classList.add('cc-open'); $('sheet').setAttribute('aria-hidden','false');
-    rpc('get_club_clean_home',{ p_slug:slug }).then(function(d){
-      var l=d&&(d.lastValidated||d.last); if(!l||!l.time){ $('fClean').textContent='—'; return; }
-      $('fClean').textContent=l.time;
-      var today=new Date(); var ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
-      if(l.date && l.date!==ds){ var p=String(l.date).split('-'); $('fCleanL').textContent='Dernier nettoyage · le '+p[2]+'/'+p[1]; }
-    }).catch(function(){ $('fClean').textContent='—'; });
-  }
-  function closeSheet(){ document.body.classList.remove('cc-open'); $('sheet').setAttribute('aria-hidden','true'); }
-
-  function confirmClub(){
-    var c=clubs.filter(function(x){ return x.slug===sel; })[0]; if(!c) return;
-    hap('success');
-    try{
-      localStorage.setItem('matsafe_club_slug', c.slug); localStorage.setItem('matsafe_club_name', c.name);
-      localStorage.setItem('matsafe_club_chosen','1');
-      localStorage.setItem('matsafe_app_role','adherent'); localStorage.setItem('matsafe_space_chosen','1');
-    }catch(_){ }
-    location.replace('fighter.html');
-  }
-
-  // Onglets Liste / Scanner
-  function tab(w){ ['List','Map','Scan'].forEach(function(k){ $('tab'+k).classList.toggle('on',k===w); $('pane'+k).hidden=(k!==w); });
-    $('goBtn').parentNode.style.display=(w==='List')?'':'none'; hap('light'); if(w==='Map') initMap(); }
-  $('tabList').addEventListener('click', function(){ tab('List'); });
-  $('tabMap').addEventListener('click', function(){ tab('Map'); });
-  $('tabScan').addEventListener('click', function(){ tab('Scan'); });
-  // Carte : position des salles (la salle de démo n'a pas d'adresse, elle reste dans la liste).
-  var GEO={ 'cube-fight-club':[48.8573,2.3712] };
-  function diag(m){ try{ console.log('[carte] '+m); fetch(MS.url+'/rest/v1/rpc/list_labelled_clubs?diag='+encodeURIComponent(m.slice(0,300)),{ method:'POST', headers:{ 'apikey':MS.anon,'Authorization':'Bearer '+MS.anon,'Content-Type':'application/json' }, body:'{}' }).catch(function(){}); }catch(_){ } }
-  var map=null, pins={};
+  // ---------- Carte ----------
   function initMap(){
-    try{ var r0=$('map').getBoundingClientRect(); diag('init L='+(!!window.L)+' box='+Math.round(r0.width)+'x'+Math.round(r0.height)+' vw='+innerWidth+'x'+innerHeight+' ua='+navigator.userAgent.slice(-40)); }catch(_){ }
-    if(!window.L){ $('map').innerHTML='<div class="cc-empty">Carte indisponible hors connexion. Utilise la liste.</div>'; return; }
-    if(map){ setTimeout(function(){ map.invalidateSize(); },60); drawPins(); return; }
-    map=L.map('map',{ zoomControl:false, attributionControl:true }).setView([48.8566,2.3522],12);
+    if(!window.L){ diag('pas de Leaflet'); return; }
+    map=L.map('map',{ zoomControl:false, attributionControl:true }).setView(PARIS,11);
     map.attributionControl.setPrefix(false);
-    // Fond de plan : CARTO clair ; si aucune tuile ne charge, bascule sur OpenStreetMap.
     var SRC=[ ['https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ maxZoom:19, subdomains:'abcd', attribution:'&copy; OpenStreetMap &copy; CARTO' }],
               ['https://tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom:19, attribution:'&copy; OpenStreetMap' }] ];
     function base(i){
       var ok=0, ko=0, lay=L.tileLayer(SRC[i][0],SRC[i][1]).addTo(map);
-      lay.on('tileload', function(e){ ok++; if(ok===1){ console.log('[carte] tuiles OK source '+i);
-        setTimeout(function(){ try{ var el=$('map'), r=el.getBoundingClientRect(), t=e.tile, tr=t.getBoundingClientRect(), cs=getComputedStyle(t);
-          diag('boite '+Math.round(r.width)+'x'+Math.round(r.height)+' @'+Math.round(r.top)+' | tuile '+Math.round(tr.left)+','+Math.round(tr.top)+' '+Math.round(tr.width)+'x'+Math.round(tr.height)+' op='+cs.opacity+' vis='+cs.visibility+' disp='+cs.display+' | nb='+el.querySelectorAll('.leaflet-tile').length+' css='+(getComputedStyle(el.querySelector('.leaflet-pane')).position)); }catch(x){ console.log('[carte] diag err '+x); } },1500); } });
-      lay.on('tileerror', function(e){ ko++; if(ko===1) console.log('[carte] tuile KO source '+i+' '+(e&&e.tile&&e.tile.src));
-        if(!ok && ko>=3 && i+1<SRC.length){ map.removeLayer(lay); base(i+1); } });
+      lay.on('tileload', function(e){ ok++; if(ok===1) setTimeout(function(){ try{ var el=$('map'), r=el.getBoundingClientRect(), tr=e.tile.getBoundingClientRect(), cs=getComputedStyle(e.tile);
+        diag('src'+i+' boite '+Math.round(r.width)+'x'+Math.round(r.height)+' tuile '+Math.round(tr.left)+','+Math.round(tr.top)+' '+Math.round(tr.width)+'x'+Math.round(tr.height)+' op='+cs.opacity+' nb='+el.querySelectorAll('.leaflet-tile').length+' pane='+getComputedStyle(el.querySelector('.leaflet-pane')).position); }catch(x){ diag('err '+x); } },1500); });
+      lay.on('tileerror', function(){ ko++; if(ko===1) diag('tuile KO src'+i); if(!ok && ko>=3 && i+1<SRC.length){ map.removeLayer(lay); base(i+1); } });
     }
     base(0);
-    setTimeout(function(){ map.invalidateSize(); },60); setTimeout(function(){ map.invalidateSize(); },450);
-    drawPins();
+    setTimeout(function(){ map.invalidateSize(); },80);
+    map.on('click', function(){ document.body.classList.remove('typing'); $('q').blur(); });
   }
   function drawPins(){
-    if(!map) return; var pts=[];
+    if(!map) return;
     Object.keys(pins).forEach(function(k){ map.removeLayer(pins[k]); }); pins={};
-    clubs.forEach(function(c){ var g=GEO[c.slug]; if(!g) return; pts.push(g);
-      var m=L.marker(g,{ icon:L.divIcon({ className:'', html:'<span class="cc-pin'+(c.slug===sel?' on':'')+'">'+esc(c.name)+'</span>', iconSize:[0,0] }) }).addTo(map);
-      m.on('click', function(){ openSheet(c.slug); drawPins(); }); pins[c.slug]=m; });
-    if(pts.length===1) map.setView(pts[0],14); else if(pts.length>1) map.fitBounds(pts,{ padding:[60,60] });
+    var n=0;
+    clubs.forEach(function(c){ var g=GEO[c.slug]; if(!g) return;
+      var m=L.marker(g,{ icon:L.divIcon({ className:'', html:'<span class="pin'+(c.slug===sel?' on':'')+'" style="animation-delay:'+(0.15*n++)+'s">'+esc(c.name)+'</span>', iconSize:[0,0] }) }).addTo(map);
+      m.on('click', function(){ openSheet(c.slug); }); pins[c.slug]=m; });
   }
-  // Recherche
-  $('searchBtn').addEventListener('click', function(){ document.body.classList.toggle('searching'); if(document.body.classList.contains('searching')) setTimeout(function(){ $('q').focus(); },50); else { $('q').value=''; q=''; render(); } });
-  $('q').addEventListener('input', function(){ q=$('q').value.trim().toLowerCase(); render(); });
-  // Filtre ville (cycle simple sur les villes connues)
-  $('cityBtn').addEventListener('click', function(){
-    var cities=[]; clubs.forEach(function(c){ if(c.city && c.slug!=='demo-matsafe' && cities.indexOf(c.city)<0) cities.push(c.city); });
-    var all=[''].concat(cities), i=all.indexOf(city); city=all[(i+1)%all.length];
-    $('cityLbl').textContent=city||'Toutes les villes'; hap('light'); render();
-  });
-  $('goBtn').addEventListener('click', function(){ if(sel) openSheet(sel); });
+  function showMe(){
+    if(!map||!me) return;
+    if(meMark) map.removeLayer(meMark);
+    meMark=L.marker(me,{ icon:L.divIcon({ className:'', html:'<div class="me"></div>', iconSize:[0,0] }), interactive:false }).addTo(map);
+  }
+  // Cadre la carte : la position + les clubs proches ; sinon tous les clubs.
+  function frame(fly){
+    if(!map) return; var pts=[];
+    if(me){ pts.push(me); clubs.forEach(function(c){ var g=GEO[c.slug]; if(g && km(me,g)<25) pts.push(g); }); if(pts.length===1){ return fly? map.flyTo(me,12,{duration:1.4}) : map.setView(me,12); } }
+    else clubs.forEach(function(c){ if(GEO[c.slug]) pts.push(GEO[c.slug]); });
+    if(!pts.length) return map.setView(FR,5);
+    if(pts.length===1) return fly? map.flyTo(pts[0],14,{duration:1.4}) : map.setView(pts[0],14);
+    var b=L.latLngBounds(pts), opt={ paddingTopLeft:[40,120], paddingBottomRight:[40, (window.innerHeight*0.36|0)], maxZoom:14 };
+    fly? map.flyToBounds(b, Object.assign({duration:1.4},opt)) : map.fitBounds(b,opt);
+  }
+
+  // ---------- Liste du bas ----------
+  function sorted(){
+    return clubs.slice().sort(function(a,b){
+      if(a.slug==='demo-matsafe') return 1; if(b.slug==='demo-matsafe') return -1;
+      if(me){ var ga=GEO[a.slug], gb=GEO[b.slug]; var da=ga?km(me,ga):9e9, db=gb?km(me,gb):9e9; if(da!==db) return da-db; }
+      return a.name.localeCompare(b.name,'fr');
+    });
+  }
+  function rowHtml(c){
+    var g=GEO[c.slug], d=(me&&g)?'<span class="d">'+fmtKm(km(me,g))+'</span>':'';
+    return '<button type="button" class="row" data-slug="'+esc(c.slug)+'">'+(c.slug==='demo-matsafe'?CHIP_DEMO:CHIP)+'<div><div class="n">'+esc(c.name)+'</div><div class="c">'+esc(cityOf(c))+'</div></div>'+d+'</button>';
+  }
+  function bind(host){ Array.prototype.forEach.call(host.querySelectorAll('.row'), function(b){ b.addEventListener('click', function(){ var s=b.getAttribute('data-slug'); document.body.classList.remove('typing'); $('q').blur(); focusClub(s); openSheet(s); }); }); }
+  function renderList(){
+    var near=me && clubs.some(function(c){ var g=GEO[c.slug]; return g && km(me,g)<25; });
+    $('lab').textContent= near ? 'Clubs près de toi' : 'Clubs labellisés MatSafe';
+    var h=''; sorted().forEach(function(c){ h+=rowHtml(c); });
+    $('rows').innerHTML=h||'<div class="none">Aucun club pour le moment.</div>'; bind($('rows'));
+    try{ document.documentElement.style.setProperty('--sheetH', $('bot').offsetHeight+'px'); }catch(_){ }
+  }
+  function renderSearch(){
+    var q=$('q').value.trim().toLowerCase();
+    if(!q){ document.body.classList.remove('typing'); return; }
+    document.body.classList.add('typing');
+    var rows=sorted().filter(function(c){ return (c.name+' '+(c.city||'')).toLowerCase().indexOf(q)>=0; });
+    var h=''; rows.forEach(function(c){ h+=rowHtml(c); });
+    $('res').innerHTML=h||'<div class="none">Aucun club trouvé. Il n’est peut-être pas encore labellisé : scanne le QR de ta salle si elle en a un.</div>'; bind($('res'));
+  }
+  function focusClub(slug){ var g=GEO[slug]; if(map&&g) map.flyTo(g,15,{duration:.9}); }
+
+  // ---------- Fiche ----------
+  function openSheet(slug){
+    var c=clubs.filter(function(x){ return x.slug===slug; })[0]; if(!c) return;
+    hap('light'); sel=slug; drawPins();
+    $('fName').textContent=c.name; $('fCity').textContent=cityOf(c)+((me&&GEO[slug])?' · '+fmtKm(km(me,GEO[slug])):'');
+    $('fClean').textContent='…'; $('fCleanL').textContent='Dernier nettoyage';
+    document.body.classList.add('open'); $('sheet').setAttribute('aria-hidden','false');
+    rpc('get_club_clean_home',{ p_slug:slug }).then(function(d){
+      var l=d&&(d.lastValidated||d.last); if(!l||!l.time){ $('fClean').textContent='—'; return; }
+      $('fClean').textContent=l.time;
+      var t=new Date(), ds=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+      if(l.date && l.date!==ds){ var p=String(l.date).split('-'); $('fCleanL').textContent='Dernier nettoyage · le '+p[2]+'/'+p[1]; }
+    }).catch(function(){ $('fClean').textContent='—'; });
+  }
+  function closeSheet(){ document.body.classList.remove('open'); $('sheet').setAttribute('aria-hidden','true'); }
+  function confirmClub(){
+    var c=clubs.filter(function(x){ return x.slug===sel; })[0]; if(!c) return;
+    hap('success');
+    ls('matsafe_club_slug', c.slug); ls('matsafe_club_name', c.name); ls('matsafe_club_chosen','1');
+    ls('matsafe_app_role','adherent'); ls('matsafe_space_chosen','1'); ls('matsafe_intro_done','1');
+    location.replace('fighter.html');
+  }
+
+  // ---------- Localisation (reste sur le téléphone) ----------
+  function locate(fly, cb){
+    if(!navigator.geolocation){ cb&&cb(false); return; }
+    navigator.geolocation.getCurrentPosition(function(p){
+      me=[p.coords.latitude,p.coords.longitude]; showMe(); renderList(); frame(fly); hap('light'); cb&&cb(true);
+    }, function(){ cb&&cb(false); }, { enableHighAccuracy:false, timeout:9000, maximumAge:600000 });
+  }
+
+  // ---------- Intro ----------
+  function endIntro(){ ls('matsafe_geo_asked','1'); $('intro').classList.add('gone'); setTimeout(function(){ $('intro').hidden=true; },750); drawPins(); }
+  var wantIntro=/[?&]intro=1/.test(location.search) || ls('matsafe_geo_asked')!=='1';
+  if(wantIntro && !/[?&]slug=/.test(location.search)){ $('intro').hidden=false; }
+  $('geoYes').addEventListener('click', function(){ hap('light'); locate(true); endIntro(); });
+  $('geoNo').addEventListener('click', function(){ endIntro(); frame(true); });
+  $('coach').addEventListener('click', function(){ ls('matsafe_app_role','staff'); ls('matsafe_space_chosen','1'); location.replace('app.html'); });
+
+  // ---------- Événements ----------
+  $('q').addEventListener('input', renderSearch);
+  $('q').addEventListener('focus', function(){ if($('q').value.trim()) document.body.classList.add('typing'); });
+  $('locBtn').addEventListener('click', function(){ hap('light'); if(me){ frame(true); } else locate(true); });
   $('confirmBtn').addEventListener('click', confirmClub);
   $('otherBtn').addEventListener('click', closeSheet);
   $('dim').addEventListener('click', closeSheet);
 
   function load(list){
-    var NICE={ 'cube-fight-club':'Le Cube Fight Club', 'demo-matsafe':'Salle de démo MatSafe' };
     clubs=(list&&list.length?list:FALLBACK).map(function(c){ return { slug:c.slug, name:NICE[c.slug]||c.name, city:c.city }; });
-    // Démo toujours en dernier.
-    clubs.sort(function(a,b){ if(a.slug==='demo-matsafe') return 1; if(b.slug==='demo-matsafe') return -1; return a.name.localeCompare(b.name,'fr'); });
-    render();
-    // Retour du scan : ?slug=… → ouvre directement la fiche.
-    var m=/[?&]slug=([^&]+)/.exec(location.search); if(m){ openSheet(decodeURIComponent(m[1])); }
+    renderList();
+    if($('intro').hidden){ drawPins(); frame(false); if(ls('matsafe_geo_asked')==='1') locate(false); }
+    var m=/[?&]slug=([^&]+)/.exec(location.search); if(m){ var s=decodeURIComponent(m[1]); focusClub(s); openSheet(s); }
   }
+  initMap();
   rpc('list_labelled_clubs',{}).then(load).catch(function(){ load(null); });
 })();
 </script>

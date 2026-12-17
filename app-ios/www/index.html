@@ -64,6 +64,14 @@
 <script>
 (function(){
   var body=document.body, sheet=document.getElementById('sheet');
+  // Tout premier lancement : le logo, puis la cinématique « Trouve ton club ».
+  var first=false; try{ first=localStorage.getItem('matsafe_intro_done')!=='1' && localStorage.getItem('matsafe_space_chosen')!=='1'; }catch(_){ }
+  if(first){
+    var went=false; function goIntro(){ if(went) return; went=true; try{ localStorage.setItem('matsafe_intro_done','1'); }catch(_){ } body.style.transition='opacity .45s'; body.style.opacity='0'; setTimeout(function(){ location.replace('choisir-club.html?intro=1'); },420); }
+    setTimeout(goIntro, 1900);
+    document.getElementById('splash').addEventListener('click', goIntro);
+    return;
+  }
   function open(){ body.classList.add('open'); sheet.setAttribute('aria-hidden','false'); }
   function close(){ body.classList.remove('open'); sheet.setAttribute('aria-hidden','true'); }
   document.getElementById('splash').addEventListener('click', open);
