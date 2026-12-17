@@ -7,6 +7,7 @@
 <title>MatSafe</title>
 <link rel="stylesheet" href="barlow.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="skin-ms.css">
 <style>
   /* Boutons d'en-tête par onglet — espace Adhérent (pas de panier : l'adhérent n'achète rien) */
   body[data-view="retours"] .r-bell,
@@ -24,7 +25,7 @@
   .fc-kry{font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:84px;line-height:.82;letter-spacing:-3px;color:#17352C}
 </style>
 </head>
-<body>
+<body class="ms-skin">
   <header class="hdr">
     <h1 id="screenTitle">Accueil</h1>
     <div class="hdr-actions">
@@ -51,6 +52,13 @@
         <span class="hf-txt"><b>Club labellisé MatSafe</b><span>Ce que votre club fait pour votre hygiène</span></span>
         <span class="hf-ch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
+
+      <div class="ms-act">
+        <span class="ma-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span>
+        <h2>Le planning de ton club</h2>
+        <p>Consulte les cours de la semaine et l'heure du dernier nettoyage des tatamis.</p>
+        <button class="ms-row" type="button" data-view-go="emploi"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="mr-t">Voir les cours</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
 
       <p class="feat-h">En vedette</p>
       <div class="feat-scroll">
@@ -178,12 +186,12 @@
       <div class="card club-card">
         <div class="cc-top">
           <span class="cc-logo"><svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 10h5a1 1 0 0 1 1 1v10"/><path d="M8 8h2M8 12h2M8 16h2"/></svg></span>
-          <div><div class="cc-nm">Salle de démo MatSafe</div><span class="cc-badge">✅ Labellisé MatSafe</span></div>
+          <div><div class="cc-nm">Salle de démo MatSafe</div><span class="cc-badge"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Labellisé MatSafe</span></div>
         </div>
         <div class="cc-social">
-          <a class="sq" href="https://matsafe.fr" target="_blank" rel="noopener" aria-label="Site internet">🌐</a>
-          <a class="sq" href="https://www.instagram.com/matsafeparis" target="_blank" rel="noopener" aria-label="Instagram">📷</a>
-          <a class="sq" href="https://www.tiktok.com/@matsafe" target="_blank" rel="noopener" aria-label="TikTok">🎵</a>
+          <a class="sq" href="https://matsafe.fr" target="_blank" rel="noopener" aria-label="Site internet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg></a>
+          <a class="sq" href="https://www.instagram.com/matsafeparis" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></svg></a>
+          <a class="sq" href="https://www.tiktok.com/@matsafe" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg></a>
         </div>
       </div>
       <div class="card list" style="margin:12px 0 0">
@@ -206,7 +214,7 @@
       </div>
       <div class="edt-controls">
         <button class="pill-filter" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> Filtres</button>
-        <div class="seg"><button class="seg-b on" type="button" data-mode="liste">Liste</button><button class="seg-b" type="button" data-mode="grille">Grille</button></div>
+        <div class="seg"><button class="seg-b on" type="button" data-mode="liste"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Liste</button><button class="seg-b" type="button" data-mode="grille"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 12h17"/></svg>Grille</button></div>
       </div>
       <div class="edt-list" id="edtList"></div>
     </section>
@@ -287,6 +295,7 @@
     document.body.setAttribute('data-view', view);
     var h=document.getElementById('screenTitle'); if(h) h.textContent=TITLES[view]||'MatSafe';
     try{ window.scrollTo(0,0); }catch(_){}
+    if(view==='emploi' && typeof renderList==='function') renderList();
   }
   document.body.setAttribute('data-view','accueil');
   // Salle active (slug + nom) — issue du choix de salle ou du scan d'un QR de club.

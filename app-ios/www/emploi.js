@@ -38,8 +38,17 @@ function renderWeek(){
   wk.querySelectorAll('.wd').forEach(function(el){ el.addEventListener('click', function(){ selDay=+el.getAttribute('data-i'); renderWeek(); renderList(); try{window.scrollTo({top:0,behavior:'smooth'});}catch(_){ } }); });
   var mo=document.getElementById('edtMonth'); if(mo){ var m=dOf(selDay); mo.childNodes[0].textContent=MOIS[m.getMonth()]+' '+m.getFullYear(); }
 }
+// Habillage adhérent : barres grises animées le temps du chargement, puis la liste apparaît.
+var SKEL='<div class="sk-card">'+Array(5).join('<div class="sk-row"><div class="sk-a"><i class="sk l"></i><i class="sk m"></i></div><div class="sk-b"><i class="sk l"></i><i class="sk s"></i></div></div>')+'</div>';
+var skT=null;
 function renderList(){
-  var host=document.getElementById('edtList'); if(!host) return; var html='';
+  var host=document.getElementById('edtList'); if(!host) return;
+  if(document.body.classList.contains('ms-skin') && !renderList.now){
+    host.innerHTML=SKEL; clearTimeout(skT);
+    skT=setTimeout(function(){ renderList.now=true; renderList(); renderList.now=false; host.classList.add('sk-in'); setTimeout(function(){ host.classList.remove('sk-in'); },300); },480);
+    return;
+  }
+  var html='';
   for(var i=selDay;i<7;i++){
     var d=dOf(i), day=JOURS[i], cs=SCHED[day]||[];
     html+='<div class="day-card"><div class="dh">'+day+' - '+MOIS_A[d.getMonth()]+' '+d.getDate()+'</div>';
