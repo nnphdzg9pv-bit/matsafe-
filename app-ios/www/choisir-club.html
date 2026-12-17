@@ -48,18 +48,15 @@
   .none{padding:18px;color:#8D908A;font-size:15px}
   .back{position:fixed;left:16px;top:calc(var(--safe-t) + 70px);z-index:500;display:none}
   body.canback .back{display:grid}
-  /* Intro (premier lancement) */
-  .intro{position:fixed;inset:0;z-index:900;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--safe-t) + 26px) 24px calc(var(--safe-b) + 24px);transition:transform .7s cubic-bezier(.7,0,.2,1),opacity .5s}
-  .intro.gone{transform:translateY(-104%);opacity:.6;pointer-events:none}
-  .i-anim{position:relative;flex:1;display:grid;place-items:center}
-  .i-pin{position:relative;z-index:2;width:96px;height:96px;border-radius:30px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 18px 40px -18px rgba(200,63,50,.7);animation:bob 2.4s ease-in-out infinite}
-  .i-pin .ico{width:46px;height:46px;stroke-width:2}
-  .ring{position:absolute;width:96px;height:96px;border-radius:50%;border:2px solid rgba(200,63,50,.45);animation:pulse 2.4s cubic-bezier(.2,.6,.3,1) infinite;opacity:0}
-  .ring.r2{animation-delay:.8s}.ring.r3{animation-delay:1.6s}
-  @keyframes pulse{0%{transform:scale(.9);opacity:.9}100%{transform:scale(3.2);opacity:0}}
-  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-  .i-bot{opacity:0;transform:translateY(14px);animation:up .6s .3s cubic-bezier(.2,.8,.2,1) forwards}
-  @keyframes up{to{opacity:1;transform:none}}
+  /* Intro (premier lancement) : fiche blanche sur la carte */
+  .intro{position:fixed;left:0;right:0;bottom:0;z-index:900;padding:0 12px calc(var(--safe-b) + 12px);transition:transform .55s cubic-bezier(.7,0,.2,1)}
+  .intro.gone{transform:translateY(110%);pointer-events:none}
+  .i-card{background:var(--card);border-radius:28px;padding:12px 22px 14px;box-shadow:0 -10px 40px -20px rgba(0,0,0,.35);max-width:520px;margin:0 auto;transform:translateY(120%);animation:rise .7s .5s cubic-bezier(.2,.8,.2,1) forwards}
+  .i-card h1{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:6px 0 6px}
+  .i-card p{font-size:15.5px;line-height:1.45;color:var(--ink2);margin:0 0 18px}
+  @keyframes rise{to{transform:none}}
+  body.intro-on .top,body.intro-on .bot,body.intro-on #locBtn,body.intro-on .back{opacity:0;pointer-events:none}
+  .top,.bot,#locBtn{transition:opacity .4s}
   .res .sec{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9A9D97;padding:12px 18px 2px}
   .cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
   .lnk{display:block;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink2);padding:14px 6px 4px;cursor:pointer;font-size:15px}
@@ -75,7 +72,7 @@
   .stats{display:flex;gap:10px;margin:14px 0}
   .stats div{flex:1;background:var(--card);border-radius:16px;padding:12px}
   .stats b{display:block;font-size:20px}.stats span{font-size:12px;color:#8D908A}
-  @media (prefers-reduced-motion:reduce){ .intro,.zc-sheet,.dim{transition:none} .pin{animation:none;opacity:1} .ring,.i-pin{animation:none} .i-bot{animation:none;opacity:1;transform:none} }
+  @media (prefers-reduced-motion:reduce){ .intro,.zc-sheet,.dim{transition:none} .pin{animation:none;opacity:1} .i-card{animation:none;transform:none} }
 </style>
 </head>
 <body>
@@ -93,13 +90,12 @@
 
 <div class="bot" id="bot"><div class="zc-card"><div class="lab" id="lab">Clubs labellisés MatSafe</div><div class="rows" id="rows"><div class="none">Chargement…</div></div></div></div>
 
-<!-- Intro du premier lancement : une animation + un bouton -->
+<!-- Intro du premier lancement : la carte survole la France, une fiche en bas -->
 <div class="intro" id="intro" hidden>
-  <div class="i-anim" aria-hidden="true">
-    <span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span>
-    <span class="i-pin"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
-  </div>
-  <div class="i-bot">
+  <div class="i-card">
+    <div class="grab"></div>
+    <h1>Trouve ton club</h1>
+    <p>Autorise la localisation pour voir les salles labellisées autour de toi.</p>
     <button class="cta" id="geoYes" type="button">Autoriser la localisation</button>
     <button class="lnk sm" id="coach" type="button">Je suis coach ou gérant</button>
   </div>
@@ -279,10 +275,15 @@
   }
 
   // ---------- Intro ----------
-  function endIntro(){ ls('matsafe_geo_asked','1'); $('intro').classList.add('gone'); setTimeout(function(){ $('intro').hidden=true; },750); drawPins(); }
+  var tour=null;
+  function startTour(){ if(!map) return; map.jumpTo({ center:[2.4,46.6], zoom:4.6 });
+    var stops=[[[2.35,48.86],9.5],[[4.84,45.76],9],[[1.44,43.6],9],[[-1.55,47.22],9],[[2.35,48.86],10]], k=0;
+    function next(){ if(!document.body.classList.contains('intro-on')) return; var st=stops[k++%stops.length]; map.flyTo({ center:st[0], zoom:st[1], duration:6500, curve:1.2, essential:true }); tour=setTimeout(next,7000); }
+    setTimeout(next,600); }
+  function endIntro(){ ls('matsafe_geo_asked','1'); clearTimeout(tour); document.body.classList.remove('intro-on'); $('intro').classList.add('gone'); setTimeout(function(){ $('intro').hidden=true; },600); drawPins(); }
   var wantIntro=/[?&]intro=1/.test(location.search) || ls('matsafe_geo_asked')!=='1';
-  if(wantIntro && !/[?&]slug=/.test(location.search)){ $('intro').hidden=false; }
-  $('geoYes').addEventListener('click', function(){ hap('light'); $('geoYes').disabled=true;
+  if(wantIntro && !/[?&]slug=/.test(location.search)){ $('intro').hidden=false; document.body.classList.add('intro-on'); }
+  $('geoYes').addEventListener('click', function(){ hap('light'); $('geoYes').disabled=true; clearTimeout(tour); try{ map&&map.stop(); }catch(_){ }
     var done=false; function fin(){ if(done) return; done=true; endIntro(); if(!me) frame(true); }
     locate(true, fin); setTimeout(fin, 12000); });
   $('coach').addEventListener('click', function(){ ls('matsafe_app_role','staff'); ls('matsafe_space_chosen','1'); location.replace('app.html'); });
@@ -302,6 +303,7 @@
     var m=/[?&]slug=([^&]+)/.exec(location.search); if(m){ var s=decodeURIComponent(m[1]); focusClub(s); openSheet(s); }
   }
   initMap();
+  if(map && document.body.classList.contains('intro-on')){ map.once('load', startTour); }
   rpc('list_labelled_clubs',{}).then(load).catch(function(){ load(null); });
 })();
 </script>
