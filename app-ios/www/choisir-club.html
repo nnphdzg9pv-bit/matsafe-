@@ -7,21 +7,21 @@
 <title>MatSafe · Ton club</title>
 <link rel="stylesheet" href="barlow.css">
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
 <style>
   html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
   .ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   /* Carte plein écran */
   #map{position:fixed;inset:0;background:#E3E6E0;z-index:0}
   /* Leaflet 1.9 additionne les tuiles au fond (plus-lighter) : sur iPhone la carte devient blanche. */
-  #map img.leaflet-tile{mix-blend-mode:normal!important}
-  #map .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7);margin-bottom:calc(var(--sheetH,0px) + 4px)}
-  .leaflet-div-icon{background:transparent;border:0}
-  .pin{display:inline-block;white-space:nowrap;background:var(--accent);color:#fff;font:800 13px/1 Barlow,system-ui,sans-serif;padding:8px 11px;border-radius:999px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);position:relative;transform:translate(-50%,-100%);margin-top:-8px;opacity:0;animation:drop .45s cubic-bezier(.2,.9,.3,1.3) forwards}
+  #map .maplibregl-ctrl-attrib{font-size:9px}
+  #map .maplibregl-ctrl-bottom-right,#map .maplibregl-ctrl-bottom-left{bottom:calc(var(--sheetH,0px) + 2px)}
+  .mk{cursor:pointer}
+  .pin{display:inline-block;white-space:nowrap;background:var(--accent);color:#fff;font:800 13px/1 Barlow,system-ui,sans-serif;padding:8px 11px;border-radius:999px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);position:relative;margin-bottom:6px;opacity:0;animation:drop .45s cubic-bezier(.2,.9,.3,1.3) forwards}
   .pin:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--accent)}
   .pin.on{background:var(--ink)} .pin.on:after{border-top-color:var(--ink)}
-  @keyframes drop{from{opacity:0;transform:translate(-50%,-160%)}to{opacity:1;transform:translate(-50%,-100%)}}
-  .me{width:18px;height:18px;border-radius:50%;background:#2F5DA8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,93,168,.18);transform:translate(-50%,-50%)}
+  @keyframes drop{from{opacity:0;transform:translateY(-60%)}to{opacity:1;transform:none}}
+  .me{width:18px;height:18px;border-radius:50%;background:#2F5DA8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,93,168,.18)}
   /* Barre du haut */
   .top{position:fixed;left:0;right:0;top:0;z-index:500;padding:calc(var(--safe-t) + 12px) 16px 0;display:flex;gap:10px;align-items:flex-start}
   .rnd{width:48px;height:48px;border-radius:50%;background:var(--card);border:0;display:grid;place-items:center;box-shadow:0 6px 16px -8px rgba(0,0,0,.35);cursor:pointer;color:var(--ink);flex:none;text-decoration:none}
@@ -129,8 +129,7 @@
 </div>
 
 <script src="offline.js"></script>
-<script>window.L_DISABLE_3D=true;</script>
-<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/maplibre/maplibre-gl.js"></script>
 <script>
 (function(){
   var MS={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
@@ -157,46 +156,45 @@
   if(ls('matsafe_club_chosen')==='1') document.body.classList.add('canback');
 
   // ---------- Carte ----------
+  // Fond de carte OpenFreeMap (libre, sans clé), style clair « Positron ».
+  var STYLE='https://tiles.openfreemap.org/styles/positron';
+  function ll(g){ return [g[1],g[0]]; }
   function initMap(){
-    if(!window.L){ diag('pas de Leaflet'); return; }
-    map=L.map('map',{ zoomControl:false, attributionControl:true }).setView(PARIS,11);
-    map.attributionControl.setPrefix(false);
-    var SRC=[ ['https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{ maxZoom:19, subdomains:'abcd', attribution:'&copy; OpenStreetMap &copy; CARTO' }],
-              ['https://tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom:19, attribution:'&copy; OpenStreetMap' }] ];
-    function base(i){
-      var ok=0, ko=0, lay=L.tileLayer(SRC[i][0],SRC[i][1]).addTo(map);
-      lay.on('tileload', function(){ ok++; if(ok===1) setTimeout(function(){ try{ var el=$('map'), r=el.getBoundingClientRect();
-        var ts=el.querySelectorAll('img.leaflet-tile-loaded'), t=ts[0], tr=t?t.getBoundingClientRect():{}, cs=t?getComputedStyle(t):{};
-        var top=document.elementFromPoint(innerWidth/2, innerHeight/2), tp=el.querySelector('.leaflet-tile-pane');
-        diag('v3 src'+i+' 3d='+(L.Browser.any3d)+' boite '+Math.round(r.width)+'x'+Math.round(r.height)+' charg='+ts.length+' t1 '+Math.round(tr.left||0)+','+Math.round(tr.top||0)+' '+Math.round(tr.width||0)+'x'+Math.round(tr.height||0)+' op='+cs.opacity+' vis='+cs.visibility+' nw='+(t&&t.naturalWidth)+' pane_op='+(tp&&getComputedStyle(tp).opacity)+' dessus='+(top&&(top.tagName+'.'+String(top.className).slice(0,40)))); }catch(x){ diag('err '+x); } },3000); });
-      lay.on('tileerror', function(){ ko++; if(ko===1) diag('tuile KO src'+i); if(!ok && ko>=3 && i+1<SRC.length){ map.removeLayer(lay); base(i+1); } });
-    }
-    base(0);
-    setTimeout(function(){ map.invalidateSize(); },80);
-    map.on('click', function(){ document.body.classList.remove('typing'); $('q').blur(); });
+    if(!window.maplibregl){ diag('pas de MapLibre'); return; }
+    try{
+      map=new maplibregl.Map({ container:'map', style:STYLE, center:ll(PARIS), zoom:11, attributionControl:{ compact:true }, pitchWithRotate:false, dragRotate:false, touchPitch:false });
+      map.touchZoomRotate.disableRotation();
+      var t0=Date.now();
+      map.on('load', function(){ diag('ml ok '+(Date.now()-t0)+'ms'); });
+      map.on('error', function(e){ diag('ml err '+(e&&e.error&&e.error.message)); });
+      map.on('click', function(){ document.body.classList.remove('typing'); $('q').blur(); });
+    }catch(x){ diag('ml init '+x); map=null; }
   }
   function drawPins(){
     if(!map) return;
-    Object.keys(pins).forEach(function(k){ map.removeLayer(pins[k]); }); pins={};
+    Object.keys(pins).forEach(function(k){ pins[k].remove(); }); pins={};
     var n=0;
     clubs.forEach(function(c){ var g=GEO[c.slug]; if(!g) return;
-      var m=L.marker(g,{ icon:L.divIcon({ className:'', html:'<span class="pin'+(c.slug===sel?' on':'')+'" style="animation-delay:'+(0.15*n++)+'s">'+esc(c.name)+'</span>', iconSize:[0,0] }) }).addTo(map);
-      m.on('click', function(){ openSheet(c.slug); }); pins[c.slug]=m; });
+      var el=document.createElement('div'); el.className='mk';
+      el.innerHTML='<span class="pin'+(c.slug===sel?' on':'')+'" style="animation-delay:'+(0.15*n++)+'s">'+esc(c.name)+'</span>';
+      el.addEventListener('click', function(e){ e.stopPropagation(); openSheet(c.slug); });
+      pins[c.slug]=new maplibregl.Marker({ element:el, anchor:'bottom' }).setLngLat(ll(g)).addTo(map); });
   }
   function showMe(){
     if(!map||!me) return;
-    if(meMark) map.removeLayer(meMark);
-    meMark=L.marker(me,{ icon:L.divIcon({ className:'', html:'<div class="me"></div>', iconSize:[0,0] }), interactive:false }).addTo(map);
+    if(meMark) meMark.remove();
+    var el=document.createElement('div'); el.className='me';
+    meMark=new maplibregl.Marker({ element:el, anchor:'center' }).setLngLat(ll(me)).addTo(map);
   }
   // Cadre la carte : la position + les clubs proches ; sinon tous les clubs.
   function frame(fly){
-    if(!map) return; var pts=[];
-    if(me){ pts.push(me); clubs.forEach(function(c){ var g=GEO[c.slug]; if(g && km(me,g)<25) pts.push(g); }); if(pts.length===1){ return fly? map.flyTo(me,12,{duration:1.4}) : map.setView(me,12); } }
+    if(!map) return; var pts=[], d=fly?1400:0;
+    if(me){ pts.push(me); clubs.forEach(function(c){ var g=GEO[c.slug]; if(g && km(me,g)<25) pts.push(g); }); if(pts.length===1){ return map.flyTo({ center:ll(me), zoom:12, duration:d }); } }
     else clubs.forEach(function(c){ if(GEO[c.slug]) pts.push(GEO[c.slug]); });
-    if(!pts.length) return map.setView(FR,5);
-    if(pts.length===1) return fly? map.flyTo(pts[0],14,{duration:1.4}) : map.setView(pts[0],14);
-    var b=L.latLngBounds(pts), opt={ paddingTopLeft:[40,120], paddingBottomRight:[40, (window.innerHeight*0.36|0)], maxZoom:14 };
-    fly? map.flyToBounds(b, Object.assign({duration:1.4},opt)) : map.fitBounds(b,opt);
+    if(!pts.length) return map.jumpTo({ center:ll(FR), zoom:5 });
+    if(pts.length===1) return map.flyTo({ center:ll(pts[0]), zoom:14, duration:d });
+    var b=new maplibregl.LngLatBounds(); pts.forEach(function(p){ b.extend(ll(p)); });
+    map.fitBounds(b,{ padding:{ top:120, left:40, right:40, bottom:(window.innerHeight*0.36|0) }, maxZoom:14, duration:d });
   }
 
   // ---------- Liste du bas ----------
@@ -227,7 +225,7 @@
     var h=''; rows.forEach(function(c){ h+=rowHtml(c); });
     $('res').innerHTML=h||'<div class="none">Aucun club trouvé. Il n’est peut-être pas encore labellisé : scanne le QR de ta salle si elle en a un.</div>'; bind($('res'));
   }
-  function focusClub(slug){ var g=GEO[slug]; if(map&&g) map.flyTo(g,15,{duration:.9}); }
+  function focusClub(slug){ var g=GEO[slug]; if(map&&g) map.flyTo({ center:ll(g), zoom:15, duration:900 }); }
 
   // ---------- Fiche ----------
   function openSheet(slug){
