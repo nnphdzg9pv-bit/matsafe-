@@ -13,7 +13,8 @@
   body[data-view="retours"] .r-bell,
   body[data-view="sante"] .r-bell,
   body[data-view="club"] .r-bell,
-  body[data-view="emploi"] .r-bell{display:grid}
+  body[data-view="emploi"] .r-bell,
+  body[data-view="emploi"] .r-search{display:grid}
 
   /* Vitrine de services (Accueil) — grandes cartes */
   a.fc-btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
@@ -30,6 +31,7 @@
   <header class="hdr">
     <h1 id="screenTitle">Accueil</h1>
     <div class="hdr-actions">
+      <button class="rbtn r-search" id="searchBtn" type="button" aria-label="Rechercher un cours"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
       <button class="rbtn r-bell" id="bellBtn" type="button" aria-label="Infos du club"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 6 2.5 8.5h-17C3.5 15 6 15 6 9"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
     </div>
   </header>

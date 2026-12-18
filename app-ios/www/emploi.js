@@ -41,8 +41,23 @@ function renderWeek(){
 // Habillage adhérent : barres grises animées le temps du chargement, puis la liste apparaît.
 var SKEL='<div class="sk-card">'+Array(5).join('<div class="sk-row"><div class="sk-a"><i class="sk l"></i><i class="sk m"></i></div><div class="sk-b"><i class="sk l"></i><i class="sk s"></i></div></div>')+'</div>';
 var skT=null;
+// Recherche de cours (loupe en haut à droite) : filtre toute la semaine par nom de cours ou salle.
+var EDT_Q='';
+function edtNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
 function renderList(){
   var host=document.getElementById('edtList'); if(!host) return;
+  if(EDT_Q){
+    var q=edtNorm(EDT_Q), out='', n=0;
+    for(var k=0;k<7;k++){
+      var dk=dOf(k), dayk=JOURS[k], hits=(SCHED[dayk]||[]).filter(function(c){ return edtNorm(c.d+' '+(c.m||'')).indexOf(q)>=0; });
+      if(!hits.length) continue; n+=hits.length;
+      out+='<div class="day-card"><div class="dh">'+dayk+' - '+MOIS_A[dk.getMonth()]+' '+dk.getDate()+'</div>';
+      hits.forEach(function(c){ out+='<div class="crow"><div class="cl"><div class="ct">'+c.t+'</div><div class="cd">'+(c.dur||60)+' mins</div></div><div class="cr"><div class="cn">'+esc(dispName(c.d).toUpperCase())+'</div><div class="cs">'+esc(c.m||'Tatami')+' · '+(c.cancelled?'<b>Annulé</b>':levelOf(c.d))+'</div></div></div>'; });
+      out+='</div>';
+    }
+    host.innerHTML = n ? out : '<div class="day-card"><div class="crow"><div class="cr"><div class="cs">Aucun cours trouvé pour « '+esc(EDT_Q)+' » cette semaine.</div></div></div></div>';
+    return;
+  }
   if(document.body.classList.contains('ms-skin') && !renderList.now){
     host.innerHTML=SKEL; clearTimeout(skT);
     skT=setTimeout(function(){ renderList.now=true; renderList(); renderList.now=false; host.classList.add('sk-in'); setTimeout(function(){ host.classList.remove('sk-in'); },300); },480);
@@ -82,3 +97,21 @@ window.addEventListener('scroll', function(){
   if(edtToday) edtToday.hidden=!(on && window.scrollY>90);
 }, {passive:true});
 if(edtToday) edtToday.addEventListener('click', function(){ selDay=TODAY_I; renderWeek(); renderList(); try{window.scrollTo({top:0,behavior:'smooth'});}catch(_){ } });
+
+// Barre de recherche plein haut (même geste que Maison Sportive) : loupe → champ + croix.
+(function(){
+  var btn=document.getElementById('searchBtn'); if(!btn) return;
+  var bar=document.createElement('div'); bar.className='edt-sbar'; bar.setAttribute('aria-hidden','true');
+  bar.innerHTML='<label class="edt-sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="edtQ" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Rechercher des cours"></label><button class="rbtn edt-sx" type="button" aria-label="Fermer la recherche"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+  document.body.appendChild(bar);
+  var inp=bar.querySelector('input');
+  function open(){ bar.classList.add('on'); bar.setAttribute('aria-hidden','false'); document.body.classList.add('edt-searching'); setTimeout(function(){ try{ inp.focus(); }catch(_){ } }, 30); }
+  function close(){ bar.classList.remove('on'); bar.setAttribute('aria-hidden','true'); document.body.classList.remove('edt-searching'); inp.value=''; inp.blur(); if(EDT_Q){ EDT_Q=''; renderList.now=true; renderList(); renderList.now=false; } }
+  btn.addEventListener('click', open);
+  bar.querySelector('.edt-sx').addEventListener('click', close);
+  inp.addEventListener('input', function(){ EDT_Q=inp.value.trim(); renderList.now=true; renderList(); renderList.now=false; try{ window.scrollTo(0,0); }catch(_){ } });
+  inp.addEventListener('keydown', function(ev){ if(ev.key==='Enter'){ inp.blur(); } });
+  window.edtCloseSearch=close;
+  // Changer d'onglet ferme la recherche.
+  document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ if(bar.classList.contains('on')) close(); }); });
+})();

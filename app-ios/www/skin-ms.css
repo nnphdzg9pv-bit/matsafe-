@@ -137,3 +137,12 @@ body.ms-skin .kry-btn{background:var(--soft2,#F1F2EF);color:var(--ink);box-shado
 body.ms-skin .kry-btn::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);opacity:.55}
 body.ms-skin .kry-note{text-align:left}
 body.ms-skin .fsend:not([disabled]){background:var(--ink);color:#fff;box-shadow:0 14px 30px -18px rgba(22,23,24,.45)}
+
+/* Emploi du temps : recherche de cours (barre qui remplace l'en-tête) */
+.edt-sbar{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:12px;padding:calc(var(--safe-t,env(safe-area-inset-top)) + 10px) 20px 10px;background:rgba(198,208,200,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transform:translateY(-110%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.edt-sbar.on{transform:none}
+.edt-sbox{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:14px;background:rgba(22,23,24,.08)}
+.edt-sbox svg{width:20px;height:20px;flex:none;stroke:var(--muted);stroke-width:2;fill:none;stroke-linecap:round}
+.edt-sbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.edt-sbox input::-webkit-search-cancel-button{display:none}
+.edt-sx{flex:none}
