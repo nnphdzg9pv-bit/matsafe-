@@ -80,7 +80,7 @@
     var a=list(), cur=active();
     document.querySelectorAll('.plan-club').forEach(function(h){
       var card=h.parentNode, sw=card.querySelector('.sl-sw'), eb=card.querySelector('.ma-eb');
-      if(a.length<2){ if(sw) sw.remove(); h.style.display=''; if(eb) eb.textContent='Planning de ta salle'; return; }
+      if(a.length<2){ if(sw) sw.remove(); h.style.display=''; if(eb) eb.textContent='Planning'; return; }
       if(eb) eb.textContent='Planning · '+a.length+' salles';
       h.style.display='none';
       if(!sw){ sw=document.createElement('div'); sw.className='sl-sw'; sw.setAttribute('role','tablist'); h.parentNode.insertBefore(sw, h.nextSibling); }
