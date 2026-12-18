@@ -153,3 +153,11 @@ body.ms-skin .home-hero.has-photo{padding:18px 16px 20px}
 body.ms-skin .home-hero.has-photo .hh-row{margin-top:16px;gap:14px}
 body.ms-skin .hh-photo{flex:none;width:72px;height:72px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 10px 22px -14px rgba(20,25,20,.5)}
 body.ms-skin .home-hero.has-photo .hh-title{flex:1;min-width:0}
+
+/* Accueil : nom de l'app en haut, icônes dans le coin, accroche sur une ligne */
+body.ms-skin .home-hero{position:relative}
+body.ms-skin .home-hero .hh-actions{position:absolute;top:12px;right:12px}
+body.ms-skin .hh-app{display:block;font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.01em;padding-right:96px;line-height:36px;margin-top:-2px}
+body.ms-skin .home-hero .hh-row{margin-top:10px}
+body.ms-skin .home-hero .hh-title{font-size:25px}
+body.ms-skin .ms-act .ma-eb{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
