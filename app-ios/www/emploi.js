@@ -115,3 +115,15 @@ if(edtToday) edtToday.addEventListener('click', function(){ selDay=TODAY_I; rend
   // Changer d'onglet ferme la recherche.
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ if(bar.classList.contains('on')) close(); }); });
 })();
+
+// Texte « une seule ligne » : réduit la taille juste ce qu'il faut pour tenir sur la largeur de l'écran.
+(function(){
+  function fit(){ document.querySelectorAll('.one-line').forEach(function(el){
+    el.style.fontSize=''; el.style.whiteSpace=''; var fs=parseFloat(getComputedStyle(el).fontSize)||15, n=0;
+    while(el.scrollWidth>el.clientWidth+1 && fs>10.5 && n<40){ fs-=0.25; el.style.fontSize=fs+'px'; n++; }
+    if(el.scrollWidth>el.clientWidth+1){ el.style.fontSize=''; el.style.whiteSpace='normal'; }   // très petit écran : retour à la ligne plutôt que texte coupé
+  }); }
+  fit(); window.addEventListener('resize', fit);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  setTimeout(fit, 400);
+})();

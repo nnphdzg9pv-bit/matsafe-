@@ -161,3 +161,6 @@ body.ms-skin .hh-app{display:block;font-size:15px;font-weight:700;color:var(--in
 body.ms-skin .home-hero .hh-row{margin-top:10px}
 body.ms-skin .home-hero .hh-title{font-size:25px}
 body.ms-skin .ms-act .ma-eb{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+
+/* Phrase de la carte planning : toujours sur une seule ligne (taille ajustée à l'écran par salles.js / fitOneLine) */
+body.ms-skin .one-line{white-space:nowrap;overflow:hidden}
