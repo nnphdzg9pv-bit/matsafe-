@@ -762,6 +762,8 @@ $('payGo').addEventListener('click', ()=>{
   else { const p=products[selIdx]||FALLBACK[0]; commander([{ parfum:p.parfum, isTest:p.isTest, qty:qty }]); }
 });
 $('toOrders').addEventListener('click', openOrders);
+// Lien direct depuis le profil : boutique.html?commandes ouvre « Mes commandes ».
+if(/[?&]commandes(?:[=&]|$)/.test(location.search)) setTimeout(openOrders, 450);
 function goBackShop(){ if(screen==='panier'){ haptic('light'); showScreen('commande'); } else { goBack(spaceHome()); } }
 $('back').addEventListener('click', goBackShop);
 $('backPanier').addEventListener('click', ()=>{ haptic('light'); showScreen('commande'); });

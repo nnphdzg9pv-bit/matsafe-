@@ -441,7 +441,9 @@
     closure:'<svg viewBox="0 0 24 24"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M3 21h18"/></svg>',
     zones:IZ,
     team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>',
-    notif:'<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 6 2.5 8.5h-17C3.5 15 6 15 6 9"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>'
+    notif:'<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 6 2.5 8.5h-17C3.5 15 6 15 6 9"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+    cart:'<svg viewBox="0 0 24 24"><path d="M6 2h12l1 6H5z"/><path d="M5 8h14v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M9 12h6"/></svg>',
+    info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>'
   };
   function row(key, label){ return '<button class="lrow" type="button" data-g="'+key+'"><span class="lic">'+ICONS[key]+'</span><span class="lt">'+label+'</span><span class="g-row-sub" id="gSub_'+key+'"></span><span class="lch">'+ICH+'</span></button>'; }
   function buildHub(){
@@ -461,14 +463,81 @@
   function refreshHub(){
     var a=$('gSub_access'); if(a){ var m=member(); a.textContent = enrolled() ? ((m&&m.name)||'Activé') : 'À activer'; }
     var n=$('gSub_notif'); if(n) n.textContent = nGet().on ? 'Activées' : 'Désactivées';
-    var p=document.querySelector('.view[data-view="profil"] .lrow .lt'); if(p && /Authentification/.test(p.textContent)) p.textContent = enrolled() ? 'Accès gérant · activé' : 'Accès gérant · à activer';
+    var p=document.querySelector('.view[data-view="profil"] .lrow .lt'); if(p && /Authentification|Accès gérant/.test(p.textContent)) p.textContent = enrolled() ? 'Accès gérant · activé' : 'Accès gérant · à activer';
+    var nm=document.querySelector('.view[data-view="profil"] .prof-top .nm'); if(nm){ var mm=member(); nm.textContent = (enrolled() && mm && mm.name) ? mm.name : 'Espace coach'; }
   }
   function afterPlanningChange(){ try{ if(typeof loadPlanning==='function') loadPlanning(); }catch(_){ } scheduleReminders(false); }
 
-  /* Profil › « Authentification du poste » → écran Accès gérant (au lieu de l'ancien choix de rôle). */
+  /* ====================================================================
+     PROFIL — chaque ligne mène quelque part
+     ==================================================================== */
+  function openDetails(){
+    var m=member();
+    var html='<div class="fcard"><p class="flabel">Mon profil</p>'
+      +'<div class="lrow" style="border-top:0"><span class="lt">Prénom</span><span class="g-row-sub" id="gMeName">'+e(m&&m.name||'—')+'</span></div>'
+      +'<div class="lrow"><span class="lt">Rôle</span><span class="g-row-sub" id="gMeRole">—</span></div>'
+      +'<div class="lrow"><span class="lt">Club</span><span class="g-row-sub">'+e(typeof CLUB_NAME!=='undefined'?CLUB_NAME:'')+'</span></div></div>'
+      +(m ? '<div class="fcard"><p class="flabel">Modifier mon prénom</p><input class="g-inp" id="gMeInp" maxlength="40" value="'+e(m.name||'')+'"><div class="g-err" id="gMeErr"></div></div>'
+          : '<p class="g-note">Active cet appareil avec le code du club pour afficher ton prénom et ton rôle.</p>');
+    openPanel('Détails personnels', html, m ? '<button class="fsend" id="gMeSave" type="button">Enregistrer</button>' : '<button class="fsend" id="gMeAct" type="button">Activer cet appareil</button>');
+    if(!m){ $('gMeAct').addEventListener('click', function(){ openAccess(); }); return; }
+    team('list').then(function(ms){ var me=ms.filter(function(x){ return x.id===m.id; })[0]; var r=$('gMeRole'); if(r) r.textContent=(me&&me.role)||'Membre'; }).catch(function(){});
+    $('gMeSave').addEventListener('click', function(){
+      var btn=this, n=($('gMeInp').value||'').trim(); if(!n){ $('gMeErr').textContent='Indique un prénom.'; return; }
+      btn.disabled=true;
+      team('update',{ id:m.id, name:n }).then(function(){
+        try{ var k=A.config.storageKey+'_enroll'; var cur=JSON.parse(localStorage.getItem(k)||'{}'); if(cur.member){ cur.member.name=n; localStorage.setItem(k, JSON.stringify(cur)); } }catch(_){ }
+        btn.disabled=false; toast('Prénom enregistré'); refreshHub(); openDetails();
+      }).catch(function(x){ btn.disabled=false; $('gMeErr').textContent=errText(x); });
+    });
+  }
+  function openAccount(){
+    var m=member(), n=nGet();
+    var html='<div class="card list">'
+      +'<button class="lrow" type="button" data-a="access"><span class="lic">'+ICONS.access+'</span><span class="lt">Accès gérant</span><span class="g-row-sub">'+(enrolled()?e((m&&m.name)||'Activé'):'À activer')+'</span><span class="lch">'+ICH+'</span></button>'
+      +'<button class="lrow" type="button" data-a="notif"><span class="lic">'+ICONS.notif+'</span><span class="lt">Notifications</span><span class="g-row-sub">'+(n.on?'Activées':'Désactivées')+'</span><span class="lch">'+ICH+'</span></button>'
+      +'<a class="lrow" href="boutique.html?commandes"><span class="lic">'+ICONS.cart+'</span><span class="lt">Commandes et facturation</span><span class="lch">'+ICH+'</span></a>'
+      +'<a class="lrow" href="apropos.html"><span class="lic">'+ICONS.info+'</span><span class="lt">Confidentialité et mentions</span><span class="lch">'+ICH+'</span></a>'
+      +'</div>'
+      +'<p class="eyebrow" style="margin:18px 2px 10px">Cet appareil</p>'
+      +'<div class="fcard"><p class="g-note" style="margin:0 0 12px">Efface de ce téléphone l\'accès gérant, les rappels et le club choisi. Rien n\'est supprimé côté club.</p>'
+      +'<button class="g-pbtn" type="button" id="gWipe">Effacer les données de cet appareil</button></div>';
+    openPanel('Votre compte', html);
+    pBody.querySelector('[data-a="access"]').addEventListener('click', function(){ openAccess(); });
+    pBody.querySelector('[data-a="notif"]').addEventListener('click', openNotif);
+    $('gWipe').addEventListener('click', function(){ twoTap(this, 'Confirmer l\'effacement', function(){ wipeDevice(); }); });
+  }
+  function wipeDevice(){
+    try{ A && A.reset && A.reset(); }catch(_){ }
+    clearReminders();
+    try{ ['matsafe_app_role','matsafe_space_chosen','matsafe_club_chosen','matsafe_club_slug','matsafe_club_name',NK].forEach(function(k){ localStorage.removeItem(k); }); }catch(_){ }
+    location.replace('index.html');
+  }
+  function openLogout(){
+    var m=member();
+    openPanel('Déconnexion', '<div class="fcard"><p class="flabel">Quitter l\'espace gérant</p><p class="g-note" style="margin:0">'
+      +(enrolled() ? ('Cet appareil ne sera plus relié au club'+(m&&m.name?' pour '+e(m.name):'')+'. Pour revenir, il faudra de nouveau le code du club.') : 'Tu reviens à l\'écran d\'accueil de l\'app.')
+      +'</p></div>', '<button class="fsend" id="gOut" type="button">Me déconnecter</button>');
+    $('gOut').addEventListener('click', function(){ twoTap(this, 'Confirmer la déconnexion', function(){
+      try{ A && A.reset && A.reset(); }catch(_){ }
+      clearReminders();
+      try{ localStorage.removeItem('matsafe_app_role'); localStorage.removeItem('matsafe_space_chosen'); }catch(_){ }
+      location.replace('index.html');
+    }); });
+  }
   function hookProfile(){
-    var r=document.querySelector('.view[data-view="profil"] .lrow');
-    if(r){ var c=r.cloneNode(true); r.parentNode.replaceChild(c, r); c.style.cursor='pointer'; c.addEventListener('click', function(){ openAccess(); }); }
+    var view=document.querySelector('.view[data-view="profil"]'); if(!view) return;
+    view.querySelectorAll('.lrow').forEach(function(r){
+      var t=((r.querySelector('.lt')||{}).textContent||'').trim(), fn=null;
+      if(/Authentification|Accès gérant/.test(t)) fn=function(){ openAccess(); };
+      else if(/Détails personnels/.test(t)) fn=openDetails;
+      else if(/Votre compte/.test(t)) fn=openAccount;
+      else if(/Mes commandes/.test(t)){ if(r.tagName==='A') r.setAttribute('href','boutique.html?commandes'); return; }
+      if(!fn) return;
+      var c=r.cloneNode(true); r.parentNode.replaceChild(c, r); c.style.cursor='pointer'; c.setAttribute('role','button'); c.addEventListener('click', fn);
+    });
+    var out=view.querySelector('.btn.soft');
+    if(out){ var o2=out.cloneNode(true); out.parentNode.replaceChild(o2, out); o2.addEventListener('click', openLogout); }
   }
 
   buildHub(); hookProfile(); refreshHub();
