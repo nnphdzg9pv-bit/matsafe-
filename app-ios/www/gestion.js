@@ -349,10 +349,15 @@
   }
 
   /* Traçabilité : dans Hygiène, « par Prénom » sur chaque validation (appareil activé). */
+  var WHO={};
+  window.gWhoCleaned=function(isoDay, t){ return WHO[isoDay+'|'+String(t||'').slice(0,5)] || null; };
   function loadTrace(){
-    if(!enrolled() || typeof HY==='undefined' || typeof renderHygiene!=='function') return;
+    if(typeof HY==='undefined' || typeof renderHygiene!=='function') return;
+    // Lecture seule : fonctionne pour un appareil activé (et pour le club pilote).
     rpc('get_club_validations_auth',{ p_slug:SLUG }).then(function(rows){
       if(!rows || !rows.length) return;
+      WHO={}; rows.forEach(function(v){ if(v.by && v.time){ var k=v.iso+'|'+String(v.time).slice(0,5); if(!WHO[k]) WHO[k]=v.by; } });
+      try{ if(typeof loadPlanning==='function') loadPlanning(); }catch(_){ }
       var today=new Date(); today.setHours(0,0,0,0); var out=[], zs={};
       rows.forEach(function(v){
         var p=String(v.iso).split('-'); var d=new Date(+p[0], +p[1]-1, +p[2]); var dd=Math.round((today-d)/864e5); if(dd<0) return;
@@ -542,7 +547,8 @@
 
   buildHub(); hookProfile(); refreshHub();
   // Synchronise l'état d'activation avec le serveur (silencieux), puis traçabilité et rappels.
-  if(A && A.context){ A.context().then(function(){ refreshHub(); loadTrace(); }).catch(function(){ loadTrace(); }); } else loadTrace();
+  loadTrace();
+  if(A && A.context){ A.context().then(function(){ refreshHub(); loadTrace(); }).catch(function(){}); }
   scheduleReminders(false);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ loadTrace(); scheduleReminders(false); } });
 

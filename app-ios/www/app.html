@@ -275,7 +275,7 @@
       if(!any && IS_DEMO) return;
       Object.keys(SCHED).forEach(function(k){ delete SCHED[k]; });
       data.days.forEach(function(d){ SCHED[d.name]=(d.courses||[]).map(function(c){ var dur=(c.end&&c.t)?Math.max(15,minsOf(c.end)-minsOf(c.t)):60;
-        return { t:c.t, d:c.d||'Cours', dur:dur, m:c.m||'Tatami', cancelled:!!c.cancelled, cleanedAt:c.validatedAt?hmParis(c.validatedAt):null }; }); });
+        return { t:c.t, d:c.d||'Cours', dur:dur, m:c.m||'Tatami', cancelled:!!c.cancelled, cleanedAt:c.validatedAt?hmParis(c.validatedAt):null, cleanedBy:(c.validatedAt&&window.gWhoCleaned)?window.gWhoCleaned(d.iso, c.t):null }; }); });
       if(typeof renderList==='function') renderList();
       paintVedettes();
     }).catch(function(){});
