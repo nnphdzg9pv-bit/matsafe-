@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <a class="home-fine glass" href="apropos.html">
+      <a class="home-fine glass" href="label.html">
         <span class="hf-ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
         <span class="hf-txt"><b>Club labellisé MatSafe</b><span>Ce que votre club fait pour votre hygiène</span></span>
         <span class="hf-ch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
@@ -436,6 +436,8 @@
   });
   var homeRetour=document.getElementById('homeRetour'); if(homeRetour) homeRetour.addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
   var rtNew=document.getElementById('rtNew'); if(rtNew) rtNew.addEventListener('click', openRetour);
+  // label.html › « Faire un retour » : fighter.html?retour=1 ouvre directement le formulaire.
+  if(/[?&]retour=1/.test(location.search)) setTimeout(function(){ try{ openRetour(); }catch(_){ } }, 350);
 
   /* ===== Santé : check peau + conseils (contenu existant porté) ===== */
   var CHECK_ITEMS=[
