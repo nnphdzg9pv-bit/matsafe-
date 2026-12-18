@@ -254,8 +254,10 @@
   function confirmClub(){
     var c=clubs.filter(function(x){ return x.slug===sel; })[0]; if(!c) return;
     hap('success');
-    ls('matsafe_club_slug', c.slug); ls('matsafe_club_name', c.name); ls('matsafe_club_chosen','1');
     var staff=(ls('matsafe_app_role')==='staff' && ls('matsafe_space_chosen')==='1');
+    // Adhérent : la salle rejoint « Mes salles » (jusqu'à 3) et devient la salle affichée. Gérant : un seul club.
+    if(!staff && window.MatSafeSalles) window.MatSafeSalles.add({ slug:c.slug, name:c.name, city:cityOf(c) });
+    else { ls('matsafe_club_slug', c.slug); ls('matsafe_club_name', c.name); ls('matsafe_club_chosen','1'); }
     if(!staff) ls('matsafe_app_role','adherent'); ls('matsafe_space_chosen','1'); ls('matsafe_intro_done','1');
     location.replace(staff?'app.html':'fighter.html');
   }
@@ -292,6 +294,8 @@
 
   function load(list){
     clubs=(list&&list.length?list:FALLBACK).map(function(c){ return { slug:c.slug, name:NICE[c.slug]||c.name, city:c.city }; });
+    // Complète la ville des salles déjà suivies (« Mes salles »).
+    try{ var mine=JSON.parse(localStorage.getItem('matsafe_my_clubs')||'[]'); var ch=false; mine.forEach(function(m){ var k=clubs.filter(function(x){ return x.slug===m.slug; })[0]; if(k && !m.city){ m.city=cityOf(k); ch=true; } }); if(ch) localStorage.setItem('matsafe_my_clubs', JSON.stringify(mine)); }catch(_){ }
     renderList();
     if($('intro').hidden){ drawPins(); frame(false); if(ls('matsafe_geo_asked')==='1') locate(false); }
     var m=/[?&]slug=([^&]+)/.exec(location.search); if(m){ var s=decodeURIComponent(m[1]); focusClub(s); openSheet(s); }
@@ -301,5 +305,6 @@
   rpc('list_labelled_clubs',{}).then(load).catch(function(){ load(null); });
 })();
 </script>
+<script src="salles.js"></script>
 </body>
 </html>

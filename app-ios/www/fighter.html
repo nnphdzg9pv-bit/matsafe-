@@ -701,6 +701,7 @@
     function backGesture(){
       var rf=document.getElementById('retourForm'); if(rf && rf.classList.contains('on')){ closeRetour(); return; }
       var cf=document.getElementById('checkForm'); if(cf && cf.classList.contains('on')){ closeCheck(); return; }
+      if(window.MatSafeSalles && MatSafeSalles.isOpen && MatSafeSalles.isOpen()){ MatSafeSalles.close(); return; }
       var ss=document.getElementById('setSheet'); if(ss && ss.classList.contains('on')){ closeSet(); return; }
       if(document.body.getAttribute('data-view')!=='accueil'){ show('accueil'); }
     }
@@ -709,5 +710,6 @@
     window.addEventListener('touchend',function(e){if(x0==null)return;var t=e.changedTouches&&e.changedTouches[0];var ok=t&&(t.clientX-x0)>60&&Math.abs(t.clientY-y0)<55&&(Date.now()-t0)<700;x0=null;if(ok){try{backGesture();}catch(_){}}},{passive:true});
   })();
 </script>
+<script src="salles.js"></script>
 </body>
 </html>
