@@ -67,13 +67,14 @@
   var body=document.body, sheet=document.getElementById('sheet');
   // Tout premier lancement : le logo, puis la cinématique « Trouve ton club ».
   var first=false; try{ first=localStorage.getItem('matsafe_intro_done')!=='1' && localStorage.getItem('matsafe_space_chosen')!=='1'; }catch(_){ }
+  try{ window.__trace&&__trace('first='+first+' intro='+localStorage.getItem('matsafe_intro_done')+' space='+localStorage.getItem('matsafe_space_chosen')+' role='+localStorage.getItem('matsafe_app_role')+' club='+localStorage.getItem('matsafe_club_chosen')); }catch(_){ }
   if(first){
     var went=false; function goIntro(){ if(went) return; went=true; try{ localStorage.setItem('matsafe_intro_done','1'); }catch(_){ } body.style.transition='opacity .45s'; body.style.opacity='0'; setTimeout(function(){ location.replace('choisir-club.html?intro=1'); },420); }
     setTimeout(goIntro, 1900);
     document.getElementById('splash').addEventListener('click', goIntro);
     return;
   }
-  function open(){ body.classList.add('open'); sheet.setAttribute('aria-hidden','false'); }
+  function open(){ try{ window.__trace&&__trace('open'); }catch(_){ } body.classList.add('open'); sheet.setAttribute('aria-hidden','false'); }
   function close(){ body.classList.remove('open'); sheet.setAttribute('aria-hidden','true'); }
   document.getElementById('splash').addEventListener('click', open);
   document.getElementById('splash').addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
@@ -85,9 +86,11 @@
     if(dy<-40 && !body.classList.contains('open')) open(); else if(dy>60 && body.classList.contains('open')) close(); }, {passive:true});
   document.querySelectorAll('.go[data-role]').forEach(function(b){
     b.addEventListener('click', function(){
+      try{ window.__trace&&__trace('btn '+b.getAttribute('data-role')); }catch(_){ }
       try{ localStorage.setItem('matsafe_app_role', b.getAttribute('data-role')); localStorage.setItem('matsafe_space_chosen','1'); }catch(_){ }
       var go=b.getAttribute('data-go');
       if(b.getAttribute('data-role')==='adherent'){ var chosen=null; try{ chosen=localStorage.getItem('matsafe_club_chosen'); }catch(_){ } if(chosen!=='1') go='choisir-club.html'; }
+      try{ window.__trace&&__trace('go '+go); }catch(_){ }
       location.replace(go);
     });
   });
