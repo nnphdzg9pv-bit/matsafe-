@@ -78,7 +78,8 @@
     document.getElementById('splash').addEventListener('click', goIntro);
     return;
   }
-  body.classList.add('ready');
+  // Le panneau « Je suis adhérent / Je suis coach ou gérant » sort tout seul du bas, sans geste à faire.
+  setTimeout(function(){ body.classList.add('ready'); }, 650);
   function open(){ try{ window.__trace&&__trace('open'); }catch(_){ } body.classList.add('open'); sheet.setAttribute('aria-hidden','false'); }
   function close(){ body.classList.remove('open'); sheet.setAttribute('aria-hidden','true'); }
   document.getElementById('splash').addEventListener('click', open);
