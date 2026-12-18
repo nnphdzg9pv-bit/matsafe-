@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#E9ECE6">
+<meta name="theme-color" content="#F2F0EC">
 <title>MatSafe · Ton club</title>
 <link rel="stylesheet" href="barlow.css">
 <link rel="stylesheet" href="app.css">
@@ -12,7 +12,7 @@
   html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
   .ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   /* Carte plein écran */
-  #map{position:fixed;inset:0;background:#E3E6E0;z-index:0}
+  #map{position:fixed;inset:0;background:#E8E6E1;z-index:0}
   /* Leaflet 1.9 additionne les tuiles au fond (plus-lighter) : sur iPhone la carte devient blanche. */
   #map .maplibregl-ctrl-attrib{font-size:9px}
   #map .maplibregl-ctrl-bottom-right,#map .maplibregl-ctrl-bottom-left{bottom:calc(var(--sheetH,0px) + 2px)}
@@ -147,7 +147,7 @@
       Ls.forEach(function(l){
         var id=l.id, t=l.type;
         function P(k,v){ try{ map.setPaintProperty(id,k,v); }catch(_){ } }
-        if(t==='background') P('background-color','#EEF0EA');
+        if(t==='background') P('background-color','#F2F0EC');
         else if(t==='fill' && /water/.test(id)) P('fill-color','#A9D2EC');
         else if(t==='line' && /waterway/.test(id)) P('line-color','#A9D2EC');
         else if(t==='fill' && /park|grass|wood|forest|landcover|pitch|garden|cemetery/.test(id)) { P('fill-color','#CFE6C0'); P('fill-opacity',0.9); }

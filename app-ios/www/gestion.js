@@ -54,7 +54,7 @@
     + '.g-toast.on{opacity:1;transform:translate(-50%,0)}'
     + '.g-empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 10px}'
     /* Pas de rouge : boutons et sélections à l'encre, comme le reste de l'app */
-    + '#gPanel{background:linear-gradient(180deg,var(--bg-top,#C6D0C8) 0,#D7DED8 260px,var(--bg) 560px,var(--bg) 100%)}'
+    + '#gPanel{background:var(--bg,#F2F0EC)}'
     + '#gPanel .fbar{position:static;flex:none;background:var(--card);border:0;border-radius:22px;margin:0 20px calc(var(--safe-b,0px) + 18px);padding:14px;box-shadow:0 10px 26px -22px rgba(20,25,20,.35)}'
     + '#gPanel .fsend{display:flex;align-items:center;gap:12px;text-align:left;background:var(--soft2);color:var(--ink);border-radius:12px;padding:15px 16px;font-size:16px;font-weight:600;box-shadow:none}'
     + '#gPanel .fsend::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);flex:none}'

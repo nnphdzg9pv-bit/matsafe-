@@ -4,7 +4,7 @@
      inchangée : seule la police change (Barlow sur toute l'app, poids 400→800).
      ============================================================================ */
   :root{
-    --bg:#E9ECE6;            /* fond vert sauge grisé clair (option A) */
+    --bg:#F2F0EC;            /* écru MatSafe (site + écran de lancement) */
     --card:#FFFFFF;
     --ink:#161718;
     --ink2:#5C5F5B;

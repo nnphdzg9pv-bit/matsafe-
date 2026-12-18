@@ -6,18 +6,19 @@
    uniquement par body.ms-skin — l'espace Coach/Gérant n'est pas concerné.
    ============================================================================ */
 body.ms-skin{
-  --bg:#E6E9E4;
-  --bg-top:#C6D0C8;
-  --glass:rgba(255,255,255,.30);
-  --glass-b:rgba(255,255,255,.42);
+  --bg:#F2F0EC;            /* écru MatSafe (même fond que le site et l'écran de lancement) */
+  --bg-top:#F2F0EC;
+  --glass:rgba(255,255,255,.62);
+  --glass-b:rgba(255,255,255,.85);
   --soft:rgba(22,23,24,.07);
-  --soft2:#F1F2EF;
-  background:linear-gradient(180deg,var(--bg-top) 0,#D7DED8 260px,var(--bg) 560px,var(--bg) 100%) fixed;
+  --soft2:#F2F0EC;
+  --line:#E8E6E1;
+  background:var(--bg);
 }
 
 /* ---- En-tête d'écran : barre teintée, titre sobre, boutons ronds gris ---- */
 body.ms-skin .hdr{position:sticky;top:0;z-index:30;padding:calc(var(--safe-t) + 10px) 20px 10px;
-  background:rgba(198,208,200,.72);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+  background:rgba(242,240,236,.88);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
 body.ms-skin .hdr h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
 body.ms-skin .rbtn{width:36px;height:36px;background:var(--soft);box-shadow:none}
 body.ms-skin .rbtn svg{width:18px;height:18px}
@@ -139,7 +140,7 @@ body.ms-skin .kry-note{text-align:left}
 body.ms-skin .fsend:not([disabled]){background:var(--ink);color:#fff;box-shadow:0 14px 30px -18px rgba(22,23,24,.45)}
 
 /* Emploi du temps : recherche de cours (barre qui remplace l'en-tête) */
-.edt-sbar{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:12px;padding:calc(var(--safe-t,env(safe-area-inset-top)) + 10px) 20px 10px;background:rgba(198,208,200,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transform:translateY(-110%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.edt-sbar{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:12px;padding:calc(var(--safe-t,env(safe-area-inset-top)) + 10px) 20px 10px;background:rgba(242,240,236,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transform:translateY(-110%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .edt-sbar.on{transform:none}
 .edt-sbox{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:14px;background:rgba(22,23,24,.08)}
 .edt-sbox svg{width:20px;height:20px;flex:none;stroke:var(--muted);stroke-width:2;fill:none;stroke-linecap:round}
