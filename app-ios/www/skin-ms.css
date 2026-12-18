@@ -147,3 +147,9 @@ body.ms-skin .fsend:not([disabled]){background:var(--ink);color:#fff;box-shadow:
 .edt-sbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);-webkit-appearance:none;appearance:none}
 .edt-sbox input::-webkit-search-cancel-button{display:none}
 .edt-sx{flex:none}
+
+/* Accueil : photo de profil (seulement si l'adhérent en a mis une) */
+body.ms-skin .home-hero.has-photo{padding:18px 16px 20px}
+body.ms-skin .home-hero.has-photo .hh-row{margin-top:16px;gap:14px}
+body.ms-skin .hh-photo{flex:none;width:72px;height:72px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 10px 22px -14px rgba(20,25,20,.5)}
+body.ms-skin .home-hero.has-photo .hh-title{flex:1;min-width:0}

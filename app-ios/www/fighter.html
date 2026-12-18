@@ -284,6 +284,9 @@
       <button class="sheet-x" id="setX" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2 class="sheet-title">Réglages</h2>
       <div class="card list" style="margin:14px 0 0">
+        <button class="lrow" type="button" id="setPhoto"><span class="lic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.5-2h4l1.5 2"/></svg></span><span class="lt" id="setPhotoLt">Ajouter une photo de profil</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>
+        <button class="lrow" type="button" id="setPhotoRm" hidden><span class="lic"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span><span class="lt">Retirer la photo</span></button>
+        <input type="file" id="setPhotoIn" accept="image/*" hidden>
         <button class="lrow" type="button" id="setSwitch"><span class="lic"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M12 8v8M8 12h8"/></svg></span><span class="lt">Changer d'espace</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>
         <a class="lrow" href="choisir-club.html"><span class="lic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="lt">Changer de club</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
         <a class="lrow" href="apropos.html"><span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span><span class="lt">À propos &amp; compte</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
@@ -436,10 +439,37 @@
     document.getElementById('rfBody').innerHTML='<div class="fsent"><span class="ok-ic"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><b>Retour envoyé, merci !</b><span>Votre club l’a bien reçu. Vous pouvez suivre son avancement dans « Mes retours ».</span><div class="code">'+esc(rec.code)+'</div></div>';
   });
   var homeRetour=document.getElementById('homeRetour'); if(homeRetour) homeRetour.addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
-  // Accueil : « Bonjour Prénom » à la place de « Ready to fight safe » dès que l'adhérent a un compte.
-  // Le prénom est enregistré à l'inscription (clé matsafe_user_first_name). Sans compte : texte d'origine.
-  (function(){ try{ var fn=(localStorage.getItem('matsafe_user_first_name')||'').trim(); var h=document.querySelector('.hh-title');
-    if(fn && h){ h.textContent='Bonjour '+fn.charAt(0).toUpperCase()+fn.slice(1); } }catch(_){ } })();
+  // Accueil : « Bonjour Prénom » (adhérent inscrit) et photo de profil.
+  // La case s'agrandit pour la photo SEULEMENT si une photo existe : jamais de rond gris vide.
+  function paintHero(){ try{
+    var h=document.querySelector('.home-hero'), t=h&&h.querySelector('.hh-title'); if(!h||!t) return;
+    var fn=(localStorage.getItem('matsafe_user_first_name')||'').trim(), ph=localStorage.getItem('matsafe_user_photo')||'';
+    if(fn) t.textContent='Bonjour '+fn.charAt(0).toUpperCase()+fn.slice(1); else t.innerHTML='Ready to<br>fight safe';
+    var img=h.querySelector('.hh-photo');
+    if(ph){ if(!img){ img=document.createElement('img'); img.className='hh-photo'; img.alt='Photo de profil'; t.parentNode.insertBefore(img,t); } img.src=ph; h.classList.add('has-photo'); }
+    else { if(img) img.remove(); h.classList.remove('has-photo'); }
+    var lt=document.getElementById('setPhotoLt'), rm=document.getElementById('setPhotoRm');
+    if(lt) lt.textContent= ph ? 'Changer la photo de profil' : 'Ajouter une photo de profil';
+    if(rm) rm.hidden=!ph;
+  }catch(_){ } }
+  paintHero();
+  (function(){
+    var bt=document.getElementById('setPhoto'), inp=document.getElementById('setPhotoIn'), rm=document.getElementById('setPhotoRm');
+    if(bt&&inp) bt.addEventListener('click', function(){ inp.value=''; inp.click(); });
+    if(inp) inp.addEventListener('change', function(){
+      var file=inp.files&&inp.files[0]; if(!file) return;
+      var url=URL.createObjectURL(file), im=new Image();
+      im.onload=function(){ try{
+        var S=360, c=document.createElement('canvas'); c.width=S; c.height=S;
+        var s=Math.min(im.width, im.height), sx=(im.width-s)/2, sy=(im.height-s)/2;
+        c.getContext('2d').drawImage(im, sx, sy, s, s, 0, 0, S, S);
+        localStorage.setItem('matsafe_user_photo', c.toDataURL('image/jpeg', .85));
+      }catch(_){ } URL.revokeObjectURL(url); paintHero(); closeSet(); };
+      im.onerror=function(){ URL.revokeObjectURL(url); };
+      im.src=url;
+    });
+    if(rm) rm.addEventListener('click', function(){ try{ localStorage.removeItem('matsafe_user_photo'); }catch(_){ } paintHero(); closeSet(); });
+  })();
   var rtNew=document.getElementById('rtNew'); if(rtNew) rtNew.addEventListener('click', openRetour);
   // label.html › « Faire un retour » : fighter.html?retour=1 ouvre directement le formulaire.
   if(/[?&]retour=1/.test(location.search)) setTimeout(function(){ try{ openRetour(); }catch(_){ } }, 350);
