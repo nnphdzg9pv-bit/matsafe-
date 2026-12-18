@@ -153,7 +153,7 @@
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px">
         <button class="hy-filter" id="rtFilter" type="button" style="margin:0"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> <span id="rtFilterLabel">Tous types</span></button>
-        <button id="rtNew" type="button" style="border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;padding:10px 15px;cursor:pointer">＋ Retour</button>
+        <button id="rtNew" type="button" style="border:0;border-radius:999px;background:var(--ink);color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;padding:10px 15px;cursor:pointer">＋ Retour</button>
       </div>
       <div id="rtList"></div>
     </section>
@@ -272,7 +272,7 @@
       <p class="sub" style="margin:0 0 14px;font-size:13.5px;color:var(--ink2);line-height:1.5">Cochez ce qui est bon. Ce check reste sur votre téléphone — <b>rien n'est envoyé</b> au club.</p>
       <div class="chk-list" id="chkList"></div>
     </div>
-    <div class="fbar"><button class="fsend" id="chkDone" type="button" style="background:var(--accent);color:#fff">Terminé</button></div>
+    <div class="fbar"><button class="fsend" id="chkDone" type="button">Terminé</button></div>
   </div>
 
   <!-- Réglages (⚙️) -->
@@ -499,7 +499,7 @@
       var evs=(r||[]).filter(function(e){ return e && e.title && (!e.iso || e.iso>=today); }).sort(function(a,b){ return String(a.iso||'').localeCompare(String(b.iso||'')); });
       if(!evs.length){ host.innerHTML='<div class="news-card"><div class="news-x">Aucune échéance à venir pour le moment.</div></div>'; return; }
       host.innerHTML=evs.map(function(e){ var meta=[]; if(e.date) meta.push(esc(e.date)); if(e.city) meta.push(esc(e.city));
-        var link=(e.link && /^https:\/\//.test(e.link))?'<a class="news-x" style="display:inline-block;margin-top:6px;color:var(--accent);font-weight:700;text-decoration:none" href="'+esc(e.link)+'" target="_blank" rel="noopener">Voir le détail ›</a>':'';
+        var link=(e.link && /^https:\/\//.test(e.link))?'<a class="news-x" style="display:inline-block;margin-top:6px;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration:none" href="'+esc(e.link)+'" target="_blank" rel="noopener">Voir le détail ›</a>':'';
         return '<div class="news-card"><div class="news-top"><b>'+esc(e.title)+'</b><span class="news-date">'+esc(e.kind||'Événement')+'</span></div><div class="news-x">'+meta.join(' · ')+'</div>'+link+'</div>'; }).join('');
     }).catch(function(){ host.innerHTML='<div class="news-card"><div class="news-x">Échéances indisponibles hors connexion.</div></div>'; });
   }

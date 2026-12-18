@@ -126,3 +126,14 @@ body.ms-skin .cc-logo{background:var(--soft);color:var(--ink)}
 body.ms-skin .cc-logo svg{stroke:currentColor}
 body.ms-skin .tile .tl-ic{color:var(--ink)}
 body.ms-skin .tile .tl-ic svg{stroke:currentColor}
+
+/* Santé (et partout) : DA Fighter — encre sur gris doux, plus de rouge ni de bleu système */
+:where(body.ms-skin) button, :where(body.ms-skin) a{color:var(--ink)}
+body.ms-skin .ha-row, body.ms-skin .ha-row b{color:var(--ink)}
+body.ms-skin .home-action .ha-ic{background:var(--soft2,#F1F2EF);color:var(--ink)}
+body.ms-skin .acc-h2{color:var(--ink)}
+body.ms-skin .acc-h2 .ai{background:var(--soft2,#F1F2EF);color:var(--ink)}
+body.ms-skin .kry-btn{background:var(--soft2,#F1F2EF);color:var(--ink);box-shadow:none;justify-content:flex-start;border-radius:14px;padding:15px 16px;font-weight:600}
+body.ms-skin .kry-btn::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);opacity:.55}
+body.ms-skin .kry-note{text-align:left}
+body.ms-skin .fsend:not([disabled]){background:var(--ink);color:#fff;box-shadow:0 14px 30px -18px rgba(22,23,24,.45)}
