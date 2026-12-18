@@ -145,7 +145,8 @@
         + '<p class="g-note">Le code à 6 chiffres est fourni par MatSafe au responsable du club. Il relie ce téléphone au club, une seule fois.</p>'
         + '<input class="g-inp" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 chiffres"></div>'
         + '<div class="fcard"><p class="flabel">Ton prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
-        + '<div class="g-err" id="gAuthErr"></div>';
+        + '<div class="g-err" id="gAuthErr"></div>'
+        + '<div class="card list" style="margin-top:14px"><a class="lrow" href="gerant.html"><span class="lic">'+ICONS.access+'</span><span class="lt">Responsable du club ? Générer un code</span><span class="lch">'+ICH+'</span></a></div>';
     openPanel('Accès gérant', html, on ? '' : '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
     if(on){
       $('gDeact').addEventListener('click', function(){ twoTap(this, 'Confirmer la désactivation', function(){ try{ A.reset(); }catch(_){ } toast('Appareil désactivé'); refreshHub(); openAccess(); }); });
