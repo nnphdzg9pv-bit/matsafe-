@@ -120,3 +120,9 @@ body.ms-skin .fc-kry{font-size:70px}
 
 /* ---- En-tête d'accueil : nom du club seul, sans pictogramme ---- */
 body.ms-skin .hh-logo{display:none}
+
+/* Club : icônes à l'encre, comme le reste de l'app (plus de rouge / rose) */
+body.ms-skin .cc-logo{background:var(--soft);color:var(--ink)}
+body.ms-skin .cc-logo svg{stroke:currentColor}
+body.ms-skin .tile .tl-ic{color:var(--ink)}
+body.ms-skin .tile .tl-ic svg{stroke:currentColor}
