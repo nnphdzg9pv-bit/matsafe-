@@ -137,6 +137,7 @@
 
   var clubs=[], sel=ls('matsafe_club_slug'), me=null, map=null, pins={}, meMark=null;
   if(ls('matsafe_club_chosen')==='1') document.body.classList.add('canback');
+  if(ls('matsafe_app_role')==='staff'){ var bb=document.getElementById('backBtn'); if(bb) bb.setAttribute('href','app.html'); }
 
   // ---------- Carte ----------
   // Fond de carte OpenFreeMap (libre, sans clé), style coloré « Liberty », teintes ajustées à la DA MatSafe.
@@ -255,8 +256,9 @@
     var c=clubs.filter(function(x){ return x.slug===sel; })[0]; if(!c) return;
     hap('success');
     ls('matsafe_club_slug', c.slug); ls('matsafe_club_name', c.name); ls('matsafe_club_chosen','1');
-    ls('matsafe_app_role','adherent'); ls('matsafe_space_chosen','1'); ls('matsafe_intro_done','1');
-    location.replace('fighter.html');
+    var staff=(ls('matsafe_app_role')==='staff' && ls('matsafe_space_chosen')==='1');
+    if(!staff) ls('matsafe_app_role','adherent'); ls('matsafe_space_chosen','1'); ls('matsafe_intro_done','1');
+    location.replace(staff?'app.html':'fighter.html');
   }
 
   // ---------- Localisation (reste sur le téléphone) ----------
