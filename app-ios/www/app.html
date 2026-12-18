@@ -62,71 +62,8 @@
         <button class="ms-row" type="button" data-view-go="emploi"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="mr-t">Voir les cours</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
 
-      <p class="feat-h">En vedette</p>
-      <div class="feat-scroll">
-        <!-- 2 · Dernier nettoyage — horloge à volets (dernier nettoyage validé du club, en direct) -->
-        <div class="feat-card flip-card2" style="--c:#14100F" id="cleanCard" role="button" tabindex="0" data-view-go="hygiene" aria-label="Dernier nettoyage — voir le suivi">
-          <div class="flip-stage">
-            <div class="flip-grp" id="flipH"></div>
-            <div class="flip-grp" id="flipM"></div>
-          </div>
-          <div class="flip-cap"><span class="live-dot" id="cleanDot" aria-hidden="true"></span><span id="cleanCap">Dernier nettoyage · —</span></div>
-        </div>
-        <!-- 3 · Faire un retour — « Avis clients » (typo bulle, rouge MatSafe) -->
-        <div class="feat-card bub-card" style="--c:#D63428">
-          <div class="fc-top fc-bub">
-            <div class="bub-word">Avis<span class="bub-ic"><svg viewBox="0 0 40 36"><path d="M7 3h26a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H18l-8 7 1.4-7H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M20 20.5s-6-3.4-6-7.6a3 3 0 0 1 6-1.2 3 3 0 0 1 6 1.2c0 4.2-6 7.6-6 7.6z" fill="#8EE6C6"/></svg></span></div>
-            <div class="bub-sub">clients</div>
-            <div class="bub-stars" aria-hidden="true">★★★★★</div>
-          </div>
-          <div class="fc-bot"><div class="fc-name">Retours adhérents</div><a class="fc-btn" href="club.html">Voir les retours</a></div>
-        </div>
-        <!-- 5 · Infos du club — icône info 3D (bulle blanche + « i » bleu, fond bleu) -->
-        <div class="feat-card v3d-card on-dark" style="--c:#2F5DA8">
-          <div class="fc-top">
-            <svg class="v3d-ico" viewBox="0 0 200 200" aria-hidden="true">
-              <defs>
-                <linearGradient id="iBub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4EDF8"/></linearGradient>
-                <filter id="iSh" x="-40%" y="-30%" width="180%" height="175%"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#102a50" flood-opacity=".42"/></filter>
-              </defs>
-              <g filter="url(#iSh)">
-                <path d="M72 140 Q58 180 42 186 Q84 178 102 146 Z" fill="url(#iBub)"/>
-                <rect x="28" y="24" width="144" height="120" rx="34" fill="url(#iBub)"/>
-              </g>
-              <circle cx="100" cy="60" r="13" fill="#2F5DA8"/>
-              <rect x="88" y="80" width="24" height="52" rx="12" fill="#2F5DA8"/>
-            </svg>
-            <div class="v3d-sub" id="homeNewsLast">—</div>
-          </div>
-          <div class="fc-bot"><div class="fc-name">Infos du club</div><button class="fc-btn" type="button" data-view-go="club">Voir</button></div>
-        </div>
-        <!-- 6 · Planning — calendrier 3D (date du jour), fond ambre, texte noir -->
-        <div class="feat-card v3d-card on-light" style="--c:#E2A23C">
-          <div class="fc-top">
-            <svg class="v3d-ico" viewBox="0 0 200 206" aria-hidden="true">
-              <defs>
-                <linearGradient id="cTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1594C"/><stop offset="1" stop-color="#D53B2C"/></linearGradient>
-                <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#ECECEF"/></linearGradient>
-                <linearGradient id="cRing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6DADF"/><stop offset="1" stop-color="#868C95"/></linearGradient>
-                <filter id="cSh" x="-40%" y="-20%" width="180%" height="165%"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#6a4a44" flood-opacity="0.3"/></filter>
-              </defs>
-              <rect x="62" y="16" width="12" height="40" rx="6" fill="url(#cRing)"/>
-              <rect x="126" y="16" width="12" height="40" rx="6" fill="url(#cRing)"/>
-              <g filter="url(#cSh)">
-                <rect x="26" y="40" width="148" height="152" rx="20" fill="url(#cBody)"/>
-                <path d="M26 60a20 20 0 0 1 20-20h108a20 20 0 0 1 20 20v18H26z" fill="url(#cTop)"/>
-              </g>
-              <circle cx="68" cy="52" r="3.6" fill="#AE2F22"/>
-              <circle cx="132" cy="52" r="3.6" fill="#AE2F22"/>
-              <rect x="40" y="86" width="120" height="7" rx="3.5" fill="#fff" opacity="0.55"/>
-              <text id="calMonth" x="100" y="67" text-anchor="middle" fill="#fff" font-family="'Baloo 2',Barlow,sans-serif" font-weight="800" font-size="19" letter-spacing="1.5">DÉC</text>
-              <text id="calDay" x="100" y="158" text-anchor="middle" fill="#2A2A2E" font-family="'Baloo 2',Barlow,sans-serif" font-weight="800" font-size="80">15</text>
-            </svg>
-            <div class="v3d-sub" id="homeNextCourse">—</div>
-          </div>
-          <div class="fc-bot"><div class="fc-name">Planning</div><button class="fc-btn" type="button" data-view-go="emploi">Voir le planning</button></div>
-        </div>
-      </div>
+      <!-- Vedettes retirées côté gérant (18/12). Éléments cachés gardés pour le suivi du dernier nettoyage (bloc Hygiène). -->
+      <div hidden aria-hidden="true"><div id="flipH"></div><div id="flipM"></div><span id="cleanDot"></span><span id="cleanCap"></span></div>
     </section>
 
     <!-- HYGIÈNE (étape 3 — modèle « Réservations ») -->
