@@ -470,6 +470,7 @@
     var a=$('gSub_access'); if(a){ var m=member(); a.textContent = enrolled() ? ((m&&m.name)||'Activé') : 'À activer'; }
     var n=$('gSub_notif'); if(n) n.textContent = nGet().on ? 'Activées' : 'Désactivées';
     var p=document.querySelector('.view[data-view="profil"] .lrow .lt'); if(p && /Authentification|Accès gérant/.test(p.textContent)) p.textContent = enrolled() ? 'Accès gérant · activé' : 'Accès gérant · à activer';
+    var hh=document.querySelector('.hh-title'); if(hh){ var m2=member(); if(enrolled() && m2 && m2.name){ hh.textContent='Bonjour '+m2.name; } else if(!/Ready/.test(hh.textContent)){ hh.innerHTML='Ready to<br>fight safe'; } }
     var nm=document.querySelector('.view[data-view="profil"] .prof-top .nm'); if(nm){ var mm=member(); nm.textContent = (enrolled() && mm && mm.name) ? mm.name : 'Espace coach'; }
   }
   function afterPlanningChange(){ try{ if(typeof loadPlanning==='function') loadPlanning(); }catch(_){ } scheduleReminders(false); }
