@@ -205,6 +205,8 @@
       </div>
       <p class="eyebrow" style="margin:18px 2px 10px">Infos du club</p>
       <div id="clubNews"></div>
+      <p class="eyebrow" style="margin:18px 2px 10px">Prochaines échéances</p>
+      <div id="clubEvents"></div>
     </section>
 
     <!-- EMPLOI DU TEMPS (composant partagé — sans bouton d'action) -->
@@ -213,6 +215,7 @@
       <div class="edt-cal">
         <div class="edt-month"><span id="edtMonth">Décembre 2026</span><button class="edt-today" id="edtToday" type="button" hidden>Aujourd'hui ↩</button></div>
         <div class="edt-week" id="edtWeek"></div>
+        <div id="edtWeekStat" hidden style="margin:10px 2px 0;font-size:13.5px;color:var(--ink2)"></div>
       </div>
       <div class="edt-controls">
         <button class="pill-filter" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> Filtres</button>
@@ -332,7 +335,8 @@
   var CAT_SRV={ proprete:'autre', sanitaires:'douches_sanitaires', douches:'douches_sanitaires', materiel:'materiel', consommable:'autre', premiers:'autre', autre:'autre' };
   function submitRetourServer(rec){
     var desc=(rec.description||'').trim(); if(!desc) desc='Avis d’hygiène : '+(feelLabel(rec.feeling)||'retour positif');
-    var payload={ kind:'avis', category:(CAT_SRV[rec.cat]||'autre'), description:desc };
+    var payload={ kind:(rec.feeling==='improve' && rec.cat && rec.cat!=='autre')?'signalement':'avis', category:(CAT_SRV[rec.cat]||'autre'), description:desc };
+    if(rec.cat){ payload.zone=String(catLabel(rec.cat)).slice(0,120); }
     var rt=feelRating(rec.feeling); if(rt) payload.rating=rt;
     return msRpc('submit_retour', { p_slug:MS_CFG.slug, p_payload:payload });
   }
@@ -486,6 +490,19 @@
     }).catch(function(){ renderNews(); });
   }
   loadNews();
+  // Prochaines échéances publiées par le club (compétitions, stages…), comme MatSafe Fighter.
+  function loadEvents(){
+    var host=document.getElementById('clubEvents'); if(!host) return;
+    msRpc('get_public_events',{ p_slug:CLUB_SLUG }).then(function(r){
+      var t=new Date(), today=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);
+      var evs=(r||[]).filter(function(e){ return e && e.title && (!e.iso || e.iso>=today); }).sort(function(a,b){ return String(a.iso||'').localeCompare(String(b.iso||'')); });
+      if(!evs.length){ host.innerHTML='<div class="news-card"><div class="news-x">Aucune échéance à venir pour le moment.</div></div>'; return; }
+      host.innerHTML=evs.map(function(e){ var meta=[]; if(e.date) meta.push(esc(e.date)); if(e.city) meta.push(esc(e.city));
+        var link=(e.link && /^https:\/\//.test(e.link))?'<a class="news-x" style="display:inline-block;margin-top:6px;color:var(--accent);font-weight:700;text-decoration:none" href="'+esc(e.link)+'" target="_blank" rel="noopener">Voir le détail ›</a>':'';
+        return '<div class="news-card"><div class="news-top"><b>'+esc(e.title)+'</b><span class="news-date">'+esc(e.kind||'Événement')+'</span></div><div class="news-x">'+meta.join(' · ')+'</div>'+link+'</div>'; }).join('');
+    }).catch(function(){ host.innerHTML='<div class="news-card"><div class="news-x">Échéances indisponibles hors connexion.</div></div>'; });
+  }
+  loadEvents();
   // Planning réel du club (semaine en cours), comme MatSafe Fighter. La salle de démo
   // garde son planning d'illustration tant qu'elle n'a aucun cours enregistré.
   function pad2(n){ return ('0'+n).slice(-2); }
@@ -505,6 +522,7 @@
       });
       if(typeof renderList==='function'){ renderList.now=true; renderList(); renderList.now=false; }
       var nx=document.getElementById('homeNextCourse'); if(nx) nx.textContent=nextCourseText();
+      var ws=document.getElementById('edtWeekStat'); if(ws && data.week && data.week.expected){ ws.hidden=false; ws.innerHTML='Cette semaine : <b style="color:var(--ink)">'+data.week.done+' nettoyage'+(data.week.done>1?'s':'')+' validé'+(data.week.done>1?'s':'')+'</b> sur '+data.week.expected+' cours'; }
     }).catch(function(){});
   }
   loadPlanning();
