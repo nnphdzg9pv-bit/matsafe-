@@ -168,3 +168,7 @@ body.ms-skin .one-line{white-space:nowrap;overflow:hidden}
 /* Vedettes : la 1re carte reste alignée sur les autres blocs (20 px du bord), même après un balayage */
 .feat-scroll{scroll-padding-left:20px;scroll-padding-right:20px}
 .feat-card{scroll-margin-left:20px}
+
+/* Vedette « Dernier nettoyage » : horloge plus petite pour laisser une marge dans la carte */
+body.ms-skin .flip-card2 .flip-stage{--w:42px;--h:118px;--fs:96px;gap:10px;padding:10px 16px}
+body.ms-skin .flip-grp{gap:4px}
