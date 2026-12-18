@@ -164,3 +164,7 @@ body.ms-skin .ms-act .ma-eb{display:block;font-size:12px;font-weight:700;letter-
 
 /* Phrase de la carte planning : toujours sur une seule ligne (taille ajustée à l'écran par salles.js / fitOneLine) */
 body.ms-skin .one-line{white-space:nowrap;overflow:hidden}
+
+/* Vedettes : la 1re carte reste alignée sur les autres blocs (20 px du bord), même après un balayage */
+.feat-scroll{scroll-padding-left:20px;scroll-padding-right:20px}
+.feat-card{scroll-margin-left:20px}
