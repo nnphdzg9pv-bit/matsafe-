@@ -2,7 +2,6 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<script src="trace.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9ECE6">
 <title>MatSafe · Ton club</title>
@@ -119,7 +118,7 @@
     anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo' };
   function rpc(fn, body, qs){ return fetch(MS.url+'/rest/v1/rpc/'+fn+(qs||''),{ method:'POST', headers:{ 'apikey':MS.anon,'Authorization':'Bearer '+MS.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error(fn+' '+r.status); return r.json(); }); }
   // Diagnostic temporaire de la carte (journal serveur, aucune donnée personnelle).
-  function diag(m){ try{ console.log('[carte] '+m); rpc('list_labelled_clubs',{},'?diag='+encodeURIComponent(String(m).slice(0,300))).catch(function(){}); }catch(_){ } }
+  function diag(m){ try{ console.log('[carte] '+m); }catch(_){ } }   // journal local uniquement (plus d'envoi au serveur)
   var FALLBACK=[ {slug:'cube-fight-club', name:'Le Cube Fight Club', city:'Paris'}, {slug:'demo-matsafe', name:'Salle de démo MatSafe', city:'Démo'} ];
   var NICE={ 'cube-fight-club':'Le Cube Fight Club', 'demo-matsafe':'Salle de démo MatSafe' };
   // Position des salles (la salle de démo n'a pas d'adresse : liste seulement).
