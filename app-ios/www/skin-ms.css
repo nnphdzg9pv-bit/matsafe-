@@ -172,3 +172,8 @@ body.ms-skin .one-line{white-space:nowrap;overflow:hidden}
 /* Vedette « Dernier nettoyage » : horloge plus petite pour laisser une marge dans la carte */
 body.ms-skin .flip-card2 .flip-stage{--w:42px;--h:118px;--fs:96px;gap:10px;padding:10px 16px}
 body.ms-skin .flip-grp{gap:4px}
+
+/* Touches de rouge MatSafe : bouclier du label + pastille « nouveauté » sur la cloche */
+body.ms-skin .home-fine .hf-ic svg, body.ms-skin .home-fine .hf-ch svg{stroke:#C83E31}
+body.ms-skin #infoBtn, body.ms-skin #bellBtn{position:relative}
+body.ms-skin #infoBtn.has-news::after, body.ms-skin #bellBtn.has-news::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:#C83E31;box-shadow:0 0 0 2px #F7F6F3;pointer-events:none}

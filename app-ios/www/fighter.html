@@ -531,11 +531,22 @@
   }
   loadNews();
   // Prochaines échéances publiées par le club (compétitions, stages…), comme MatSafe Fighter.
+  /* Pastille rouge sur la cloche : seulement s'il y a une nouveauté non vue
+     (nouvelle échéance du club ou cours annulé). Ouvrir la cloche = vu. */
+  var NEWS={ev:[],cx:[]}, NEWS_K='matsafe_seen_news_v1:';
+  function newsSeen(){ try{ return JSON.parse(localStorage.getItem(NEWS_K+CLUB_SLUG)||'[]'); }catch(_){ return []; } }
+  function newsAll(){ return NEWS.ev.map(function(k){return 'ev:'+k;}).concat(NEWS.cx.map(function(k){return 'cx:'+k;})); }
+  function newsPaint(){ var seen=newsSeen(), on=newsAll().some(function(k){ return seen.indexOf(k)<0; });
+    document.querySelectorAll('#infoBtn, #bellBtn').forEach(function(b){ b.classList.toggle('has-news', on); }); }
+  function newsKeys(kind, keys){ NEWS[kind]=keys||[]; newsPaint(); }
+  function newsMarkSeen(){ try{ localStorage.setItem(NEWS_K+CLUB_SLUG, JSON.stringify(newsAll().slice(-200))); }catch(_){} newsPaint(); }
+  document.querySelectorAll('#infoBtn, #bellBtn').forEach(function(b){ b.addEventListener('click', newsMarkSeen); });
   function loadEvents(){
     var host=document.getElementById('clubEvents'); if(!host) return;
     msRpc('get_public_events',{ p_slug:CLUB_SLUG }).then(function(r){
       var t=new Date(), today=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);
       var evs=(r||[]).filter(function(e){ return e && e.title && (!e.iso || e.iso>=today); }).sort(function(a,b){ return String(a.iso||'').localeCompare(String(b.iso||'')); });
+      newsKeys('ev', evs.map(function(e){ return (e.iso||'')+'|'+e.title; }));
       if(!evs.length){ host.innerHTML='<div class="news-card"><div class="news-x">Aucune échéance à venir pour le moment.</div></div>'; return; }
       host.innerHTML=evs.map(function(e){ var meta=[]; if(e.date) meta.push(esc(e.date)); if(e.city) meta.push(esc(e.city));
         var link=(e.link && /^https:\/\//.test(e.link))?'<a class="news-x" style="display:inline-block;margin-top:6px;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration:none" href="'+esc(e.link)+'" target="_blank" rel="noopener">Voir le détail ›</a>':'';
@@ -560,6 +571,7 @@
         SCHED[d.name]=(d.courses||[]).map(function(c){ var dur=(c.end&&c.t)?Math.max(15,minsOf(c.end)-minsOf(c.t)):60;
           return { t:c.t, d:c.d||'Cours', dur:dur, m:c.m||'Tatami', cancelled:!!c.cancelled, cleanedAt:hmParis(c.validatedAt) }; });
       });
+      var cx=[]; data.days.forEach(function(d){ (d.courses||[]).forEach(function(c){ if(c.cancelled) cx.push((d.iso||d.name)+'|'+c.t); }); }); newsKeys('cx', cx);
       if(typeof renderList==='function'){ renderList.now=true; renderList(); renderList.now=false; }
       var nx=document.getElementById('homeNextCourse'); if(nx) nx.textContent=nextCourseText();
       var ws=document.getElementById('edtWeekStat'); if(ws && data.week && data.week.expected){ ws.hidden=false; ws.innerHTML='Cette semaine : <b style="color:var(--ink)">'+data.week.done+' nettoyage'+(data.week.done>1?'s':'')+' validé'+(data.week.done>1?'s':'')+'</b> sur '+data.week.expected+' cours'; }
