@@ -168,6 +168,8 @@
     </div>
   </div>
 
+<script src="config.js"></script>
+<script src="gauth.js"></script>
 <script src="emploi.js"></script>
 <script src="offline.js"></script>
 <script>
@@ -222,6 +224,7 @@
   function minsOf(t){ var p=String(t||'').split(':'); return (+p[0])*60+(+p[1]||0); }
   function weekData(offsetWeeks){ var m=new Date(WEEK_MON); m.setDate(m.getDate()-7*offsetWeeks); return srvRpc('get_public_hygiene',{ p_slug:CLUB_SLUG, p_week_start:isoD(m) }); }
   function loadHygieneReal(){
+    if(window.gTraceOn) return;   // appareil activé : l'historique nominatif (gestion.js) fait foi
     Promise.all([weekData(0),weekData(1).catch(function(){ return null; })]).then(function(ws){
       var out=[], zs={}, seen={}, today=new Date(NOW); today.setHours(0,0,0,0);
       ws.forEach(function(w){ ((w&&w.days)||[]).forEach(function(d){ (d.courses||[]).forEach(function(c){ if(!c.validatedAt) return;
@@ -423,6 +426,7 @@
     clr(); window.addEventListener('pageshow', clr);
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') clr(); });
     function backGesture(){
+      if(window.gIsPanelOpen && window.gIsPanelOpen()){ window.gClosePanel(); return; }
       var ls=document.getElementById('loginSheet'); if(ls && ls.classList.contains('on')){ closeLogin(); return; }
       if(document.body.getAttribute('data-view')!=='accueil'){ show('accueil'); }
     }
@@ -431,5 +435,6 @@
     window.addEventListener('touchend',function(e){if(x0==null)return;var t=e.changedTouches&&e.changedTouches[0];var ok=t&&(t.clientX-x0)>60&&Math.abs(t.clientY-y0)<55&&(Date.now()-t0)<700;x0=null;if(ok){try{backGesture();}catch(_){}}},{passive:true});
   })();
 </script>
+<script src="gestion.js"></script>
 </body>
 </html>

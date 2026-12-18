@@ -1,0 +1,470 @@
+/* MatSafe — Espace gérant : gestion du club (app iOS).
+ *
+ * 1. Accès gérant   : appareil relié au club par le code d'activation (obligatoire pour agir).
+ * 2. Annulations    : annuler / rétablir un cours précis.
+ * 3. Fermeture      : fermer le club sur une période (vacances), puis rouvrir.
+ * 4. Zones & QR     : liste des zones, QR code à réimprimer, ajout d'une zone.
+ * 5. Équipe         : membres du club (prénom + rôle) et « qui a validé » dans Hygiène.
+ * 6. Notifications  : rappel local après chaque cours si le nettoyage n'est pas validé.
+ *
+ * Dépend de : config.js, gauth.js (MatSafeAuth), emploi.js (esc, JOURS), app.html (CLUB_SLUG, srvRpc…).
+ * Aucun secret ici. Les écritures passent par les fonctions *_auth (appareil activé uniquement).
+ */
+(function(){
+  'use strict';
+  var A = window.MatSafeAuth || null;
+  var SLUG = (typeof CLUB_SLUG !== 'undefined') ? CLUB_SLUG : 'demo-matsafe';
+  var QR_BASE = 'https://nnphdzg9pv-bit.github.io/matsafe-/docs/valider.html?z=';   // même format que les QR déjà imprimés
+  var Cap = window.Capacitor || null;
+  var isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+  var LN = null; try{ if(isNative && Cap.registerPlugin) LN = Cap.registerPlugin('LocalNotifications'); }catch(_){ LN = null; }
+
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return (typeof esc === 'function') ? esc(s==null?'':s) : String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function pad(n){ return (n<10?'0':'')+n; }
+  function iso(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function addDays(d, n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
+  var MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+  var JN=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+  function dLabel(isoStr){ var p=String(isoStr).split('-'); var d=new Date(+p[0], +p[1]-1, +p[2]); var t=new Date(); t.setHours(0,0,0,0);
+    var diff=Math.round((d-t)/864e5); var base=JN[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()];
+    return diff===0 ? "Aujourd'hui · "+base : (diff===1 ? 'Demain · '+base : base); }
+  function shortD(isoStr){ var p=String(isoStr).split('-'); return (+p[2])+' '+MOIS[+p[1]-1]; }
+
+  /* ---------- Styles propres à ces écrans (mêmes jetons que skin-ms : encre, gris doux, rouge MatSafe) ---------- */
+  var css = ''
+    + '.g-row-sub{font-size:13px;color:var(--muted);font-weight:500;margin-left:auto;padding-left:8px;white-space:nowrap}'
+    + '.g-pbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:rgba(22,23,24,.06);color:var(--ink);font-family:inherit;font-weight:700;font-size:13px;padding:9px 14px;border-radius:999px;cursor:pointer}'
+    + '.g-pbtn.warn{background:rgba(200,63,50,.10);color:var(--accent)}'
+    + '.g-pbtn[disabled]{opacity:.45;pointer-events:none}'
+    + '.g-day{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:18px 2px 10px}'
+    + '.g-course{display:flex;align-items:center;gap:12px}'
+    + '.g-course .g-c-main{flex:1;min-width:0}'
+    + '.g-course.off .rt-date,.g-course.off .rt-type{opacity:.45;text-decoration:line-through}'
+    + '.g-inp{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:13px;font-size:16px;font-family:inherit;background:var(--bg);color:var(--ink);-webkit-appearance:none;appearance:none}'
+    + '.g-two{display:flex;gap:10px}.g-two>div{flex:1;min-width:0}'
+    + '.g-lab{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 6px}'
+    + '.g-note{font-size:13.5px;color:var(--ink2);line-height:1.5;margin:0 0 14px}'
+    + '.g-err{font-size:13px;color:var(--accent);min-height:18px;margin:8px 0 0}'
+    + '.g-qr{background:#fff;border-radius:20px;padding:18px;display:grid;place-items:center;margin:0 0 14px;box-shadow:0 10px 26px -20px rgba(20,25,20,.35)}'
+    + '.g-qr img{width:100%;max-width:300px;height:auto;display:block;-webkit-touch-callout:default}'
+    + '.g-qr-n{font-size:22px;font-weight:800;letter-spacing:-.02em;text-align:center;margin:12px 0 2px}'
+    + '.g-url{font-size:11.5px;color:var(--muted);word-break:break-all;text-align:center;margin:6px 0 0}'
+    + '.g-toast{position:fixed;left:50%;bottom:calc(var(--safe-b,0px) + 110px);transform:translate(-50%,20px);background:var(--ink);color:#fff;font-weight:600;font-size:14px;padding:12px 18px;border-radius:999px;opacity:0;transition:all .25s;z-index:300;max-width:86vw;text-align:center;pointer-events:none}'
+    + '.g-toast.on{opacity:1;transform:translate(-50%,0)}'
+    + '.g-empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 10px}';
+  var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+
+  var toastEl=null, toastT=null;
+  function toast(msg){ if(!toastEl){ toastEl=document.createElement('div'); toastEl.className='g-toast'; document.body.appendChild(toastEl); }
+    toastEl.textContent=msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove('on'); }, 2600); }
+
+  /* ---------- Panneau plein écran (même composant que « Faire un retour » côté adhérent) ---------- */
+  var panel=null, pTitle=null, pBody=null, pBar=null, onClose=null;
+  var IX='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function ensurePanel(){
+    if(panel) return;
+    panel=document.createElement('div'); panel.className='ffull'; panel.id='gPanel'; panel.setAttribute('aria-hidden','true');
+    panel.innerHTML='<div class="ffull-top"><button class="ffull-x" type="button" aria-label="Fermer">'+IX+'</button><h2></h2></div><div class="ffull-body"></div><div class="fbar" hidden></div>';
+    document.body.appendChild(panel);
+    pTitle=panel.querySelector('h2'); pBody=panel.querySelector('.ffull-body'); pBar=panel.querySelector('.fbar');
+    panel.querySelector('.ffull-x').addEventListener('click', closePanel);
+  }
+  function openPanel(title, html, barHtml){
+    ensurePanel(); pTitle.textContent=title; pBody.innerHTML=html;
+    if(barHtml){ pBar.innerHTML=barHtml; pBar.hidden=false; } else { pBar.innerHTML=''; pBar.hidden=true; }
+    pBody.scrollTop=0; panel.classList.add('on'); panel.setAttribute('aria-hidden','false'); onClose=null;
+    return pBody;
+  }
+  function closePanel(){ if(!panel) return; panel.classList.remove('on'); panel.setAttribute('aria-hidden','true'); var f=onClose; onClose=null; if(f) try{ f(); }catch(_){ } }
+  window.gClosePanel=closePanel;
+  function isPanelOpen(){ return !!(panel && panel.classList.contains('on')); }
+  window.gIsPanelOpen=isPanelOpen;
+
+  /* Bouton à double appui : 1er appui → « Confirmer ? » pendant 3 s, 2e appui → action. Pas de fenêtre système. */
+  function twoTap(btn, label, fn){
+    if(btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); btn.disabled=true; fn(); return; }
+    var old=btn.textContent; btn.setAttribute('data-armed','1'); btn.textContent=label; btn.classList.add('warn');
+    setTimeout(function(){ if(btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); btn.textContent=old; btn.classList.remove('warn'); } }, 3000);
+  }
+
+  /* ---------- Serveur ---------- */
+  function rpc(fn, params){
+    if(!A) return Promise.reject(new Error('no_auth'));
+    return A.callRpc(fn, params).then(function(r){
+      if(r && r.ok) return r.body;
+      var m=(r && r.body && (r.body.message || r.body.error)) || ('http_'+(r?r.status:0));
+      var err=new Error(m); err.code=m; throw err;
+    });
+  }
+  function errText(err){
+    var m=String((err && (err.code||err.message)) || '');
+    if(m.indexOf('activation_required')>=0 || m.indexOf('forbidden')>=0) return "Cet appareil n'est pas activé pour ce club.";
+    if(m.indexOf('member_revoked')>=0) return 'Ton accès a été retiré par le club.';
+    if(m.indexOf('bad_period')>=0) return 'Période invalide (62 jours maximum).';
+    if(m.indexOf('too_many_zones')>=0) return 'Nombre maximum de zones atteint.';
+    if(m.indexOf('name_required')>=0) return 'Indique un nom.';
+    return 'Connexion impossible. Réessaie dans un instant.';
+  }
+  function enrolled(){ try{ return !!(A && A.isEnrolled && A.isEnrolled()); }catch(_){ return false; } }
+  function member(){ try{ return A && A.enrolledMember ? A.enrolledMember() : null; }catch(_){ return null; } }
+
+  /* ====================================================================
+     1. ACCÈS GÉRANT — code d'activation du club
+     ==================================================================== */
+  function authErr(code, rem){
+    switch(code){
+      case 'invalid_code': return 'Code refusé.'+(typeof rem==='number'?(' Essais restants : '+rem+'.'):'');
+      case 'no_active_code': return 'Aucun code actif pour ce club. Demande-le à MatSafe.';
+      case 'code_expired': return 'Ce code a expiré. Demande un nouveau code à MatSafe.';
+      case 'too_many_attempts': return 'Trop de tentatives : le code est bloqué.';
+      case 'invalid_member': return 'Choisis ton prénom dans la liste.';
+      case 'missing_fields': return 'Entre le code et choisis ton prénom.';
+      default: return 'Connexion impossible. Réessaie dans un instant.';
+    }
+  }
+  var pendingAfterAuth=null;
+  function openAccess(reason){
+    var m=member(), on=enrolled();
+    var html = on
+      ? '<div class="fcard"><p class="flabel">Cet appareil</p><p class="g-note" style="margin:0"><b>Activé pour '+e(m&&m.name||'un membre du club')+'</b><br>Tu peux annuler des cours, fermer le club, gérer les zones et l\'équipe.</p></div>'
+        + '<button class="g-pbtn" type="button" id="gDeact">Désactiver cet appareil</button>'
+      : (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
+        + '<div class="fcard"><p class="flabel">Code d\'activation du club</p>'
+        + '<p class="g-note">Le code à 6 chiffres est fourni par MatSafe au responsable du club. Il relie ce téléphone au club, une seule fois.</p>'
+        + '<input class="g-inp" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 chiffres"></div>'
+        + '<div class="fcard"><p class="flabel">Ton prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
+        + '<div class="g-err" id="gAuthErr"></div>';
+    openPanel('Accès gérant', html, on ? '' : '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
+    if(on){
+      $('gDeact').addEventListener('click', function(){ twoTap(this, 'Confirmer la désactivation', function(){ try{ A.reset(); }catch(_){ } toast('Appareil désactivé'); refreshHub(); openAccess(); }); });
+      return;
+    }
+    var chosen=null;
+    if(!A){ $('gAuthErr').textContent='Module indisponible.'; return; }
+    A.context().then(function(r){
+      var host=$('gMembers'); if(!host) return;
+      if(!r || !r.ok){ host.innerHTML='<span class="g-note" style="margin:0">Liste indisponible. Le code seul peut suffire.</span>'; return; }
+      if(r.activated && r.member){ toast('Déjà activé pour '+r.member.name); refreshHub(); openAccess(); return; }
+      var ms=r.members||[];
+      host.innerHTML = ms.length ? ms.map(function(x){ return '<button class="chip-b" type="button" data-id="'+e(x.id)+'">'+e(x.name)+'</button>'; }).join('') : '<span class="g-note" style="margin:0">Aucun membre enregistré.</span>';
+      host.querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){ host.querySelectorAll('.chip-b').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); chosen=b.getAttribute('data-id'); }); });
+    }).catch(function(){ var host=$('gMembers'); if(host) host.innerHTML='<span class="g-note" style="margin:0">Liste indisponible.</span>'; });
+    $('gEnroll').addEventListener('click', function(){
+      var btn=this, code=(($('gCode')||{}).value||'').replace(/\s+/g,''), er=$('gAuthErr');
+      if(!code){ er.textContent='Entre le code à 6 chiffres.'; return; }
+      btn.disabled=true; er.textContent='Activation…';
+      A.redeem(code, chosen||null).then(function(r){
+        btn.disabled=false;
+        if(r && r.ok){ toast('Appareil activé'+((r.member&&r.member.name)?(' — '+r.member.name):'')); refreshHub(); var f=pendingAfterAuth; pendingAfterAuth=null; if(f) f(); else closePanel(); }
+        else er.textContent=authErr(r&&r.error, r&&r.remainingAttempts);
+      }).catch(function(){ btn.disabled=false; er.textContent=authErr(); });
+    });
+  }
+  /* Toute action passe par ici : sans appareil activé → écran « Accès gérant » d'abord. */
+  function gate(fn){ if(enrolled()) return fn(); pendingAfterAuth=fn; openAccess("Pour agir sur le club, active d'abord cet appareil avec le code du club."); }
+
+  /* ====================================================================
+     2. ANNULER / RÉTABLIR UN COURS (14 prochains jours)
+     ==================================================================== */
+  function openCourses(){
+    openPanel('Annuler un cours', '<p class="g-note">Un cours annulé apparaît « Annulé » chez les adhérents et ne compte pas dans la série de nettoyage.</p><div id="gCourses"><div class="g-empty">Chargement…</div></div>');
+    loadCourses();
+  }
+  function loadCourses(){
+    Promise.all([rpc('get_club_slots_auth',{ p_slug:SLUG }), rpc('get_club_cancellations_auth',{ p_slug:SLUG })]).then(function(res){
+      var slots=res[0]||[], canc=res[1]||[], off={};
+      canc.forEach(function(c){ off[c.slot+'|'+c.date]=c.reason||'Annulé'; });
+      var host=$('gCourses'); if(!host) return;
+      if(!slots.length){ host.innerHTML='<div class="g-empty">Aucun cours dans le planning du club.</div>'; return; }
+      var today=new Date(); today.setHours(0,0,0,0); var html='';
+      for(var i=0;i<14;i++){
+        var d=addDays(today,i), dow=(d.getDay()+6)%7, di=iso(d);
+        var list=slots.filter(function(s){ return s.dow===dow; }); if(!list.length) continue;
+        html+='<div class="g-day">'+e(dLabel(di))+'</div>';
+        list.forEach(function(s){
+          var k=s.id+'|'+di, isOff=(k in off);
+          html+='<div class="rt-card g-course'+(isOff?' off':'')+'"><div class="g-c-main"><div class="rt-date">'+e(s.t+(s.end?' – '+s.end:''))+'</div><div class="rt-type" style="margin-top:3px">'+e((s.d||'Cours')+(s.m?' · '+s.m:''))+'</div></div>'
+            +(isOff
+              ? '<button class="g-pbtn" type="button" data-act="restore" data-slot="'+e(s.id)+'" data-date="'+di+'">Rétablir</button>'
+              : '<button class="g-pbtn" type="button" data-act="cancel" data-slot="'+e(s.id)+'" data-date="'+di+'">Annuler</button>')
+            +'</div>';
+        });
+      }
+      host.innerHTML=html||'<div class="g-empty">Aucun cours dans les 14 prochains jours.</div>';
+      host.querySelectorAll('[data-act]').forEach(function(b){ b.addEventListener('click', function(){
+        var act=b.getAttribute('data-act'), slot=b.getAttribute('data-slot'), di=b.getAttribute('data-date');
+        if(act==='cancel') twoTap(b, 'Confirmer', function(){ rpc('cancel_slots_auth',{ p_slug:SLUG, p_from:di, p_to:di, p_slot:slot, p_reason:'Cours annulé' }).then(function(){ toast('Cours annulé'); loadCourses(); afterPlanningChange(); }).catch(function(er){ toast(errText(er)); b.disabled=false; }); });
+        else { b.disabled=true; rpc('restore_slots_auth',{ p_slug:SLUG, p_from:di, p_to:di, p_slot:slot }).then(function(){ toast('Cours rétabli'); loadCourses(); afterPlanningChange(); }).catch(function(er){ toast(errText(er)); b.disabled=false; }); }
+      }); });
+    }).catch(function(er){ var host=$('gCourses'); if(host) host.innerHTML='<div class="g-empty">'+e(errText(er))+'</div>'; });
+  }
+
+  /* ====================================================================
+     3. FERMETURE / VACANCES
+     ==================================================================== */
+  function openClosure(){
+    var t=new Date(); var a=iso(addDays(t,1)), b=iso(addDays(t,7));
+    var html='<p class="g-note">Tous les cours de la période sont annulés d\'un coup. Les adhérents voient « Annulé » et la série de nettoyage n\'est pas cassée.</p>'
+      +'<div class="fcard"><p class="flabel">Nouvelle fermeture</p>'
+      +'<div class="g-two"><div><label class="g-lab" for="gFrom">Du</label><input class="g-inp" type="date" id="gFrom" value="'+a+'"></div><div><label class="g-lab" for="gTo">Au</label><input class="g-inp" type="date" id="gTo" value="'+b+'"></div></div>'
+      +'<label class="g-lab" for="gWhy" style="margin-top:12px">Motif (visible par le club)</label><input class="g-inp" id="gWhy" maxlength="60" placeholder="Vacances de Noël">'
+      +'<div class="g-err" id="gClErr"></div></div>'
+      +'<p class="eyebrow" style="margin:18px 2px 10px">Fermetures prévues</p><div id="gClosures"><div class="g-empty">Chargement…</div></div>';
+    openPanel('Fermeture et vacances', html, '<button class="fsend" id="gClose" type="button">Fermer le club sur cette période</button>');
+    $('gClose').addEventListener('click', function(){
+      var btn=this, f=$('gFrom').value, to=$('gTo').value, why=($('gWhy').value||'').trim()||'Club fermé', er=$('gClErr');
+      if(!f||!to||to<f){ er.textContent='Vérifie les dates.'; return; }
+      twoTap(btn, 'Confirmer la fermeture du '+shortD(f)+' au '+shortD(to), function(){
+        er.textContent='';
+        rpc('cancel_slots_auth',{ p_slug:SLUG, p_from:f, p_to:to, p_slot:null, p_reason:why }).then(function(n){
+          btn.disabled=false; btn.textContent='Fermer le club sur cette période'; btn.classList.remove('warn');
+          toast(n ? ('Club fermé · '+n+' cours annulés') : 'Aucun cours sur cette période'); loadClosures(); afterPlanningChange();
+        }).catch(function(x){ btn.disabled=false; btn.textContent='Fermer le club sur cette période'; btn.classList.remove('warn'); er.textContent=errText(x); });
+      });
+    });
+    loadClosures();
+  }
+  function loadClosures(){
+    rpc('get_club_cancellations_auth',{ p_slug:SLUG }).then(function(rows){
+      var host=$('gClosures'); if(!host) return;
+      var today=iso(new Date());
+      rows=(rows||[]).filter(function(r){ return r.date>=today; });
+      // Regroupe par motif et par dates consécutives.
+      var groups=[];
+      rows.sort(function(a,b){ return a.reason===b.reason ? (a.date<b.date?-1:1) : (a.reason<b.reason?-1:1); });
+      rows.forEach(function(r){
+        var g=groups[groups.length-1];
+        if(g && g.reason===r.reason){ var last=new Date(g.to+'T12:00:00'); var cur=new Date(r.date+'T12:00:00'); if((cur-last)/864e5<=3){ if(r.date>g.to) g.to=r.date; g.n++; return; } }
+        groups.push({ reason:r.reason||'Annulé', from:r.date, to:r.date, n:1 });
+      });
+      groups.sort(function(a,b){ return a.from<b.from?-1:1; });
+      if(!groups.length){ host.innerHTML='<div class="g-empty">Aucune fermeture prévue.</div>'; return; }
+      host.innerHTML=groups.map(function(g,i){
+        var when = g.from===g.to ? dLabel(g.from) : ('Du '+shortD(g.from)+' au '+shortD(g.to));
+        return '<div class="rt-card"><div class="rt-top"><span class="rt-date">'+e(when)+'</span><span class="rt-pill read">'+g.n+' cours</span></div><div class="rt-type">'+e(g.reason)+'</div>'
+          +'<div style="margin-top:12px"><button class="g-pbtn" type="button" data-g="'+i+'">Rouvrir</button></div></div>';
+      }).join('');
+      host.querySelectorAll('[data-g]').forEach(function(b){ b.addEventListener('click', function(){
+        var g=groups[+b.getAttribute('data-g')];
+        twoTap(b, 'Confirmer la réouverture', function(){
+          rpc('restore_slots_auth',{ p_slug:SLUG, p_from:g.from, p_to:g.to, p_slot:null }).then(function(){ toast('Club rouvert'); loadClosures(); afterPlanningChange(); }).catch(function(x){ toast(errText(x)); b.disabled=false; });
+        });
+      }); });
+    }).catch(function(x){ var host=$('gClosures'); if(host) host.innerHTML='<div class="g-empty">'+e(errText(x))+'</div>'; });
+  }
+
+  /* ====================================================================
+     4. ZONES ET QR CODES
+     ==================================================================== */
+  var ZT={ tatami:'Tatami', training_area:'Salle d\'entraînement', changing_room:'Vestiaires', shower:'Douches', restroom:'Sanitaires', reception:'Accueil', shared_equipment:'Matériel partagé', first_aid:'Infirmerie', other:'Autre' };
+  var IZ='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg>';
+  var ICH='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+  var zonesCache=[];
+  function openZones(){
+    openPanel('Zones et QR codes', '<p class="g-note">Chaque zone a son QR code. Les coachs le scannent après le nettoyage. Un QR abîmé ou perdu se réimprime ici : le code reste le même.</p><div class="card list" id="gZones"><div class="g-empty">Chargement…</div></div>',
+      '<button class="fsend" id="gAddZone" type="button">Ajouter une zone</button>');
+    $('gAddZone').addEventListener('click', openAddZone);
+    rpc('get_club_zones_auth',{ p_slug:SLUG }).then(function(z){
+      zonesCache=z||[]; var host=$('gZones'); if(!host) return;
+      if(!zonesCache.length){ host.innerHTML='<div class="g-empty">Aucune zone.</div>'; return; }
+      host.innerHTML=zonesCache.map(function(x,i){ return '<button class="lrow" type="button" data-z="'+i+'"><span class="lic">'+IZ+'</span><span class="lt">'+e(x.name)+'</span><span class="g-row-sub">'+e(ZT[x.type]||'Zone')+(x.active?'':' · inactive')+'</span><span class="lch">'+ICH+'</span></button>'; }).join('');
+      host.querySelectorAll('[data-z]').forEach(function(b){ b.addEventListener('click', function(){ openQr(zonesCache[+b.getAttribute('data-z')]); }); });
+    }).catch(function(x){ var host=$('gZones'); if(host) host.innerHTML='<div class="g-empty">'+e(errText(x))+'</div>'; });
+  }
+  function openQr(z){
+    var url=QR_BASE+encodeURIComponent(z.token);
+    openPanel(z.name, '<div class="g-qr"><div id="gQrImg" class="g-empty">Création du QR code…</div><div class="g-qr-n">'+e(z.name)+'</div><div class="rt-type">'+e(ZT[z.type]||'Zone')+'</div></div>'
+      +'<p class="g-note"><b>Pour l\'imprimer :</b> appuie longuement sur le QR code puis « Enregistrer dans Photos », ou fais une capture d\'écran. Imprime-le au format A5 minimum et colle-le près de la zone.</p>'
+      +'<p class="g-url">'+e(url)+'</p>',
+      '<button class="fsend" id="gQrBack" type="button" style="background:rgba(22,23,24,.08);color:var(--ink);box-shadow:none">Retour aux zones</button>');
+    $('gQrBack').addEventListener('click', openZones);
+    import('./vendor/qrcode.js').then(function(mod){
+      var toStr=mod.toString || (mod.default && mod.default.toString);
+      return toStr(url, { type:'svg', errorCorrectionLevel:'M', margin:2, color:{ dark:'#161718', light:'#ffffff' } });
+    }).then(function(svg){
+      var host=$('gQrImg'); if(!host) return;
+      host.className=''; host.innerHTML='<img alt="QR code '+e(z.name)+'" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">';
+    }).catch(function(){ var host=$('gQrImg'); if(host) host.textContent='QR code indisponible.'; });
+  }
+  function openAddZone(){
+    var types=['tatami','changing_room','shower','restroom','reception','shared_equipment','training_area','other'], pick='tatami';
+    openPanel('Nouvelle zone', '<div class="fcard"><p class="flabel">Nom de la zone</p><input class="g-inp" id="gZName" maxlength="40" placeholder="Tatami 3"></div>'
+      +'<div class="fcard"><p class="flabel">Type</p><div class="chips" id="gZType">'+types.map(function(t){ return '<button class="chip-b'+(t===pick?' on':'')+'" type="button" data-t="'+t+'">'+e(ZT[t])+'</button>'; }).join('')+'</div></div><div class="g-err" id="gZErr"></div>',
+      '<button class="fsend" id="gZSave" type="button">Créer la zone et son QR code</button>');
+    $('gZType').querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){ $('gZType').querySelectorAll('.chip-b').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); pick=b.getAttribute('data-t'); }); });
+    $('gZSave').addEventListener('click', function(){
+      var btn=this, n=($('gZName').value||'').trim(); if(!n){ $('gZErr').textContent='Indique un nom.'; return; }
+      btn.disabled=true;
+      rpc('add_zone_auth',{ p_slug:SLUG, p_name:n, p_type:pick }).then(function(z){ toast('Zone créée'); openQr(z); }).catch(function(x){ btn.disabled=false; $('gZErr').textContent=errText(x); });
+    });
+  }
+
+  /* ====================================================================
+     5. ÉQUIPE — membres du club (même source que MatSafe Club web : team-manage)
+     ==================================================================== */
+  var ROLES=['Coach','Référent','Direction','Intervenant'];
+  function team(action, extra){
+    var b={ action:action, slug:SLUG }; for(var k in (extra||{})) b[k]=extra[k];
+    return A.callFunction('team-manage', b).then(function(r){ if(r && r.ok && r.body && r.body.ok) return r.body.members||[]; var er=new Error((r&&r.body&&r.body.error)||'http'); er.code=er.message; throw er; });
+  }
+  function openTeam(){
+    openPanel('Équipe', '<p class="g-note">Les personnes qui valident les nettoyages. Leur prénom apparaît sur chaque validation, dans l\'onglet Hygiène.</p><div id="gTeam"><div class="g-empty">Chargement…</div></div>',
+      '<button class="fsend" id="gAddMember" type="button">Ajouter une personne</button>');
+    $('gAddMember').addEventListener('click', openAddMember);
+    team('list').then(renderTeam).catch(function(x){ var h=$('gTeam'); if(h) h.innerHTML='<div class="g-empty">'+e(errText(x))+'</div>'; });
+  }
+  function renderTeam(ms){
+    var host=$('gTeam'); if(!host) return;
+    if(!ms.length){ host.innerHTML='<div class="g-empty">Personne pour le moment.</div>'; return; }
+    var me=member();
+    host.innerHTML=ms.map(function(m){ return '<div class="rt-card g-course"><div class="g-c-main"><div class="rt-date">'+e(m.name)+(me&&me.id===m.id?' <span class="rt-pill done" style="margin-left:6px">Toi</span>':'')+'</div><div class="rt-type" style="margin-top:3px">'+e(m.role||'Membre')+'</div></div>'
+      +(me&&me.id===m.id?'':'<button class="g-pbtn" type="button" data-rm="'+e(m.id)+'">Retirer</button>')+'</div>'; }).join('');
+    host.querySelectorAll('[data-rm]').forEach(function(b){ b.addEventListener('click', function(){
+      twoTap(b, 'Confirmer', function(){ team('remove',{ id:b.getAttribute('data-rm') }).then(function(ms2){ toast('Personne retirée'); renderTeam(ms2); }).catch(function(x){ toast(errText(x)); b.disabled=false; }); });
+    }); });
+  }
+  function openAddMember(){
+    var role='Coach';
+    openPanel('Ajouter une personne', '<div class="fcard"><p class="flabel">Prénom</p><input class="g-inp" id="gMName" maxlength="40" placeholder="Prénom"></div>'
+      +'<div class="fcard"><p class="flabel">Rôle</p><div class="chips" id="gMRole">'+ROLES.map(function(r){ return '<button class="chip-b'+(r===role?' on':'')+'" type="button" data-r="'+e(r)+'">'+e(r)+'</button>'; }).join('')+'</div></div><div class="g-err" id="gMErr"></div>',
+      '<button class="fsend" id="gMSave" type="button">Ajouter à l\'équipe</button>');
+    $('gMRole').querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){ $('gMRole').querySelectorAll('.chip-b').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); role=b.getAttribute('data-r'); }); });
+    $('gMSave').addEventListener('click', function(){
+      var btn=this, n=($('gMName').value||'').trim(); if(!n){ $('gMErr').textContent='Indique un prénom.'; return; }
+      btn.disabled=true;
+      team('add',{ name:n, role:role }).then(function(){ toast(n+' ajouté à l\'équipe'); openTeam(); }).catch(function(x){ btn.disabled=false; $('gMErr').textContent=errText(x); });
+    });
+  }
+
+  /* Traçabilité : dans Hygiène, « par Prénom » sur chaque validation (appareil activé). */
+  function loadTrace(){
+    if(!enrolled() || typeof HY==='undefined' || typeof renderHygiene!=='function') return;
+    rpc('get_club_validations_auth',{ p_slug:SLUG }).then(function(rows){
+      if(!rows || !rows.length) return;
+      var today=new Date(); today.setHours(0,0,0,0); var out=[], zs={};
+      rows.forEach(function(v){
+        var p=String(v.iso).split('-'); var d=new Date(+p[0], +p[1]-1, +p[2]); var dd=Math.round((today-d)/864e5); if(dd<0) return;
+        var z=v.zone||'Tatami'; zs[z]=1;
+        var who=v.by ? ('par '+v.by) : 'Validé';
+        out.push({ dd:dd, t:String(v.at||'').replace(':','h'), z:z, p:(v.disc?(v.disc+(v.time?' de '+v.time:'')+' · '):'')+who, ts:v.ts||1 });
+      });
+      out.sort(function(a,b){ return b.ts-a.ts; });
+      window.gTraceOn=true;
+      HY.length=0; out.forEach(function(r){ HY.push(r); });
+      try{ ZONES=['Toutes zones'].concat(Object.keys(zs)); hyZoneI=0; var l=document.getElementById('hyFilterLabel'); if(l) l.textContent=ZONES[0]; }catch(_){ }
+      renderHygiene();
+    }).catch(function(){});
+  }
+
+  /* ====================================================================
+     6. NOTIFICATIONS — rappel local « nettoyage à valider » après chaque cours
+     ==================================================================== */
+  var NK='matsafe_g_notif_v1';
+  function nGet(){ try{ return JSON.parse(localStorage.getItem(NK)||'null')||{ on:false, delay:15 }; }catch(_){ return { on:false, delay:15 }; } }
+  function nSet(o){ try{ localStorage.setItem(NK, JSON.stringify(o)); }catch(_){ } }
+  function openNotif(){
+    var s=nGet();
+    var html='<div class="fcard"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b style="font-size:16px">Rappel de nettoyage</b><p class="g-note" style="margin:4px 0 0">Après chaque cours, une notification te rappelle de valider le nettoyage s\'il ne l\'est pas encore.</p></div>'
+      +'<button class="switch'+(s.on?' on':'')+'" id="gNSw" type="button" role="switch" aria-checked="'+(s.on?'true':'false')+'" aria-label="Rappel de nettoyage"></button></div></div>'
+      +'<div class="fcard"><p class="flabel">Délai après la fin du cours</p><div class="chips" id="gNDelay">'+[10,15,30].map(function(m){ return '<button class="chip-b'+(s.delay===m?' on':'')+'" type="button" data-m="'+m+'">'+m+' min</button>'; }).join('')+'</div></div>'
+      +'<div class="g-err" id="gNErr"></div>'
+      +(LN?'':'<p class="g-note">Les notifications fonctionnent dans l\'app installée sur iPhone.</p>');
+    openPanel('Notifications', html);
+    $('gNSw').addEventListener('click', function(){
+      var sw=this, cur=nGet();
+      if(cur.on){ cur.on=false; nSet(cur); sw.classList.remove('on'); sw.setAttribute('aria-checked','false'); clearReminders(); refreshHub(); toast('Rappels désactivés'); return; }
+      askPermission().then(function(ok){
+        if(!ok){ $('gNErr').textContent='Autorise les notifications de MatSafe dans Réglages › Notifications.'; return; }
+        cur.on=true; nSet(cur); sw.classList.add('on'); sw.setAttribute('aria-checked','true'); refreshHub(); scheduleReminders(true);
+      });
+    });
+    $('gNDelay').querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){
+      $('gNDelay').querySelectorAll('.chip-b').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on');
+      var cur=nGet(); cur.delay=+b.getAttribute('data-m'); nSet(cur); if(cur.on) scheduleReminders(true);
+    }); });
+  }
+  function askPermission(){
+    if(!LN) return Promise.resolve(false);
+    return LN.checkPermissions().then(function(p){ if(p && p.display==='granted') return true; return LN.requestPermissions().then(function(q){ return !!(q && q.display==='granted'); }); }).catch(function(){ return false; });
+  }
+  var NID_MIN=710000, NID_MAX=719999;
+  function clearReminders(){
+    if(!LN) return Promise.resolve();
+    return LN.getPending().then(function(r){
+      var ids=((r&&r.notifications)||[]).filter(function(n){ return n.id>=NID_MIN && n.id<=NID_MAX; }).map(function(n){ return { id:n.id }; });
+      return ids.length ? LN.cancel({ notifications:ids }) : null;
+    }).catch(function(){});
+  }
+  function weekStart(d){ var m=new Date(d); m.setHours(0,0,0,0); m.setDate(m.getDate()-((m.getDay()+6)%7)); return m; }
+  function scheduleReminders(say){
+    var s=nGet(); if(!LN || !s.on) return;
+    var now=new Date(), w0=weekStart(now), w1=addDays(w0,7);
+    Promise.all([srvRpc('get_public_hygiene',{ p_slug:SLUG, p_week_start:iso(w0) }), srvRpc('get_public_hygiene',{ p_slug:SLUG, p_week_start:iso(w1) }).catch(function(){ return null; })]).then(function(ws){
+      var list=[], seen={};
+      ws.forEach(function(w){ ((w&&w.days)||[]).forEach(function(d){
+        if(!d.iso) return;
+        (d.courses||[]).forEach(function(c){
+          if(c.cancelled || c.validatedAt) return;
+          var endT=c.end||c.t; if(!endT) return;
+          var p=String(d.iso).split('-'), h=endT.split(':');
+          var at=new Date(+p[0], +p[1]-1, +p[2], +h[0], +h[1]||0); at=new Date(at.getTime()+s.delay*60000);
+          if(at<=now || at-now>8*864e5) return;
+          var dayIdx=Math.round((new Date(+p[0], +p[1]-1, +p[2])-weekStart(now))/864e5);
+          var id=NID_MIN + dayIdx*1440 + (+h[0])*60 + (+h[1]||0); if(id>NID_MAX) return;
+          if(seen[id]) return;   // un seul rappel par horaire, même si plusieurs zones
+          var n={ id:id, title:'Nettoyage à valider', body:'Cours de '+(c.d||'')+' de '+c.t+' terminé : pense à valider le nettoyage'+(c.m?(' — '+c.m):'')+'.', schedule:{ at:at, allowWhileIdle:true } };
+          seen[id]=n; list.push(n);
+        });
+      }); });
+      return clearReminders().then(function(){ return list.length ? LN.schedule({ notifications:list.slice(0,60) }) : null; }).then(function(){ if(say) toast(list.length ? ('Rappels programmés : '+list.length+' cours') : 'Aucun cours à venir'); });
+    }).catch(function(){ if(say) toast('Planning indisponible pour le moment'); });
+  }
+
+  /* ====================================================================
+     HUB « Gestion du club » (onglet Club)
+     ==================================================================== */
+  var ICONS={
+    access:'<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+    cancel:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M9.5 13.5l5 5M14.5 13.5l-5 5"/></svg>',
+    closure:'<svg viewBox="0 0 24 24"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M3 21h18"/></svg>',
+    zones:IZ,
+    team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>',
+    notif:'<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 6 2.5 8.5h-17C3.5 15 6 15 6 9"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>'
+  };
+  function row(key, label){ return '<button class="lrow" type="button" data-g="'+key+'"><span class="lic">'+ICONS[key]+'</span><span class="lt">'+label+'</span><span class="g-row-sub" id="gSub_'+key+'"></span><span class="lch">'+ICH+'</span></button>'; }
+  function buildHub(){
+    var view=document.querySelector('.view[data-view="club"]'); if(!view || $('gHub')) return;
+    var box=document.createElement('div');
+    box.innerHTML='<p class="eyebrow" style="margin:18px 2px 10px">Gestion du club</p>'
+      +'<div class="card list" id="gHub">'+row('access','Accès gérant')+row('cancel','Annuler un cours')+row('closure','Fermeture et vacances')+row('zones','Zones et QR codes')+row('team','Équipe')+row('notif','Notifications')+'</div>';
+    var cc=view.querySelector('.club-card'); if(cc && cc.nextSibling) view.insertBefore(box, cc.nextSibling); else view.appendChild(box);
+    box.querySelectorAll('[data-g]').forEach(function(b){ b.addEventListener('click', function(){
+      var k=b.getAttribute('data-g');
+      if(k==='access') return openAccess();
+      if(k==='notif') return openNotif();
+      gate({ cancel:openCourses, closure:openClosure, zones:openZones, team:openTeam }[k]);
+    }); });
+    refreshHub();
+  }
+  function refreshHub(){
+    var a=$('gSub_access'); if(a){ var m=member(); a.textContent = enrolled() ? ((m&&m.name)||'Activé') : 'À activer'; }
+    var n=$('gSub_notif'); if(n) n.textContent = nGet().on ? 'Activées' : 'Désactivées';
+    var p=document.querySelector('.view[data-view="profil"] .lrow .lt'); if(p && /Authentification/.test(p.textContent)) p.textContent = enrolled() ? 'Accès gérant · activé' : 'Accès gérant · à activer';
+  }
+  function afterPlanningChange(){ try{ if(typeof loadPlanning==='function') loadPlanning(); }catch(_){ } scheduleReminders(false); }
+
+  /* Profil › « Authentification du poste » → écran Accès gérant (au lieu de l'ancien choix de rôle). */
+  function hookProfile(){
+    var r=document.querySelector('.view[data-view="profil"] .lrow');
+    if(r){ var c=r.cloneNode(true); r.parentNode.replaceChild(c, r); c.style.cursor='pointer'; c.addEventListener('click', function(){ openAccess(); }); }
+  }
+
+  buildHub(); hookProfile(); refreshHub();
+  // Synchronise l'état d'activation avec le serveur (silencieux), puis traçabilité et rappels.
+  if(A && A.context){ A.context().then(function(){ refreshHub(); loadTrace(); }).catch(function(){ loadTrace(); }); } else loadTrace();
+  scheduleReminders(false);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ loadTrace(); scheduleReminders(false); } });
+
+  window.MatSafeGestion={ openAccess:openAccess, openCourses:function(){ gate(openCourses); }, openClosure:function(){ gate(openClosure); }, openZones:function(){ gate(openZones); }, openTeam:function(){ gate(openTeam); }, openNotif:openNotif, refresh:refreshHub };
+})();
