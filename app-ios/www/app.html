@@ -89,7 +89,7 @@
     <section class="view" data-view="profil">
       <div class="prof-top">
         <div class="avatar grey"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></div>
-        <div><div class="nm">Rémy Lassalle</div><div class="rl">Direction · Salle de démo MatSafe</div></div>
+        <div><div class="nm">Espace coach</div><div class="rl" id="profClub">Salle de démo MatSafe</div></div>
       </div>
       <a class="card prow-hi" href="boutique.html">
         <span class="hi-ic"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
@@ -180,6 +180,18 @@
 <script src="emploi.js"></script>
 <script src="offline.js"></script>
 <script>
+  // Club actif (même choix que l'espace adhérent) — données réelles du serveur MatSafe.
+  var CLUB_SLUG=(function(){ try{ return localStorage.getItem('matsafe_club_slug')||'demo-matsafe'; }catch(_){ return 'demo-matsafe'; } })();
+  var CLUB_NAME=(function(){ try{ return localStorage.getItem('matsafe_club_name')||(CLUB_SLUG==='cube-fight-club'?'Le Cube Fight Club':'Salle de démo MatSafe'); }catch(_){ return 'Salle de démo MatSafe'; } })();
+  var IS_DEMO=(CLUB_SLUG==='demo-matsafe');
+  var SRV={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
+    anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo' };
+  function srvRpc(fn, body){ return fetch(SRV.url+'/rest/v1/rpc/'+fn,{ method:'POST', headers:{ 'apikey':SRV.anon,'Authorization':'Bearer '+SRV.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error(fn+' '+r.status); return r.json(); }); }
+  (function(){
+    var pc=document.getElementById('profClub'); if(pc) pc.textContent=CLUB_NAME;
+    document.querySelectorAll('.cc-nm').forEach(function(e){ e.textContent=CLUB_NAME; });
+    document.querySelectorAll('.hh-club').forEach(function(e){ var tn=e.childNodes[e.childNodes.length-1]; if(tn&&tn.nodeType===3) tn.textContent=' '+CLUB_NAME; });
+  })();
   var TITLES={accueil:'Accueil',hygiene:'Hygiène',profil:'Profil',club:'Club',emploi:'Emploi du temps'};
   function show(view){
     document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('on', v.getAttribute('data-view')===view); });
@@ -212,6 +224,28 @@
     {dd:8,t:'19h00',z:'Tatami',p:'Alex'}
   ];
   var ZONES=['Toutes zones','Tatami','Vestiaires','Douches'];
+  function pad2(n){ return ('0'+n).slice(-2); }
+  function isoD(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+  function hmParis(ts){ try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ts)); }catch(_){ return ''; } }
+  function minsOf(t){ var p=String(t||'').split(':'); return (+p[0])*60+(+p[1]||0); }
+  function weekData(offsetWeeks){ var m=new Date(WEEK_MON); m.setDate(m.getDate()-7*offsetWeeks); return srvRpc('get_public_hygiene',{ p_slug:CLUB_SLUG, p_week_start:isoD(m) }); }
+  function loadHygieneReal(){
+    Promise.all([weekData(0),weekData(1).catch(function(){ return null; })]).then(function(ws){
+      var out=[], zs={}, seen={}, today=new Date(NOW); today.setHours(0,0,0,0);
+      ws.forEach(function(w){ ((w&&w.days)||[]).forEach(function(d){ (d.courses||[]).forEach(function(c){ if(!c.validatedAt) return;
+        var vd=new Date(c.validatedAt), v0=new Date(vd); v0.setHours(0,0,0,0);
+        var dd=Math.round((today-v0)/864e5); if(dd<0) return;
+        var key=c.validatedAt+'|'+c.t+'|'+c.d; if(seen[key]) return; seen[key]=1;
+        var z=c.m||'Tatami'; zs[z]=1;
+        out.push({ dd:dd, t:hmParis(c.validatedAt).replace(':','h'), z:z, p:(c.d||'Cours')+' de '+c.t, ts:vd.getTime() }); }); }); });
+      if(!out.length && IS_DEMO) return;
+      out.sort(function(a,b){ return b.ts-a.ts; });
+      HY.length=0; out.forEach(function(r){ HY.push(r); });
+      ZONES=['Toutes zones'].concat(Object.keys(zs)); hyZoneI=0;
+      var l=document.getElementById('hyFilterLabel'); if(l) l.textContent=ZONES[0];
+      renderHygiene();
+    }).catch(function(){});
+  }
   var hyRange='today', hyZoneI=0;
   var DN3=['Dim.','Lun.','Mar.','Mer.','Jeu.','Ven.','Sam.'];
   function hyDayLabel(dd){ if(dd===0) return "Aujourd'hui"; if(dd===1) return 'Hier'; var d=new Date(NOW); d.setDate(NOW.getDate()-dd); return DN3[d.getDay()]+' '+d.getDate()+' '+MOIS_A[d.getMonth()]; }
@@ -230,7 +264,7 @@
     rows.forEach(function(r){
       if(r.dd!==lastDay){ html+='<div class="hy-day">'+hyDayLabel(r.dd)+'</div>'; lastDay=r.dd; }
       html+='<div class="hy-card"><div class="hy-time">'+r.t+'</div>'
-        +'<div class="hy-body"><div class="hy-zone">'+esc(r.z.toUpperCase())+'</div><div class="hy-by">par '+esc(r.p)+'</div></div>'
+        +'<div class="hy-body"><div class="hy-zone">'+esc(r.z.toUpperCase())+'</div><div class="hy-by">'+(r.ts?esc(r.p):'par '+esc(r.p))+'</div></div>'
         +'<span class="hy-ok"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg> Validé</span></div>';
     });
     host.innerHTML=html;
@@ -239,6 +273,21 @@
   var hyFilter=document.getElementById('hyFilter');
   if(hyFilter) hyFilter.addEventListener('click', function(){ hyZoneI=(hyZoneI+1)%ZONES.length; var l=document.getElementById('hyFilterLabel'); if(l) l.textContent=ZONES[hyZoneI]; renderHygiene(); });
   renderHygiene();
+  loadHygieneReal();
+  // Planning réel du club (comme l'espace adhérent et MatSafe Fighter).
+  function loadPlanning(){
+    weekData(0).then(function(data){
+      if(!data || !data.days || typeof SCHED==='undefined') return;
+      var any=data.days.some(function(d){ return d.courses && d.courses.length; });
+      if(!any && IS_DEMO) return;
+      Object.keys(SCHED).forEach(function(k){ delete SCHED[k]; });
+      data.days.forEach(function(d){ SCHED[d.name]=(d.courses||[]).map(function(c){ var dur=(c.end&&c.t)?Math.max(15,minsOf(c.end)-minsOf(c.t)):60;
+        return { t:c.t, d:c.d||'Cours', dur:dur, m:c.m||'Tatami', cancelled:!!c.cancelled, cleanedAt:c.validatedAt?hmParis(c.validatedAt):null }; }); });
+      if(typeof renderList==='function') renderList();
+    }).catch(function(){});
+  }
+  loadPlanning();
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ loadPlanning(); loadHygieneReal(); } });
 
   /* =========== Vedette « Dernier nettoyage » — horloge à volets, en direct ===========
      Source : get_club_clean_home (anon, par slug) — même donnée que l'espace Adhérent,
