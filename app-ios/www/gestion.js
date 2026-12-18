@@ -52,7 +52,14 @@
     + '.g-url{font-size:11.5px;color:var(--muted);word-break:break-all;text-align:center;margin:6px 0 0}'
     + '.g-toast{position:fixed;left:50%;bottom:calc(var(--safe-b,0px) + 110px);transform:translate(-50%,20px);background:var(--ink);color:#fff;font-weight:600;font-size:14px;padding:12px 18px;border-radius:999px;opacity:0;transition:all .25s;z-index:300;max-width:86vw;text-align:center;pointer-events:none}'
     + '.g-toast.on{opacity:1;transform:translate(-50%,0)}'
-    + '.g-empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 10px}';
+    + '.g-empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 10px}'
+    /* Pas de rouge : boutons et sélections à l'encre, comme le reste de l'app */
+    + '#gPanel .fsend{background:var(--ink);color:#fff;box-shadow:0 14px 30px -16px rgba(22,23,24,.45)}'
+    + '#gPanel .chip-b.on{border-color:var(--ink);background:var(--ink);color:#fff}'
+    + '#gPanel .switch.on{background:var(--ink)}'
+    + '#gPanel .rt-pill.read{background:rgba(22,23,24,.07);color:var(--ink2)}'
+    + '.g-pbtn.warn{background:var(--ink);color:#fff}'
+    + '.g-err{color:var(--ink)}';
   var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
 
   var toastEl=null, toastT=null;
