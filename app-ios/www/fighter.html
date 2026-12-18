@@ -346,6 +346,7 @@
     {id:'consommable', t:'Consommable manquant'},{id:'autre', t:'Autre'}
   ];
   var RET_STATUSES={ transmis:{t:'Envoyé',k:'sent'}, taken:{t:'Lu',k:'read'}, done:{t:'Traité',k:'done'} };
+  var SRV_STATUS={ transmis:'transmis', pris_en_charge:'taken', resolu:'done' };
   var STORE='matsafe_fighter_v1';
   function genTrackCode(){ var A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; function blk(n){var s='';for(var i=0;i<n;i++)s+=A.charAt(Math.floor(Math.random()*A.length));return s;} return 'MS-'+blk(4)+'-'+blk(4); }
   function loadStore(){ try{ var r=localStorage.getItem(STORE); var a=r?JSON.parse(r):[]; return Array.isArray(a)?a:[]; }catch(_){ return []; } }
@@ -357,7 +358,8 @@
     {ts:daysAgoISO(4), cat:'consommable', feeling:'ok', description:'Plus de savon dans les douches ce matin.', status:'transmis', code:'MS-3M2A-P7QD'},
     {ts:daysAgoISO(9), cat:'materiel', feeling:'clean', description:'Super propreté du matériel partagé, merci à l’équipe !', status:'done', code:'MS-9X1C-K4RB'}
   ];
-  function allRetours(){ return DEMO_RETOURS.concat(loadStore()).sort(function(a,b){ return (b.ts||'').localeCompare(a.ts||''); }); }
+  function myStore(){ return loadStore().filter(function(r){ return !r.slug || r.slug===CLUB_SLUG; }); }
+  function allRetours(){ return (CLUB_SLUG==='demo-matsafe'?DEMO_RETOURS:[]).concat(myStore()).sort(function(a,b){ return (b.ts||'').localeCompare(a.ts||''); }); }
   function catLabel(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i].t; return 'Autre'; }
   function fmtDate(ts){ try{ return new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(_){ return ''; } }
 
@@ -375,6 +377,7 @@
     host.innerHTML=rows.map(function(r){ var st=RET_STATUSES[r.status]||RET_STATUSES.transmis;
       return '<div class="rt-card"><div class="rt-top"><span class="rt-date">'+fmtDate(r.ts)+'</span><span class="rt-pill '+st.k+'">'+st.t+'</span></div>'
         +'<div class="rt-type">'+esc(catLabel(r.cat).toUpperCase())+'</div><div class="rt-msg">'+esc(r.description||'')+'</div>'
+        +(r.reply?'<div class="rt-msg" style="margin-top:8px;color:var(--ink)"><b>Réponse du club :</b> '+esc(r.reply)+'</div>':'')
         +(r.code?'<div class="rt-code">Suivi : '+esc(r.code)+'</div>':'')+'</div>';
     }).join('');
   }
@@ -382,6 +385,18 @@
   var rtFilter=document.getElementById('rtFilter');
   if(rtFilter) rtFilter.addEventListener('click', function(){ rtTypeI=(rtTypeI+1)%RT_TYPES.length; var l=document.getElementById('rtFilterLabel'); if(l) l.textContent=RT_TYPES[rtTypeI].t; renderRetours(); });
   renderRetours();
+  // Suivi réel : statut et réponse du club pour les retours envoyés depuis ce téléphone.
+  function refreshRetourStatus(){
+    var a=loadStore(), toks=a.filter(function(r){ return r.token; }).map(function(r){ return r.token; }).slice(0,50);
+    if(!toks.length) return;
+    msRpc('get_retour_status',{ p_tokens:toks }).then(function(list){
+      var by={}; (list||[]).forEach(function(x){ by[x.token]=x; });
+      var b=loadStore(), ch=false;
+      b.forEach(function(r){ var x=r.token&&by[r.token]; if(!x) return; var ns=SRV_STATUS[x.status]||r.status; if(ns!==r.status||x.reply!==r.reply){ r.status=ns; r.reply=x.reply||null; ch=true; } });
+      if(ch){ saveStore(b); renderRetours(); }
+    }).catch(function(){});
+  }
+  refreshRetourStatus();
 
   /* ----- Formulaire « Faire un retour » ----- */
   var rfFeel=null, rfCat=null, rfConsent=false;
@@ -407,8 +422,9 @@
   document.getElementById('rfSend').addEventListener('click', function(){
     if(!(rfConsent && rfFeel)) return;
     var rec={ ts:new Date().toISOString(), cat:(rfCat||'autre'), feeling:rfFeel, description:(document.getElementById('rfMsg')||{}).value ? document.getElementById('rfMsg').value.trim() : '', status:'transmis', code:genTrackCode() };
+    rec.slug=CLUB_SLUG;
     var st=loadStore(); st.unshift(rec); saveStore(st);
-    submitRetourServer(rec).catch(function(){});
+    submitRetourServer(rec).then(function(r){ if(r && r.token){ var a=loadStore(); a.forEach(function(x){ if(x.code===rec.code) x.token=r.token; }); saveStore(a); } }).catch(function(){ var a=loadStore(); a.forEach(function(x){ if(x.code===rec.code) x.unsent=true; }); saveStore(a); });
     document.getElementById('rfBar').style.display='none';
     document.getElementById('rfBody').innerHTML='<div class="fsent"><span class="ok-ic"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><b>Retour envoyé, merci !</b><span>Votre club l’a bien reçu. Vous pouvez suivre son avancement dans « Mes retours ».</span><div class="code">'+esc(rec.code)+'</div></div>';
   });
@@ -451,15 +467,47 @@
   document.getElementById('chkDone').addEventListener('click', closeCheck);
 
   /* ===== Club : infos du club ===== */
-  var CLUB_NEWS=[
-    {t:'Fermeture exceptionnelle', d:'25/12/2026', x:'La salle sera fermée le 25 décembre. Reprise normale le 26.'},
-    {t:'Nouveau protocole tatami', d:'08/12/2026', x:'Le tatami est désormais désinfecté après chaque créneau du soir.'},
-    {t:'Certificat médical', d:'01/12/2026', x:'Pensez à déposer votre certificat avant le 31 janvier.'}
-  ];
-  (function(){
+  var CLUB_NEWS=[];
+  var POST_CAT={ hygiene:'Hygiène', information:'Information', fermeture:'Fermeture', evenement:'Événement', planning:'Planning', urgent:'Important' };
+  function renderNews(){
     var host=document.getElementById('clubNews'); if(!host) return;
-    host.innerHTML=CLUB_NEWS.map(function(n){ return '<div class="news-card"><div class="news-top"><b>'+esc(n.t)+'</b><span class="news-date">'+esc(n.d)+'</span></div><div class="news-x">'+esc(n.x)+'</div></div>'; }).join('');
-  })();
+    if(!CLUB_NEWS.length){ host.innerHTML='<div class="news-card"><div class="news-x">Aucune info publiée par le club pour le moment.</div></div>'; }
+    else host.innerHTML=CLUB_NEWS.map(function(n){ return '<div class="news-card"><div class="news-top"><b>'+esc(n.t)+'</b><span class="news-date">'+esc(n.d)+'</span></div><div class="news-x">'+esc(n.x)+'</div></div>'; }).join('');
+    var last=document.getElementById('homeNewsLast'); if(last) last.textContent=CLUB_NEWS[0]?CLUB_NEWS[0].x:'Aucune info pour le moment';
+  }
+  function loadNews(){
+    var host=document.getElementById('clubNews'); if(host && !CLUB_NEWS.length) host.innerHTML='<div class="sk-card"><div class="sk-row"><div class="sk-b"><i class="sk m"></i><i class="sk l"></i><i class="sk s"></i></div></div></div>';
+    msRpc('get_public_posts',{ p_slug:CLUB_SLUG }).then(function(r){
+      CLUB_NEWS=(r||[]).map(function(p){ var d=''; try{ d=new Date(p.publishedAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(_){ }
+        return { t:POST_CAT[p.category]||'Info du club', d:d, x:p.content||'' }; });
+      renderNews();
+    }).catch(function(){ renderNews(); });
+  }
+  loadNews();
+  // Planning réel du club (semaine en cours), comme MatSafe Fighter. La salle de démo
+  // garde son planning d'illustration tant qu'elle n'a aucun cours enregistré.
+  function pad2(n){ return ('0'+n).slice(-2); }
+  function hmParis(ts){ if(!ts) return null; try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ts)); }catch(_){ return null; } }
+  function minsOf(t){ var p=String(t||'').split(':'); return (+p[0])*60+(+p[1]||0); }
+  function loadPlanning(){
+    var mon=(typeof WEEK_MON!=='undefined')?WEEK_MON:new Date();
+    var iso=mon.getFullYear()+'-'+pad2(mon.getMonth()+1)+'-'+pad2(mon.getDate());
+    msRpc('get_public_hygiene',{ p_slug:CLUB_SLUG, p_week_start:iso }).then(function(data){
+      if(!data || !data.days || typeof SCHED==='undefined') return;
+      var any=data.days.some(function(d){ return d.courses && d.courses.length; });
+      if(!any && CLUB_SLUG==='demo-matsafe') return;
+      Object.keys(SCHED).forEach(function(k){ delete SCHED[k]; });
+      data.days.forEach(function(d){
+        SCHED[d.name]=(d.courses||[]).map(function(c){ var dur=(c.end&&c.t)?Math.max(15,minsOf(c.end)-minsOf(c.t)):60;
+          return { t:c.t, d:c.d||'Cours', dur:dur, m:c.m||'Tatami', cancelled:!!c.cancelled, cleanedAt:hmParis(c.validatedAt) }; });
+      });
+      if(typeof renderList==='function'){ renderList.now=true; renderList(); renderList.now=false; }
+      var nx=document.getElementById('homeNextCourse'); if(nx) nx.textContent=nextCourseText();
+    }).catch(function(){});
+  }
+  loadPlanning();
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ loadPlanning(); refreshRetourStatus(); } });
+
   var clubRetour=document.getElementById('clubRetour'); if(clubRetour) clubRetour.addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
 
   /* ===== Accueil — vitrine : dernière info publiée + prochain cours ===== */
@@ -480,7 +528,6 @@
   }
   (function(){
     var last=document.getElementById('homeNewsLast');
-    if(last && typeof CLUB_NEWS!=='undefined' && CLUB_NEWS[0]){ last.textContent=CLUB_NEWS[0].t; }
     var nx=document.getElementById('homeNextCourse');
     if(nx){ nx.textContent=nextCourseText(); }
     // Calendrier 3D de la vedette Planning : date du jour.
