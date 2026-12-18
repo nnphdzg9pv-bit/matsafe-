@@ -54,7 +54,11 @@
     + '.g-toast.on{opacity:1;transform:translate(-50%,0)}'
     + '.g-empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 10px}'
     /* Pas de rouge : boutons et sélections à l'encre, comme le reste de l'app */
-    + '#gPanel .fsend{background:var(--ink);color:#fff;box-shadow:0 14px 30px -16px rgba(22,23,24,.45)}'
+    + '#gPanel{background:linear-gradient(180deg,var(--bg-top,#C6D0C8) 0,#D7DED8 260px,var(--bg) 560px,var(--bg) 100%)}'
+    + '#gPanel .fbar{position:static;flex:none;background:var(--card);border:0;border-radius:22px;margin:0 20px calc(var(--safe-b,0px) + 18px);padding:14px;box-shadow:0 10px 26px -22px rgba(20,25,20,.35)}'
+    + '#gPanel .fsend{display:flex;align-items:center;gap:12px;text-align:left;background:var(--soft2);color:var(--ink);border-radius:12px;padding:15px 16px;font-size:16px;font-weight:600;box-shadow:none}'
+    + '#gPanel .fsend::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);flex:none}'
+    + '#gPanel .fsend.warn{background:var(--ink);color:#fff}'
     + '#gPanel .chip-b.on{border-color:var(--ink);background:var(--ink);color:#fff}'
     + '#gPanel .switch.on{background:var(--ink)}'
     + '#gPanel .rt-pill.read{background:rgba(22,23,24,.07);color:var(--ink2)}'
