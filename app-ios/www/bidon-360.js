@@ -50,18 +50,18 @@
       var pad=72, W=c.width;
 
       // Claims (haut droite)
-      tracked(g,'Virucide.',    W-pad, 152, "800 38px 'Barlow',sans-serif", 0, INK,'right');
-      tracked(g,'Bactéricide.', W-pad, 198, "800 38px 'Barlow',sans-serif", 0, INK,'right');
-      tracked(g,'Fongicide.',   W-pad, 244, "800 38px 'Barlow',sans-serif", 0, INK,'right');
+      tracked(g,'Virucide.',    W-pad, 152, "800 38px 'IBM Plex Sans',sans-serif", 0, INK,'right');
+      tracked(g,'Bactéricide.', W-pad, 198, "800 38px 'IBM Plex Sans',sans-serif", 0, INK,'right');
+      tracked(g,'Fongicide.',   W-pad, 244, "800 38px 'IBM Plex Sans',sans-serif", 0, INK,'right');
 
       // Wordmark MATSAFE (gros, rouge, gras) — tient à gauche des claims
-      tracked(g,'MATSAFE', pad-2, 312, "800 150px 'Barlow',sans-serif", -3, RED,'left');
+      tracked(g,'MATSAFE', pad-2, 312, "800 150px 'IBM Plex Sans',sans-serif", -3, RED,'left');
       // Sous-titre produit (rouge, petit)
-      tracked(g,'NETTOYANT DÉSINFECTANT MULTI-SURFACES', pad, 366, "700 24px 'Barlow',sans-serif", 1, RED,'left');
-      tracked(g,'SPÉCIAL TATAMIS', pad, 398, "700 24px 'Barlow',sans-serif", 1, RED,'left');
+      tracked(g,'NETTOYANT DÉSINFECTANT MULTI-SURFACES', pad, 366, "700 24px 'IBM Plex Sans',sans-serif", 1, RED,'left');
+      tracked(g,'SPÉCIAL TATAMIS', pad, 398, "700 24px 'IBM Plex Sans',sans-serif", 1, RED,'left');
 
       // MODE D'EMPLOI
-      g.font="800 23px 'Barlow',sans-serif"; g.fillStyle=INK; g.textAlign='left'; g.textBaseline='alphabetic';
+      g.font="800 23px 'IBM Plex Sans',sans-serif"; g.fillStyle=INK; g.textAlign='left'; g.textBaseline='alphabetic';
       g.fillText("MODE D'EMPLOI", pad, 476);
       lines([
         "1. Pulvériser sur la surface à traiter",
@@ -69,27 +69,27 @@
         "2. Laisser agir au moins 30 secondes.",
         "3. Essuyer avec un chiffon propre ou",
         "    une raclette si nécessaire."
-      ], pad, 504, 27, "500 20px 'Barlow',sans-serif", GREY);
+      ], pad, 504, 27, "500 20px 'IBM Plex Sans',sans-serif", GREY);
 
       // PRÉCAUTIONS
-      g.font="800 23px 'Barlow',sans-serif"; g.fillStyle=INK; g.fillText("PRÉCAUTIONS", pad, 668);
+      g.font="800 23px 'IBM Plex Sans',sans-serif"; g.fillStyle=INK; g.fillText("PRÉCAUTIONS", pad, 668);
       lines([
         "Tenir hors de portée des enfants. Éviter",
         "le contact avec les yeux. En cas de projection,",
         "rincer abondamment à l'eau. Produit biocide."
-      ], pad, 696, 27, "500 20px 'Barlow',sans-serif", GREY);
+      ], pad, 696, 27, "500 20px 'IBM Plex Sans',sans-serif", GREY);
 
       // Mentions fines (illisibles à l'échelle)
       greek(g, pad, 826, 330, 2, 18, 'rgba(26,26,26,0.38)');
 
       // 5 L (bas droite)
-      tracked(g,'5 L', W-pad, 876, "800 150px 'Barlow',sans-serif", 0, INK,'right');
+      tracked(g,'5 L', W-pad, 876, "800 150px 'IBM Plex Sans',sans-serif", 0, INK,'right');
 
       tex.needsUpdate=true;
     }
     draw();
     if (document.fonts && document.fonts.load){
-      Promise.all([ document.fonts.load("800 180px 'Barlow'"), document.fonts.load("700 24px 'Barlow'"), document.fonts.load("500 20px 'Barlow'") ]).then(draw).catch(function(){});
+      Promise.all([ document.fonts.load("800 180px 'IBM Plex Sans'"), document.fonts.load("700 24px 'IBM Plex Sans'"), document.fonts.load("500 20px 'IBM Plex Sans'") ]).then(draw).catch(function(){});
     }
     return tex;
   }
