@@ -197,3 +197,9 @@ body.ms-skin .ma-eb, body.ms-skin .cn{font-family:'Archivo','Helvetica Neue',Ari
 /* Aligne « Faire un retour… » et le bouton sur le grand mot (même marge gauche) */
 .feat-card.nv .fc-top{padding-left:20px;padding-right:20px}
 .feat-card.nv .fc-bot{padding-left:20px;padding-right:20px}
+/* Petite phrase sous le bouton, comme Kry */
+.feat-card.nv .fc-note{margin:10px 0 0;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:11px;line-height:1.35;color:rgba(255,255,255,.72)}
+.feat-card.nv.lt .fc-note{color:rgba(10,10,10,.6)}
+.feat-card.nv .fc-note b{font-weight:600}
+.feat-card.nv .fc-note.nv-clamp{-webkit-line-clamp:2}
+.feat-card .fc-bot{flex:none}
