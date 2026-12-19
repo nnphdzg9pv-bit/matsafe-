@@ -194,3 +194,6 @@ body.ms-skin .ma-eb, body.ms-skin .cn{font-family:'Archivo','Helvetica Neue',Ari
 .feat-card.nv.lt{color:#0A0A0A}.feat-card.nv.lt .fc-bot{background:rgba(10,10,10,.05)}.feat-card.nv.lt .fc-name{color:#0A0A0A}.feat-card.nv.lt .fc-btn{background:#0A0A0A;color:#fff}
 .feat-card.nv.dk{color:#fff}
 .feat-card[hidden]{display:none}
+/* Aligne « Faire un retour… » et le bouton sur le grand mot (même marge gauche) */
+.feat-card.nv .fc-top{padding-left:20px;padding-right:20px}
+.feat-card.nv .fc-bot{padding-left:20px;padding-right:20px}
