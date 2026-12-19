@@ -400,14 +400,13 @@
     var h=document.querySelector('.home-hero'), t=h&&h.querySelector('.hh-title'); if(!h||!t) return;
     var fn=(localStorage.getItem('matsafe_user_first_name')||'').trim(), ph=localStorage.getItem('matsafe_user_photo')||'';
     if(fn) t.textContent='Bonjour '+fn.charAt(0).toUpperCase()+fn.slice(1); else t.textContent='Ready to fight safe';
-    if(!fn) ph='';   // la photo ne s'affiche que pour un adhérent connecté
     var img=h.querySelector('.hh-photo');
     if(ph){ if(!img){ img=document.createElement('img'); img.className='hh-photo'; img.alt='Photo de profil'; t.parentNode.insertBefore(img,t); } img.src=ph; h.classList.add('has-photo'); }
     else { if(img) img.remove(); h.classList.remove('has-photo'); }
     var lt=document.getElementById('setPhotoLt'), rm=document.getElementById('setPhotoRm');
     if(lt) lt.textContent= ph ? 'Changer la photo de profil' : 'Ajouter une photo de profil';
     if(rm) rm.hidden=!ph;
-    var sp=document.getElementById('setPhoto'); if(sp) sp.hidden=!fn;   // option photo : seulement une fois connecté
+    var sp=document.getElementById('setPhoto'); if(sp) sp.hidden=false;   // photo possible même sans inscription
   }catch(_){ } }
   paintHero();
   (function(){
