@@ -203,3 +203,10 @@ body.ms-skin .ma-eb, body.ms-skin .cn{font-family:'Archivo','Helvetica Neue',Ari
 .feat-card.nv .fc-note b{font-weight:600}
 .feat-card.nv .fc-note.nv-clamp{-webkit-line-clamp:2}
 .feat-card .fc-bot{flex:none}
+
+/* Santé : en-tête opaque, Check en vert, titre Kry en Archivo */
+body.ms-skin .hdr{background:#F2F0EC}
+body.ms-skin [data-view="sante"] .home-action .ha-ic{background:rgba(47,125,79,.12)}
+body.ms-skin [data-view="sante"] .home-action .ha-ic svg,
+body.ms-skin [data-view="sante"] .home-action .har-ic svg{stroke:#2F7D4F}
+body.ms-skin .kry-head b{font-family:'Archivo','Helvetica Neue',Arial,sans-serif;font-weight:800}
