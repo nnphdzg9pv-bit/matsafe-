@@ -94,10 +94,10 @@
           <div class="fc-top" style="padding:20px 20px 18px"><svg class="nv-ic wh" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 12.5l3 3 5-6"/></svg><div class="nv-w">Check</div></div>
           <div class="fc-bot" style="padding:15px 20px 17px"><div class="fc-name">Faire mon check</div><button class="fc-btn" type="button" id="homeCheck">Commencer</button><p class="fc-note">Les bons réflexes avant de monter sur le tatami.</p></div>
         </div>
-        <!-- 5 · Infos du club — noire ; cachée tant que le club n'a rien publié -->
-        <div class="feat-card nv dk" style="--c:#0A0A0A" id="homeNewsCard" hidden>
+        <!-- 5 · Infos du club — blanche, toujours visible -->
+        <div class="feat-card nv lt" style="--c:#FFFFFF" id="homeNewsCard">
           <div class="fc-top" style="padding:20px 20px 18px"><svg class="nv-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><div class="nv-w">Infos</div></div>
-          <div class="fc-bot" style="padding:15px 20px 17px"><div class="fc-name">Infos du club</div><button class="fc-btn" type="button" data-view-go="club">Voir</button><p class="fc-note nv-clamp" id="homeNewsLast"></p></div>
+          <div class="fc-bot" style="padding:15px 20px 17px"><div class="fc-name">Infos du club</div><button class="fc-btn" type="button" data-view-go="club">Voir</button><p class="fc-note nv-clamp" id="homeNewsLast">Aucune info publiée par le club pour le moment.</p></div>
         </div>
         <!-- 6 · Prochain cours — noire, heure en grand -->
         <div class="feat-card nv dk" style="--c:#0A0A0A">
@@ -479,8 +479,7 @@
     if(!CLUB_NEWS.length){ host.innerHTML='<div class="news-card"><div class="news-x">Aucune info publiée par le club pour le moment.</div></div>'; }
     else host.innerHTML=CLUB_NEWS.map(function(n){ return '<div class="news-card"><div class="news-top"><b>'+esc(n.t)+'</b><span class="news-date">'+esc(n.d)+'</span></div><div class="news-x">'+esc(n.x)+'</div></div>'; }).join('');
     var last=document.getElementById('homeNewsLast'), nc=document.getElementById('homeNewsCard');
-    if(last) last.textContent=CLUB_NEWS[0]?(CLUB_NEWS[0].x||CLUB_NEWS[0].t):'';
-    if(nc) nc.hidden=!CLUB_NEWS[0];
+    if(last) last.textContent=CLUB_NEWS[0]?(CLUB_NEWS[0].x||CLUB_NEWS[0].t):'Aucune info publiée par le club pour le moment.';
     if(typeof eqFeatBots==='function') eqFeatBots();
   }
   function loadNews(){
