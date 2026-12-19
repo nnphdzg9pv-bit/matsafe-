@@ -181,3 +181,16 @@ body.ms-skin #infoBtn.has-news::after, body.ms-skin #bellBtn.has-news::after{con
 /* Typo du site matsafe.fr : titres en Archivo, textes en IBM Plex Sans */
 body.ms-skin h1, body.ms-skin h2, body.ms-skin h3, body.ms-skin .hh-title, body.ms-skin .hh-app,
 body.ms-skin .ma-eb, body.ms-skin .cn{font-family:'Archivo','Helvetica Neue',Arial,sans-serif}
+
+/* Vedettes Avis / Check / Infos / Prochain cours — DA du site (noir, blanc, vert « nettoyé », icône rouge) */
+.feat-card.nv .fc-top{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:20px 22px 18px;gap:8px}
+.feat-card.nv .nv-ic{width:24px;height:24px;margin-bottom:auto;fill:none;stroke:#C83E31;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.feat-card.nv .nv-ic.wh{stroke:#fff}
+.feat-card.nv .nv-w{font-family:'Archivo','Helvetica Neue',Arial,sans-serif;font-weight:900;text-transform:uppercase;font-size:46px;line-height:.9;letter-spacing:-.03em}
+.feat-card.nv .nv-big{font-family:'Archivo','Helvetica Neue',Arial,sans-serif;font-weight:900;font-size:60px;line-height:.9;letter-spacing:-.03em}
+.feat-card.nv .nv-s{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.3;opacity:.85;max-width:24ch}
+.feat-card.nv .nv-clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.feat-card.nv .fc-name{font-family:'Archivo','Helvetica Neue',Arial,sans-serif}
+.feat-card.nv.lt{color:#0A0A0A}.feat-card.nv.lt .fc-bot{background:rgba(10,10,10,.05)}.feat-card.nv.lt .fc-name{color:#0A0A0A}.feat-card.nv.lt .fc-btn{background:#0A0A0A;color:#fff}
+.feat-card.nv.dk{color:#fff}
+.feat-card[hidden]{display:none}
