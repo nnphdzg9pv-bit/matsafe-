@@ -59,8 +59,8 @@
       <div class="ms-act">
         <span class="ma-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span>
         <span class="ma-eb">Planning</span>
-        <h2 class="plan-club">Ton club</h2>
-        <p class="one-line">Retrouve tes cours et le suivi des nettoyages de ta salle.</p>
+        <h2 class="plan-club">Votre club</h2>
+        <p class="one-line">Retrouvez vos cours et le suivi des nettoyages de votre salle.</p>
         <button class="ms-row" type="button" data-view-go="emploi"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="mr-t">Voir les cours</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
 
@@ -87,7 +87,7 @@
         <!-- 3 · Avis — carte blanche (DA site : Archivo, icône fine rouge) -->
         <div class="feat-card nv lt" style="--c:#FFFFFF">
           <div class="fc-top" style="padding:20px 20px 18px"><svg class="nv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg><div class="nv-w">Avis</div></div>
-          <div class="fc-bot" style="padding:15px 20px 17px"><div class="fc-name">Faire un retour</div><button class="fc-btn" type="button" id="homeRetour">Donner mon avis</button><p class="fc-note">Ton retour sur la salle, en 30 secondes.</p></div>
+          <div class="fc-bot" style="padding:15px 20px 17px"><div class="fc-name">Faire un retour</div><button class="fc-btn" type="button" id="homeRetour">Donner mon avis</button><p class="fc-note">Votre retour sur la salle, en 30 secondes.</p></div>
         </div>
         <!-- 4 · Check — vert « Tatami nettoyé » du planning -->
         <div class="feat-card nv dk" style="--c:#2F7D4F">
@@ -201,7 +201,7 @@
         <p class="flabel">Votre message (facultatif)</p>
         <textarea class="ftext" id="rfMsg" rows="4" maxlength="600" placeholder="Un détail à préciser ? tatamis, vestiaires, douches, sanitaires…"></textarea>
       </div>
-      <p class="note" style="font-size:12px;color:var(--muted);text-align:center;line-height:1.5">Ton retour part directement au club, de façon anonyme. Aucune donnée personnelle n'est transmise.</p>
+      <p class="note" style="font-size:12px;color:var(--muted);text-align:center;line-height:1.5">Votre retour part directement au club, de façon anonyme. Aucune donnée personnelle n'est transmise.</p>
     </div>
     <div class="fbar" id="rfBar">
       <div class="fbar-cgv" hidden><span class="t">Je transmets ce retour à mon club (anonyme)</span><button class="switch" id="rfSw" type="button" role="switch" aria-checked="false" aria-label="Transmettre au club"></button></div>
@@ -454,7 +454,7 @@
   document.getElementById('checkStart').addEventListener('click', openCheck);
   var homeCheck=document.getElementById('homeCheck'); if(homeCheck) homeCheck.addEventListener('click', openCheck);
   document.getElementById('chkClose').addEventListener('click', closeCheck);
-  var CHK_TIPS=['Prends une douche avant le cours : c\u2019est le geste le plus efficace.','Une tenue propre à chaque séance limite les champignons et les bactéries.','Pense à tes claquettes : le sol des vestiaires ne doit pas finir sur le tatami.','Coupe-les avant la séance pour ne blesser personne.','Une plaie ? Couvre-la, ou ne monte pas sur le tatami aujourd\u2019hui.','Fièvre ou fatigue inhabituelle ? Repose-toi aujourd\u2019hui et consulte un médecin si besoin.','Nettoie et sèche tes protections avant de les réutiliser.'];
+  var CHK_TIPS=['Prenez une douche avant le cours : c\u2019est le geste le plus efficace.','Une tenue propre à chaque séance limite les champignons et les bactéries.','Pensez à vos claquettes : le sol des vestiaires ne doit pas finir sur le tatami.','Coupez-les avant la séance pour ne blesser personne.','Une plaie ? Couvrez-la, ou ne montez pas sur le tatami aujourd\u2019hui.','Fièvre ou fatigue inhabituelle ? Reposez-vous aujourd\u2019hui et consultez un médecin si besoin.','Nettoyez et séchez vos protections avant de les réutiliser.'];
   var chkShown=false;
   document.getElementById('chkDone').addEventListener('click', function(){
     if(chkShown){ chkShown=false; this.textContent='Terminé'; closeCheck(); return; }

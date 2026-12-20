@@ -169,12 +169,12 @@ function handle(raw, fromManual){
   }
   if(PICK_CLUB && r.kind==='validate'){
     // Mode « Choisir mon club » : le QR sert UNIQUEMENT à reconnaître la salle, il ne valide aucun nettoyage.
-    result('', 'Recherche…', 'Recherche de ta salle…');
+    result('', 'Recherche…', 'Recherche de votre salle…');
     clubFromZone(r.token).then(function(c){
       if(!c || !c.slug){ result('err','Non reconnu','Ce QR n’est pas celui d’une salle MatSafe.'); return; }
       result('ok','Club reconnu', c.name);
       setTimeout(function(){ location.replace('choisir-club.html?slug='+encodeURIComponent(c.slug)); }, 500);
-    }).catch(function(){ result('err','Connexion impossible','Vérifie ta connexion et réessaie.'); });
+    }).catch(function(){ result('err','Connexion impossible','Vérifiez votre connexion et réessayez.'); });
     return;
   }
   if(PICK_CLUB && r.kind==='join' && r.code && /^[a-z0-9][a-z0-9-]{2,}$/i.test(r.code)){

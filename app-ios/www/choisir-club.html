@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F2F0EC">
-<title>MatSafe · Ton club</title>
+<title>MatSafe · Votre club</title>
 <link rel="stylesheet" href="barlow.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
@@ -81,7 +81,7 @@
 
 <div class="top">
   <div class="srch">
-    <label class="sbox"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Ton club ou une ville" autocomplete="off" enterkeyhint="search"></label>
+    <label class="sbox"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Votre club ou une ville" autocomplete="off" enterkeyhint="search"></label>
     <div class="res" id="res"></div>
   </div>
 </div>
@@ -94,8 +94,8 @@
 <div class="intro" id="intro" hidden>
   <div class="i-card">
     <div class="grab"></div>
-    <h1>Trouve ton club</h1>
-    <p>Autorise la localisation pour voir les salles labellisées autour de toi.</p>
+    <h1>Trouvez votre club</h1>
+    <p>Autorisez la localisation pour voir les salles labellisées autour de vous.</p>
     <button class="cta" id="geoYes" type="button">Autoriser la localisation</button>
     <button class="lnk" id="geoNo" type="button">Chercher par nom ou ville</button>
     <button class="lnk sm" id="coach" type="button">Je suis coach ou gérant</button>
@@ -103,7 +103,7 @@
 </div>
 
 <div class="dim" id="dim"></div>
-<div class="zc-sheet" id="zcsheet" role="dialog" aria-label="Ton club" aria-hidden="true">
+<div class="zc-sheet" id="zcsheet" role="dialog" aria-label="Votre club" aria-hidden="true">
   <div class="grab"></div>
   <div class="fh" style="margin-bottom:20px"><div class="zc-chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
     <div><div class="fn" id="fName">—</div><div class="c" id="fCity"></div></div></div>
@@ -213,7 +213,7 @@
   function bind(host){ Array.prototype.forEach.call(host.querySelectorAll('.row'), function(b){ b.addEventListener('click', function(){ var s=b.getAttribute('data-slug'); document.body.classList.remove('typing'); $('q').blur(); focusClub(s); openSheet(s); }); }); }
   function renderList(){
     var near=me && clubs.some(function(c){ var g=GEO[c.slug]; return g && km(me,g)<25; });
-    $('lab').textContent= near ? 'Clubs près de toi' : 'Clubs labellisés MatSafe';
+    $('lab').textContent= near ? 'Clubs près de vous' : 'Clubs labellisés MatSafe';
     var h=''; sorted().forEach(function(c){ h+=rowHtml(c); });
     $('rows').innerHTML=h||'<div class="none">Aucun club pour le moment.</div>'; bind($('rows'));
     try{ document.documentElement.style.setProperty('--sheetH', $('bot').offsetHeight+'px'); }catch(_){ }

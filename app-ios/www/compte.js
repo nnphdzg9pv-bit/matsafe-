@@ -25,13 +25,13 @@
       .then(function(r){ return r.ok?r.json():[]; }).then(function(rows){ var fn=rows&&rows[0]&&rows[0].first_name; if(fn){ try{ localStorage.setItem(K_FN, fn); }catch(_){ } } });
   }
   function frErr(e){ var m=String(e&&e.message||'').toLowerCase(), c=String(e&&e.code||'');
-    if(/already|registered|exists/.test(m)||c==='user_already_exists') return 'Un compte existe déjà avec cet e-mail. Connecte-toi.';
+    if(/already|registered|exists/.test(m)||c==='user_already_exists') return 'Un compte existe déjà avec cet e-mail. Connectez-vous.';
     if(/invalid login|invalid_credentials/.test(m)||c==='invalid_credentials') return 'E-mail ou mot de passe incorrect.';
-    if(/not confirmed/.test(m)||c==='email_not_confirmed') return 'Confirme d\u2019abord ton e-mail avec le lien reçu, puis connecte-toi.';
+    if(/not confirmed/.test(m)||c==='email_not_confirmed') return 'Confirmez d\u2019abord votre e-mail avec le lien reçu, puis connectez-vous.';
     if(/password/.test(m)) return 'Mot de passe trop faible : 8 caractères minimum.';
     if(/email/.test(m)) return 'Cet e-mail ne semble pas valide.';
-    if(/fetch|network|load failed/.test(m)) return 'Pas de connexion internet. Réessaie dans un instant.';
-    return 'Une erreur est survenue. Réessaie dans un instant.'; }
+    if(/fetch|network|load failed/.test(m)) return 'Pas de connexion internet. Réessayez dans un instant.';
+    return 'Une erreur est survenue. Réessayez dans un instant.'; }
   function repaint(){ if(typeof window.msPaintHero==='function') window.msPaintHero(); paintRows(); }
 
   /* ---------- Styles ---------- */
@@ -61,7 +61,7 @@
   var fine=document.querySelector('.home-fine');
   var row=document.createElement('a'); row.href='#'; row.id='adhRow'; row.className=fine?fine.className:'home-fine';
   row.innerHTML='<span class="ar-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>'
-    +'<span class="ar-t"><b>Crée ton compte</b><span>Garde ta photo, reçois les réponses du club</span></span>'
+    +'<span class="ar-t"><b>Créez votre compte</b><span>Gardez votre photo, recevez les réponses du club</span></span>'
     +'<svg class="ar-ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
   if(fine) fine.parentNode.insertBefore(row, fine);
   row.addEventListener('click', function(e){ e.preventDefault(); open('signup'); });
@@ -83,7 +83,7 @@
   var delArm=0;
   rDel.addEventListener('click', function(){
     var lt=rDel.querySelector('.lt');
-    if(Date.now()-delArm>4000){ delArm=Date.now(); lt.textContent='Appuie encore pour supprimer définitivement'; setTimeout(function(){ if(Date.now()-delArm>=4000) lt.textContent='Supprimer mon compte'; },4100); return; }
+    if(Date.now()-delArm>4000){ delArm=Date.now(); lt.textContent='Appuyez encore pour supprimer définitivement'; setTimeout(function(){ if(Date.now()-delArm>=4000) lt.textContent='Supprimer mon compte'; },4100); return; }
     delArm=0; lt.textContent='Suppression…';
     fresh().then(function(s){ return api('/rest/v1/rpc/account_self_delete',{},s.at); })
       .then(function(){ setSes(null); try{ localStorage.removeItem(K_FN); }catch(_){ } lt.textContent='Supprimer mon compte'; repaint(); closeSettings(); })
@@ -99,13 +99,13 @@
   function open(mode){
     var up=mode==='signup';
     P.innerHTML='<div class="ap-top"><button class="ap-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>'
-      +'<div class="ap-b"><h1>'+(up?'Crée ton compte':'Content de te revoir')+'</h1>'
-      +'<p class="ap-lead">'+(up?'Pour que l\u2019app te dise bonjour et te prévienne quand ton club répond à tes retours.':'Connecte-toi pour retrouver ton compte sur ce téléphone.')+'</p>'
+      +'<div class="ap-b"><h1>'+(up?'Créez votre compte':'Content de vous revoir')+'</h1>'
+      +'<p class="ap-lead">'+(up?'Pour que l\u2019app vous dise bonjour et vous prévienne quand votre club répond à vos retours.':'Connectez-vous pour retrouver votre compte sur ce téléphone.')+'</p>'
       +'<div class="ap-card">'+(up?field('apFn','Prénom','text','given-name'):'')+field('apEm','E-mail','email','email')+field('apPw',up?'Mot de passe (8 caractères min.)':'Mot de passe','password',up?'new-password':'current-password')+'</div>'
       +'<div class="ap-err" id="apErr"></div>'
       +'<button class="ap-go" id="apGo" type="button" disabled>'+(up?'Créer mon compte':'Se connecter')+'</button>'
       +'<p class="ap-alt">'+(up?'Déjà un compte ? <button type="button" data-m="login">Se connecter</button>':'Pas encore de compte ? <button type="button" data-m="signup">Créer mon compte</button>')+'</p>'
-      +'<p class="ap-note">Ton club ne voit ni ton e-mail ni ton mot de passe. Tes retours restent anonymes.</p></div>';
+      +'<p class="ap-note">Votre club ne voit ni votre e-mail ni votre mot de passe. Vos retours restent anonymes.</p></div>';
     P.classList.add('on'); P.setAttribute('aria-hidden','false');
     P.querySelector('.ap-x').onclick=close;
     P.querySelector('.ap-alt button').onclick=function(){ open(this.getAttribute('data-m')); };
@@ -120,7 +120,7 @@
       p.then(function(j){
         var s=keep(j);
         if(!s){   // confirmation par e-mail demandée par le projet
-          P.querySelector('.ap-b').innerHTML='<h1>Vérifie tes e-mails</h1><p class="ap-lead">Un lien de confirmation vient d\u2019être envoyé à <b>'+esc(v.em)+'</b>. Clique dessus, puis reviens te connecter.</p><button class="ap-go" type="button" id="apLog">Me connecter</button>';
+          P.querySelector('.ap-b').innerHTML='<h1>Vérifiez vos e-mails</h1><p class="ap-lead">Un lien de confirmation vient d\u2019être envoyé à <b>'+esc(v.em)+'</b>. Cliquez dessus, puis revenez vous connecter.</p><button class="ap-go" type="button" id="apLog">Me connecter</button>';
           P.querySelector('#apLog').onclick=function(){ open('login'); }; return;
         }
         if(up){ try{ localStorage.setItem(K_FN, v.fn.slice(0,40)); }catch(_){ } return close(), repaint(); }

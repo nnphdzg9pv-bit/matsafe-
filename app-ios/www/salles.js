@@ -100,7 +100,7 @@
   }
   function render(){
     var a=list(), cur=active();
-    sh.innerHTML='<div class="sl-grip"></div><h2>Mes salles</h2><p class="sl-p">Choisis la salle affichée dans l\'app. Tu peux en suivre jusqu\'à '+MAX+'.</p>'
+    sh.innerHTML='<div class="sl-grip"></div><h2>Mes salles</h2><p class="sl-p">Choisissez la salle affichée dans l\'app. Vous pouvez en suivre jusqu\'à '+MAX+'.</p>'
       +'<div class="sl-card">'
       +a.map(function(c,i){
         var sub= i===0 ? (c.city?e(c.city)+' · ':'')+'Ma salle principale' : (c.city?e(c.city):'Salle secondaire');
@@ -109,7 +109,7 @@
       }).join('')
       +(a.length<MAX ? '<a class="sl-add" href="choisir-club.html?ajout=1"><i>+</i>Ajouter une salle</a>' : '')
       +'</div>'
-      +(a.length>=MAX ? '<p class="sl-full">Tu suis déjà '+MAX+' salles. Retire-en une pour en ajouter une autre.</p>' : '');
+      +(a.length>=MAX ? '<p class="sl-full">Vous suivez déjà '+MAX+' salles. Retirez-en une pour en ajouter une autre.</p>' : '');
     sh.querySelectorAll('[data-go]').forEach(function(x){ x.addEventListener('click', function(){ var s=x.getAttribute('data-go'); if(s===active()){ close(); return; } switchTo(s); }); });
     sh.querySelectorAll('[data-rm]').forEach(function(x){ x.addEventListener('click', function(){ var s=x.getAttribute('data-rm'), wasActive=(s===active()); remove(s); if(wasActive) location.reload(); else { render(); paintSwitch(); } }); });
     sh.querySelectorAll('[data-main]').forEach(function(x){ x.addEventListener('click', function(){ makePrimary(x.getAttribute('data-main')); render(); paintSwitch(); }); });

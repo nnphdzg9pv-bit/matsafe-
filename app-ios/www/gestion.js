@@ -111,11 +111,11 @@
   function errText(err){
     var m=String((err && (err.code||err.message)) || '');
     if(m.indexOf('activation_required')>=0 || m.indexOf('forbidden')>=0) return "Cet appareil n'est pas activé pour ce club.";
-    if(m.indexOf('member_revoked')>=0) return 'Ton accès a été retiré par le club.';
+    if(m.indexOf('member_revoked')>=0) return 'Votre accès a été retiré par le club.';
     if(m.indexOf('bad_period')>=0) return 'Période invalide (62 jours maximum).';
     if(m.indexOf('too_many_zones')>=0) return 'Nombre maximum de zones atteint.';
-    if(m.indexOf('name_required')>=0) return 'Indique un nom.';
-    return 'Connexion impossible. Réessaie dans un instant.';
+    if(m.indexOf('name_required')>=0) return 'Indiquez un nom.';
+    return 'Connexion impossible. Réessayez dans un instant.';
   }
   function enrolled(){ try{ return !!(A && A.isEnrolled && A.isEnrolled()); }catch(_){ return false; } }
   function member(){ try{ return A && A.enrolledMember ? A.enrolledMember() : null; }catch(_){ return null; } }
@@ -126,25 +126,25 @@
   function authErr(code, rem){
     switch(code){
       case 'invalid_code': return 'Code refusé.'+(typeof rem==='number'?(' Essais restants : '+rem+'.'):'');
-      case 'no_active_code': return 'Aucun code actif pour ce club. Demande-le à MatSafe.';
-      case 'code_expired': return 'Ce code a expiré. Demande un nouveau code à MatSafe.';
+      case 'no_active_code': return 'Aucun code actif pour ce club. Demandez-le à MatSafe.';
+      case 'code_expired': return 'Ce code a expiré. Demandez un nouveau code à MatSafe.';
       case 'too_many_attempts': return 'Trop de tentatives : le code est bloqué.';
-      case 'invalid_member': return 'Choisis ton prénom dans la liste.';
-      case 'missing_fields': return 'Entre le code et choisis ton prénom.';
-      default: return 'Connexion impossible. Réessaie dans un instant.';
+      case 'invalid_member': return 'Choisissez votre prénom dans la liste.';
+      case 'missing_fields': return 'Entrez le code et choisissez votre prénom.';
+      default: return 'Connexion impossible. Réessayez dans un instant.';
     }
   }
   var pendingAfterAuth=null;
   function openAccess(reason){
     var m=member(), on=enrolled();
     var html = on
-      ? '<div class="fcard"><p class="flabel">Cet appareil</p><p class="g-note" style="margin:0"><b>Activé pour '+e(m&&m.name||'un membre du club')+'</b><br>Tu peux annuler des cours, fermer le club, gérer les zones et l\'équipe.</p></div>'
+      ? '<div class="fcard"><p class="flabel">Cet appareil</p><p class="g-note" style="margin:0"><b>Activé pour '+e(m&&m.name||'un membre du club')+'</b><br>Vous pouvez annuler des cours, fermer le club, gérer les zones et l\'équipe.</p></div>'
         + '<button class="g-pbtn" type="button" id="gDeact">Désactiver cet appareil</button>'
       : (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
         + '<div class="fcard"><p class="flabel">Code d\'activation du club</p>'
         + '<p class="g-note">Le code à 6 chiffres est fourni par MatSafe au responsable du club. Il relie ce téléphone au club, une seule fois.</p>'
         + '<input class="g-inp" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 chiffres"></div>'
-        + '<div class="fcard"><p class="flabel">Ton prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
+        + '<div class="fcard"><p class="flabel">Votre prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
         + '<div class="g-err" id="gAuthErr"></div>'
         + '<div class="card list" style="margin-top:14px"><a class="lrow" href="gerant.html"><span class="lic">'+ICONS.access+'</span><span class="lt">Responsable du club ? Générer un code</span><span class="lch">'+ICH+'</span></a></div>';
     openPanel('Accès gérant', html, on ? '' : '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
@@ -164,7 +164,7 @@
     }).catch(function(){ var host=$('gMembers'); if(host) host.innerHTML='<span class="g-note" style="margin:0">Liste indisponible.</span>'; });
     $('gEnroll').addEventListener('click', function(){
       var btn=this, code=(($('gCode')||{}).value||'').replace(/\s+/g,''), er=$('gAuthErr');
-      if(!code){ er.textContent='Entre le code à 6 chiffres.'; return; }
+      if(!code){ er.textContent='Entrez le code à 6 chiffres.'; return; }
       btn.disabled=true; er.textContent='Activation…';
       A.redeem(code, chosen||null).then(function(r){
         btn.disabled=false;
@@ -226,7 +226,7 @@
     openPanel('Fermeture et vacances', html, '<button class="fsend" id="gClose" type="button">Fermer le club sur cette période</button>');
     $('gClose').addEventListener('click', function(){
       var btn=this, f=$('gFrom').value, to=$('gTo').value, why=($('gWhy').value||'').trim()||'Club fermé', er=$('gClErr');
-      if(!f||!to||to<f){ er.textContent='Vérifie les dates.'; return; }
+      if(!f||!to||to<f){ er.textContent='Vérifiez les dates.'; return; }
       twoTap(btn, 'Confirmer la fermeture du '+shortD(f)+' au '+shortD(to), function(){
         er.textContent='';
         rpc('cancel_slots_auth',{ p_slug:SLUG, p_from:f, p_to:to, p_slot:null, p_reason:why }).then(function(n){
@@ -306,7 +306,7 @@
       '<button class="fsend" id="gZSave" type="button">Créer la zone et son QR code</button>');
     $('gZType').querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){ $('gZType').querySelectorAll('.chip-b').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); pick=b.getAttribute('data-t'); }); });
     $('gZSave').addEventListener('click', function(){
-      var btn=this, n=($('gZName').value||'').trim(); if(!n){ $('gZErr').textContent='Indique un nom.'; return; }
+      var btn=this, n=($('gZName').value||'').trim(); if(!n){ $('gZErr').textContent='Indiquez un nom.'; return; }
       btn.disabled=true;
       rpc('add_zone_auth',{ p_slug:SLUG, p_name:n, p_type:pick }).then(function(z){ toast('Zone créée'); openQr(z); }).catch(function(x){ btn.disabled=false; $('gZErr').textContent=errText(x); });
     });
@@ -343,7 +343,7 @@
       '<button class="fsend" id="gMSave" type="button">Ajouter à l\'équipe</button>');
     $('gMRole').querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){ $('gMRole').querySelectorAll('.chip-b').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); role=b.getAttribute('data-r'); }); });
     $('gMSave').addEventListener('click', function(){
-      var btn=this, n=($('gMName').value||'').trim(); if(!n){ $('gMErr').textContent='Indique un prénom.'; return; }
+      var btn=this, n=($('gMName').value||'').trim(); if(!n){ $('gMErr').textContent='Indiquez un prénom.'; return; }
       btn.disabled=true;
       team('add',{ name:n, role:role }).then(function(){ toast(n+' ajouté à l\'équipe'); openTeam(); }).catch(function(x){ btn.disabled=false; $('gMErr').textContent=errText(x); });
     });
@@ -382,7 +382,7 @@
   function nSet(o){ try{ localStorage.setItem(NK, JSON.stringify(o)); }catch(_){ } }
   function openNotif(){
     var s=nGet();
-    var html='<div class="fcard"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b style="font-size:16px">Rappel de nettoyage</b><p class="g-note" style="margin:4px 0 0">Après chaque cours, une notification te rappelle de valider le nettoyage s\'il ne l\'est pas encore.</p></div>'
+    var html='<div class="fcard"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b style="font-size:16px">Rappel de nettoyage</b><p class="g-note" style="margin:4px 0 0">Après chaque cours, une notification vous rappelle de valider le nettoyage s\'il ne l\'est pas encore.</p></div>'
       +'<button class="switch'+(s.on?' on':'')+'" id="gNSw" type="button" role="switch" aria-checked="'+(s.on?'true':'false')+'" aria-label="Rappel de nettoyage"></button></div></div>'
       +'<div class="fcard"><p class="flabel">Délai après la fin du cours</p><div class="chips" id="gNDelay">'+[10,15,30].map(function(m){ return '<button class="chip-b'+(s.delay===m?' on':'')+'" type="button" data-m="'+m+'">'+m+' min</button>'; }).join('')+'</div></div>'
       +'<div class="g-err" id="gNErr"></div>'
@@ -392,7 +392,7 @@
       var sw=this, cur=nGet();
       if(cur.on){ cur.on=false; nSet(cur); sw.classList.remove('on'); sw.setAttribute('aria-checked','false'); clearReminders(); refreshHub(); toast('Rappels désactivés'); return; }
       askPermission().then(function(ok){
-        if(!ok){ $('gNErr').textContent='Autorise les notifications de MatSafe dans Réglages › Notifications.'; return; }
+        if(!ok){ $('gNErr').textContent='Autorisez les notifications de MatSafe dans Réglages › Notifications.'; return; }
         cur.on=true; nSet(cur); sw.classList.add('on'); sw.setAttribute('aria-checked','true'); refreshHub(); scheduleReminders(true);
       });
     });
@@ -487,12 +487,12 @@
       +'<div class="lrow"><span class="lt">Rôle</span><span class="g-row-sub" id="gMeRole">—</span></div>'
       +'<div class="lrow"><span class="lt">Club</span><span class="g-row-sub">'+e(typeof CLUB_NAME!=='undefined'?CLUB_NAME:'')+'</span></div></div>'
       +(m ? '<div class="fcard"><p class="flabel">Modifier mon prénom</p><input class="g-inp" id="gMeInp" maxlength="40" value="'+e(m.name||'')+'"><div class="g-err" id="gMeErr"></div></div>'
-          : '<p class="g-note">Active cet appareil avec le code du club pour afficher ton prénom et ton rôle.</p>');
+          : '<p class="g-note">Activez cet appareil avec le code du club pour afficher votre prénom et votre rôle.</p>');
     openPanel('Détails personnels', html, m ? '<button class="fsend" id="gMeSave" type="button">Enregistrer</button>' : '<button class="fsend" id="gMeAct" type="button">Activer cet appareil</button>');
     if(!m){ $('gMeAct').addEventListener('click', function(){ openAccess(); }); return; }
     team('list').then(function(ms){ var me=ms.filter(function(x){ return x.id===m.id; })[0]; var r=$('gMeRole'); if(r) r.textContent=(me&&me.role)||'Membre'; }).catch(function(){});
     $('gMeSave').addEventListener('click', function(){
-      var btn=this, n=($('gMeInp').value||'').trim(); if(!n){ $('gMeErr').textContent='Indique un prénom.'; return; }
+      var btn=this, n=($('gMeInp').value||'').trim(); if(!n){ $('gMeErr').textContent='Indiquez un prénom.'; return; }
       btn.disabled=true;
       team('update',{ id:m.id, name:n }).then(function(){
         try{ var k=A.config.storageKey+'_enroll'; var cur=JSON.parse(localStorage.getItem(k)||'{}'); if(cur.member){ cur.member.name=n; localStorage.setItem(k, JSON.stringify(cur)); } }catch(_){ }
@@ -524,7 +524,7 @@
   function openLogout(){
     var m=member();
     openPanel('Déconnexion', '<div class="fcard"><p class="flabel">Quitter l\'espace gérant</p><p class="g-note" style="margin:0">'
-      +(enrolled() ? ('Cet appareil ne sera plus relié au club'+(m&&m.name?' pour '+e(m.name):'')+'. Pour revenir, il faudra de nouveau le code du club.') : 'Tu reviens à l\'écran d\'accueil de l\'app.')
+      +(enrolled() ? ('Cet appareil ne sera plus relié au club'+(m&&m.name?' pour '+e(m.name):'')+'. Pour revenir, il faudra de nouveau le code du club.') : 'Vous revenez à l\'écran d\'accueil de l\'app.')
       +'</p></div>', '<button class="fsend" id="gOut" type="button">Me déconnecter</button>');
     $('gOut').addEventListener('click', function(){ twoTap(this, 'Confirmer la déconnexion', function(){
       try{ A && A.reset && A.reset(); }catch(_){ }
@@ -597,7 +597,7 @@
   function paintDash(){
     var box=$('gDash'); if(!box) return;
     if(!enrolled()){
-      box.innerHTML='<button class="gd-act" type="button" id="gdAct"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Active ton accès gérant</b><span class="s">Pour suivre les nettoyages et répondre aux retours</span></span><svg class="ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>';
+      box.innerHTML='<button class="gd-act" type="button" id="gdAct"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Activez votre accès gérant</b><span class="s">Pour suivre les nettoyages et répondre aux retours</span></span><svg class="ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>';
       $('gdAct').onclick=function(){ openAccess(); };
       return;
     }
@@ -643,10 +643,10 @@
     if(!retCache.length){ body.innerHTML='<div class="g-ret"><div class="r-txt">Aucun retour pour le moment. Les retours des adhérents arriveront ici, de façon anonyme.</div></div>'; return; }
     var order={ transmis:0, pris_en_charge:1, resolu:2 };
     var list=retCache.slice().sort(function(a,b){ return (order[a.status]-order[b.status]) || (String(b.createdAt).localeCompare(String(a.createdAt))); });
-    body.innerHTML='<p class="g-row-sub" style="margin:0 2px 14px;white-space:normal;padding:0">Les retours sont anonymes. Ta réponse est visible par l\u2019adhérent dans son app.</p>'
+    body.innerHTML='<p class="g-row-sub" style="margin:0 2px 14px;white-space:normal;padding:0">Les retours sont anonymes. Votre réponse est visible par l\u2019adhérent dans son app.</p>'
       +list.map(function(r){ return '<div class="g-ret" data-id="'+e(r.id)+'"><div class="r-top"><span>'+e(fmtD(r.createdAt))+(r.zone?' · '+e(r.zone):'')+'</span><span class="r-pill '+e(r.status)+'">'+e(STS[r.status]||r.status)+'</span></div>'
         +'<div class="r-cat">'+e(CATS[r.category]||'Retour')+'</div><div class="r-txt">'+e(r.description||'')+'</div>'
-        +(r.reply?'<div class="r-rep">Ta réponse : '+e(r.reply)+'</div>':'')
+        +(r.reply?'<div class="r-rep">Votre réponse : '+e(r.reply)+'</div>':'')
         +(r.status!=='resolu'?'<textarea placeholder="Répondre à l\u2019adhérent (facultatif)">'+e(r.reply||'')+'</textarea><div class="r-btns">'
           +(r.status==='transmis'?'<button class="g-pbtn" type="button" data-s="pris_en_charge">Je m\u2019en occupe</button>':'')
           +'<button class="g-pbtn" type="button" data-s="resolu">Marquer résolu</button></div>':'')
@@ -705,7 +705,7 @@
         +'<div style="flex:1;background:#F2F0EC;border-radius:18px;padding:14px"><div style="font-family:Archivo,sans-serif;font-weight:900;font-size:34px;line-height:1;color:'+(pct>=90?'#2F7D4F':'#0A0A0A')+'">'+pct+'<small style="font-size:18px">%</small></div><div style="font-size:13px;color:#6B6B6B;margin-top:6px">des '+d.planned+' cours</div></div>'
         +'</div>'
         +(d.weeks.length?'<div style="margin-top:14px">'+d.weeks.map(function(w){ return '<div style="display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #E8E6E1;font-size:14px"><span>Semaine du '+w.from.getDate()+' '+e(MOIS[w.from.getMonth()])+'</span><b>'+w.done+' / '+w.planned+'</b></div>'; }).join('')+'</div>':'<p style="margin:14px 0 0;font-size:14px;color:#6B6B6B">Aucun cours enregistré sur cette période.</p>')
-        +'</div><p class="g-row-sub" style="white-space:normal;padding:0;margin:12px 2px 0">Le PDF reprend ces chiffres. Tu peux l\u2019afficher au club ou l\u2019envoyer à tes adhérents.</p>';
+        +'</div><p class="g-row-sub" style="white-space:normal;padding:0;margin:12px 2px 0">Le PDF reprend ces chiffres. Vous pouvez l\u2019afficher au club ou l\u2019envoyer à vos adhérents.</p>';
       if(pdf) pdf.disabled=!d.planned;
     });
   }
@@ -747,7 +747,7 @@
         return FS.writeFile({ path:name, data:b64, directory:'CACHE' }).then(function(w){ return SH.share({ title:'Rapport MatSafe', files:[w.uri], dialogTitle:'Partager le rapport' }); });
       }
       doc.save(name);
-    }).catch(function(){ toast('Impossible de créer le PDF. Réessaie.'); })
+    }).catch(function(){ toast('Impossible de créer le PDF. Réessayez.'); })
       .then(function(){ btn.disabled=false; btn.textContent=old; });
   }
 
