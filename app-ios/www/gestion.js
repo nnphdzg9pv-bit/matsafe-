@@ -402,6 +402,7 @@
     }); });
   }
   function askPermission(){
+    try{ if(window.MatSafePush) MatSafePush.enable(); }catch(_){ }
     if(!LN) return Promise.resolve(false);
     return LN.checkPermissions().then(function(p){ if(p && p.display==='granted') return true; return LN.requestPermissions().then(function(q){ return !!(q && q.display==='granted'); }); }).catch(function(){ return false; });
   }
@@ -469,6 +470,7 @@
   }
   function refreshHub(){
     try{ paintDash(); }catch(_){ }
+    try{ if(enrolled() && window.MatSafePush && MatSafePush.available && !localStorage.getItem('matsafe_push_asked_g')){ localStorage.setItem('matsafe_push_asked_g','1'); MatSafePush.enable(); } }catch(_){ }
     var a=$('gSub_access'); if(a){ var m=member(); a.textContent = enrolled() ? ((m&&m.name)||'Activé') : 'À activer'; }
     var n=$('gSub_notif'); if(n) n.textContent = nGet().on ? 'Activées' : 'Désactivées';
     var p=document.querySelector('.view[data-view="profil"] .lrow .lt'); if(p && /Authentification|Accès gérant/.test(p.textContent)) p.textContent = enrolled() ? 'Accès gérant · activé' : 'Accès gérant · à activer';

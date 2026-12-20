@@ -440,6 +440,7 @@
     window.addEventListener('touchend',function(e){if(x0==null)return;var t=e.changedTouches&&e.changedTouches[0];var ok=t&&(t.clientX-x0)>60&&Math.abs(t.clientY-y0)<55&&(Date.now()-t0)<700;x0=null;if(ok){try{backGesture();}catch(_){}}},{passive:true});
   })();
 </script>
+<script src="push.js"></script>
 <script src="gestion.js"></script>
 </body>
 </html>
