@@ -403,7 +403,7 @@
     if(rm) rm.hidden=!ph;
     var sp=document.getElementById('setPhoto'); if(sp) sp.hidden=false;   // photo possible même sans inscription
   }catch(_){ } }
-  paintHero();
+  paintHero(); window.msPaintHero=paintHero;
   (function(){
     var bt=document.getElementById('setPhoto'), inp=document.getElementById('setPhotoIn'), rm=document.getElementById('setPhotoRm');
     if(bt&&inp) bt.addEventListener('click', function(){ inp.value=''; inp.click(); });
@@ -710,6 +710,7 @@
       var rf=document.getElementById('retourForm'); if(rf && rf.classList.contains('on')){ closeRetour(); return; }
       var cf=document.getElementById('checkForm'); if(cf && cf.classList.contains('on')){ closeCheck(); return; }
       if(window.MatSafeSalles && MatSafeSalles.isOpen && MatSafeSalles.isOpen()){ MatSafeSalles.close(); return; }
+      if(window.msAdhPanelClose && window.msAdhPanelClose()) return;
       var ss=document.getElementById('setSheet'); if(ss && ss.classList.contains('on')){ closeSet(); return; }
       if(document.body.getAttribute('data-view')!=='accueil'){ show('accueil'); }
     }
@@ -719,5 +720,6 @@
   })();
 </script>
 <script src="salles.js"></script>
+<script src="compte.js"></script>
 </body>
 </html>
