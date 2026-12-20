@@ -442,6 +442,7 @@
      HUB « Gestion du club » (onglet Club)
      ==================================================================== */
   var ICONS={
+    report:'<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></svg>',
     access:'<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
     cancel:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M9.5 13.5l5 5M14.5 13.5l-5 5"/></svg>',
     closure:'<svg viewBox="0 0 24 24"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M3 21h18"/></svg>',
@@ -456,13 +457,13 @@
     var view=document.querySelector('.view[data-view="club"]'); if(!view || $('gHub')) return;
     var box=document.createElement('div');
     box.innerHTML='<p class="eyebrow" style="margin:18px 2px 10px">Gestion du club</p>'
-      +'<div class="card list" id="gHub">'+row('access','Accès gérant')+row('cancel','Annuler un cours')+row('closure','Fermeture et vacances')+row('zones','Zones et QR codes')+row('team','Équipe')+row('notif','Notifications')+'</div>';
+      +'<div class="card list" id="gHub">'+row('access','Accès gérant')+row('cancel','Annuler un cours')+row('closure','Fermeture et vacances')+row('zones','Zones et QR codes')+row('team','Équipe')+row('report','Rapport du mois')+row('notif','Notifications')+'</div>';
     var cc=view.querySelector('.club-card'); if(cc && cc.nextSibling) view.insertBefore(box, cc.nextSibling); else view.appendChild(box);
     box.querySelectorAll('[data-g]').forEach(function(b){ b.addEventListener('click', function(){
       var k=b.getAttribute('data-g');
       if(k==='access') return openAccess();
       if(k==='notif') return openNotif();
-      gate({ cancel:openCourses, closure:openClosure, zones:openZones, team:openTeam }[k]);
+      gate({ cancel:openCourses, closure:openClosure, zones:openZones, team:openTeam, report:openReport }[k]);
     }); });
     refreshHub();
   }
@@ -660,6 +661,97 @@
       }).catch(function(err){ b.disabled=false; toast(errText(err)); });
     }); });
   }
+  /* ====================================================================
+     RAPPORT DU MOIS (PDF à partager)
+     ==================================================================== */
+  var MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  function monthData(y, m){
+    var first=new Date(y,m,1), last=new Date(y,m+1,0), today=iso(new Date()), weeks=[], w=weekStart(first);
+    while(w<=last){ weeks.push(new Date(w)); w=addDays(w,7); }
+    return Promise.all(weeks.map(function(ws){ return srvRpc('get_public_hygiene',{ p_slug:SLUG, p_week_start:iso(ws) }).catch(function(){ return null; }); }))
+      .then(function(res){
+        var out={ planned:0, done:0, weeks:[], lastAt:null }, mm=iso(first).slice(0,7);
+        res.forEach(function(data, i){
+          var wk={ from:weeks[i], planned:0, done:0 };
+          (data&&data.days||[]).forEach(function(d){
+            if(String(d.iso).slice(0,7)!==mm || d.iso>today) return;
+            (d.courses||[]).forEach(function(c){ if(c.cancelled) return; wk.planned++; if(c.validatedAt){ wk.done++; if(!out.lastAt||c.validatedAt>out.lastAt) out.lastAt=c.validatedAt; } });
+          });
+          if(wk.planned){ out.weeks.push(wk); out.planned+=wk.planned; out.done+=wk.done; }
+        });
+        return out;
+      });
+  }
+  var REP={ y:new Date().getFullYear(), m:new Date().getMonth(), data:null };
+  function openReport(){
+    var body=openPanel('Rapport du mois','', '<button class="fsend" type="button" id="gRepPdf" disabled>Partager le rapport (PDF)</button>');
+    renderReport(body);
+  }
+  function renderReport(body){
+    var now=new Date(), isCur=(REP.y===now.getFullYear() && REP.m===now.getMonth());
+    body.innerHTML='<div class="chips" style="display:flex;gap:8px;margin:0 0 14px">'
+      +'<button class="chip-b'+(isCur?' on':'')+'" type="button" data-mo="0">Ce mois-ci</button>'
+      +'<button class="chip-b'+(!isCur?' on':'')+'" type="button" data-mo="-1">Mois dernier</button></div>'
+      +'<div id="gRepBox"><p class="g-row-sub" style="white-space:normal;padding:0">Calcul en cours…</p></div>';
+    body.querySelectorAll('[data-mo]').forEach(function(b){ b.addEventListener('click', function(){
+      var d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+(+b.getAttribute('data-mo'))); REP.y=d.getFullYear(); REP.m=d.getMonth(); renderReport(body); }); });
+    var pdf=$('gRepPdf'); if(pdf){ pdf.disabled=true; pdf.onclick=function(){ sharePdf(pdf); }; }
+    monthData(REP.y, REP.m).then(function(d){
+      REP.data=d; var box=$('gRepBox'); if(!box) return;
+      var pct=d.planned?Math.round(100*d.done/d.planned):0;
+      box.innerHTML='<div class="gd-card" style="background:#fff;border-radius:22px;padding:18px 20px">'
+        +'<div style="font-family:Archivo,sans-serif;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6B6B6B">'+e(MOISL[REP.m]+' '+REP.y)+'</div>'
+        +'<div style="display:flex;gap:12px;margin-top:12px">'
+        +'<div style="flex:1;background:#F2F0EC;border-radius:18px;padding:14px"><div style="font-family:Archivo,sans-serif;font-weight:900;font-size:34px;line-height:1">'+d.done+'</div><div style="font-size:13px;color:#6B6B6B;margin-top:6px">nettoyages validés</div></div>'
+        +'<div style="flex:1;background:#F2F0EC;border-radius:18px;padding:14px"><div style="font-family:Archivo,sans-serif;font-weight:900;font-size:34px;line-height:1;color:'+(pct>=90?'#2F7D4F':'#0A0A0A')+'">'+pct+'<small style="font-size:18px">%</small></div><div style="font-size:13px;color:#6B6B6B;margin-top:6px">des '+d.planned+' cours</div></div>'
+        +'</div>'
+        +(d.weeks.length?'<div style="margin-top:14px">'+d.weeks.map(function(w){ return '<div style="display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #E8E6E1;font-size:14px"><span>Semaine du '+w.from.getDate()+' '+e(MOIS[w.from.getMonth()])+'</span><b>'+w.done+' / '+w.planned+'</b></div>'; }).join('')+'</div>':'<p style="margin:14px 0 0;font-size:14px;color:#6B6B6B">Aucun cours enregistré sur cette période.</p>')
+        +'</div><p class="g-row-sub" style="white-space:normal;padding:0;margin:12px 2px 0">Le PDF reprend ces chiffres. Tu peux l\u2019afficher au club ou l\u2019envoyer à tes adhérents.</p>';
+      if(pdf) pdf.disabled=!d.planned;
+    });
+  }
+  function loadScript(src){ return new Promise(function(ok,ko){ if(window.jspdf) return ok(); var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
+  function imgData(src){ return new Promise(function(ok){ var i=new Image(); i.onload=function(){ var c=document.createElement('canvas'); c.width=i.naturalWidth; c.height=i.naturalHeight; c.getContext('2d').drawImage(i,0,0); ok({ data:c.toDataURL('image/png'), w:i.naturalWidth, h:i.naturalHeight }); }; i.onerror=function(){ ok(null); }; i.src=src; }); }
+  function buildPdf(){
+    var d=REP.data, club=(typeof CLUB_NAME!=='undefined'?CLUB_NAME:'Club'), mon=MOISL[REP.m]+' '+REP.y;
+    return Promise.all([loadScript('vendor/jspdf.umd.min.js'), imgData('logo-matsafe.png')]).then(function(r){
+      var logo=r[1], doc=new window.jspdf.jsPDF({ unit:'mm', format:'a4' }), W=210, y=22;
+      if(logo){ var lw=70, lh=lw*logo.h/logo.w; doc.addImage(logo.data,'PNG',(W-lw)/2,y,lw,lh); y+=lh+16; }
+      doc.setTextColor(10,10,10); doc.setFont('helvetica','bold'); doc.setFontSize(20);
+      doc.text('Rapport des nettoyages', W/2, y, { align:'center' }); y+=9;
+      doc.setFont('helvetica','normal'); doc.setFontSize(13); doc.setTextColor(107,107,107);
+      doc.text(club+' - '+mon.charAt(0).toUpperCase()+mon.slice(1), W/2, y, { align:'center' }); y+=18;
+      var pct=d.planned?Math.round(100*d.done/d.planned):0;
+      [[String(d.done),'nettoyages validés'],[pct+' %','des '+d.planned+' cours du mois']].forEach(function(k,i){
+        var x=25+i*85; doc.setFillColor(242,240,236); doc.roundedRect(x,y,75,34,5,5,'F');
+        doc.setTextColor(10,10,10); doc.setFont('helvetica','bold'); doc.setFontSize(26); doc.text(k[0], x+8, y+16);
+        doc.setFont('helvetica','normal'); doc.setFontSize(11); doc.setTextColor(107,107,107); doc.text(k[1], x+8, y+26);
+      }); y+=48;
+      doc.setTextColor(10,10,10); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text('Détail par semaine', 25, y); y+=4;
+      doc.setFont('helvetica','normal'); doc.setFontSize(11);
+      d.weeks.forEach(function(w){ y+=9; doc.setDrawColor(232,230,225); doc.line(25,y-6,185,y-6);
+        doc.text('Semaine du '+w.from.getDate()+' '+MOISL[w.from.getMonth()], 25, y); doc.text(w.done+' / '+w.planned, 185, y, { align:'right' }); });
+      y+=16; doc.setFontSize(10); doc.setTextColor(107,107,107);
+      var txt=doc.splitTextToSize('Chaque nettoyage est validé au club en scannant le QR code de la zone, avec l\'heure et la personne qui l\'a fait. Les chiffres couvrent les cours du mois jusqu\'à la date du rapport, hors cours annulés.', 160);
+      doc.text(txt, 25, y);
+      doc.setFontSize(9); doc.text('Généré le '+new Date().toLocaleDateString('fr-FR')+' - matsafe.fr', W/2, 285, { align:'center' });
+      return doc;
+    });
+  }
+  function sharePdf(btn){
+    if(!REP.data) return; var old=btn.textContent; btn.disabled=true; btn.textContent='Préparation du PDF…';
+    var name='MatSafe-rapport-'+REP.y+'-'+pad(REP.m+1)+'.pdf';
+    buildPdf().then(function(doc){
+      var P=window.Capacitor&&window.Capacitor.Plugins||{}, FS=P.Filesystem, SH=P.Share;
+      if(FS && SH){
+        var b64=doc.output('datauristring').split(',')[1];
+        return FS.writeFile({ path:name, data:b64, directory:'CACHE' }).then(function(w){ return SH.share({ title:'Rapport MatSafe', files:[w.uri], dialogTitle:'Partager le rapport' }); });
+      }
+      doc.save(name);
+    }).catch(function(){ toast('Impossible de créer le PDF. Réessaie.'); })
+      .then(function(){ btn.disabled=false; btn.textContent=old; });
+  }
+
   buildDash();
   var mb=$('msgBtn'); if(mb) mb.addEventListener('click', function(){ gate(openReturns); });
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) loadDash(); });
