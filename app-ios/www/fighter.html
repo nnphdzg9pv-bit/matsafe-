@@ -155,10 +155,6 @@
       <div class="card list" style="margin:12px 0 0">
         <a class="lrow" href="choisir-club.html"><span class="lic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="lt">Changer de club</span><span class="lch"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
       </div>
-      <div class="grid2" style="margin-top:14px">
-        <a class="tile glass" href="#" id="clubRetour"><span class="tl-ic"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span><span class="tl-k">Votre avis</span><b>Faire un retour</b></a>
-        <a class="tile glass" href="https://www.kry.fr/" target="_blank" rel="noopener"><span class="tl-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg></span><span class="tl-k">Santé</span><b>Téléconsultation Kry</b></a>
-      </div>
       <p class="eyebrow" style="margin:18px 2px 10px">Infos du club</p>
       <div id="clubNews"></div>
       <p class="eyebrow" style="margin:18px 2px 10px">Prochaines échéances</p>
@@ -167,7 +163,6 @@
 
     <!-- EMPLOI DU TEMPS (composant partagé — sans bouton d'action) -->
     <section class="view" data-view="emploi">
-      <div class="edt-subtabs"><span class="st-on">Cours</span></div>
       <div class="edt-cal">
         <div class="edt-month"><span id="edtMonth">Décembre 2026</span><button class="edt-today" id="edtToday" type="button" hidden>Aujourd'hui ↩</button></div>
         <div class="edt-week" id="edtWeek"></div>
@@ -175,7 +170,7 @@
       </div>
       <div class="edt-controls">
         <button class="pill-filter" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> Filtres</button>
-        <div class="seg"><button class="seg-b on" type="button" data-mode="liste"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Liste</button><button class="seg-b" type="button" data-mode="grille"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 12h17"/></svg>Grille</button></div>
+        
       </div>
       <div class="edt-list" id="edtList"></div>
     </section>
@@ -534,6 +529,18 @@
     }).catch(function(){});
   }
   loadPlanning();
+  // Semaines suivantes (flèches de l'emploi du temps)
+  window.edtLoadWeek=function(n){
+    var m=new Date(WEEK_MON); m.setDate(m.getDate()+7*n);
+    var iso=m.getFullYear()+'-'+('0'+(m.getMonth()+1)).slice(-2)+'-'+('0'+m.getDate()).slice(-2);
+    msRpc('get_public_hygiene',{ p_slug:CLUB_SLUG, p_week_start:iso }).then(function(data){
+      var out={}, any=data&&data.days&&data.days.some(function(d){ return d.courses && d.courses.length; });
+      if(!any && CLUB_SLUG==='demo-matsafe'){ Object.keys(SCHED).forEach(function(k){ out[k]=SCHED[k].map(function(c){ return {t:c.t,d:c.d,dur:c.dur,m:c.m}; }); }); }
+      else if(data&&data.days){ data.days.forEach(function(d){ out[d.name]=(d.courses||[]).map(function(c){ var dur=(c.end&&c.t)?Math.max(15,minsOf(c.end)-minsOf(c.t)):60;
+        return { t:c.t, d:c.d||'Cours', dur:dur, m:c.m||'Tatami', cancelled:!!c.cancelled, cleanedAt:c.validatedAt?hmParis(c.validatedAt):null }; }); }); }
+      window.edtSetWeek(n,out);
+    }).catch(function(){ window.edtSetWeek(n,{}); });
+  };
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ loadPlanning(); refreshRetourStatus(); } });
 
   var clubRetour=document.getElementById('clubRetour'); if(clubRetour) clubRetour.addEventListener('click', function(e){ e.preventDefault(); openRetour(); });

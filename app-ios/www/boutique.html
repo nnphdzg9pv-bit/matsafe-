@@ -321,7 +321,7 @@
       </div>
 
       <div class="card">
-        <p class="eyebrow row">Choisir votre produit <button class="all" id="voirTout" type="button">Voir tout ›</button></p>
+        <p class="eyebrow row">Choisir votre produit</p>
         <div id="prodList"></div>
       </div>
 
@@ -746,7 +746,7 @@ $('modeUnique').addEventListener('click', ()=>{ if(mode!=='unique'){ mode='uniqu
 document.querySelectorAll('.freq').forEach(function(b){ b.addEventListener('click', function(){ interval=+b.getAttribute('data-iv'); haptic('light'); renderMode(); renderSummary(); renderPaybar(); }); });
 $('subManage').addEventListener('click', manageSub);
 $('selEdit').addEventListener('click', ()=>{ try{ $('prodList').scrollIntoView({behavior:'smooth',block:'center'}); }catch(_){} });
-$('voirTout').addEventListener('click', ()=>{ try{ $('prodList').scrollIntoView({behavior:'smooth',block:'center'}); }catch(_){} });
+$('voirTout')&&$('voirTout').addEventListener('click', ()=>{ try{ $('prodList').scrollIntoView({behavior:'smooth',block:'center'}); }catch(_){} });
 $('recapH').addEventListener('click', ()=>{ $('recap').classList.toggle('open'); });
 $('cgvToggle').addEventListener('click', ()=>{ cgvOK=!cgvOK; const t=$('cgvToggle'); t.classList.toggle('on',cgvOK); t.setAttribute('aria-checked', cgvOK?'true':'false'); haptic('light'); renderPaybar(); });
 $('addCart').addEventListener('click', ()=>{

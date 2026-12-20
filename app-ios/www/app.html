@@ -120,14 +120,13 @@
 
     <!-- EMPLOI DU TEMPS (point 4) -->
     <section class="view" data-view="emploi">
-      <div class="edt-subtabs"><span class="st-on">Cours</span></div>
       <div class="edt-cal">
         <div class="edt-month"><span id="edtMonth">Décembre 2026</span><button class="edt-today" id="edtToday" type="button" hidden>Aujourd'hui ↩</button></div>
         <div class="edt-week" id="edtWeek"></div>
       </div>
       <div class="edt-controls">
         <button class="pill-filter" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> Filtres</button>
-        <div class="seg"><button class="seg-b on" type="button" data-mode="liste">Liste</button><button class="seg-b" type="button" data-mode="grille">Grille</button></div>
+        
       </div>
       <div class="edt-list" id="edtList"></div>
     </section>
@@ -281,6 +280,18 @@
     }).catch(function(){});
   }
   loadPlanning();
+  // Semaines suivantes (flèches de l'emploi du temps)
+  window.edtLoadWeek=function(n){
+    var m=new Date(WEEK_MON); m.setDate(m.getDate()+7*n);
+    var iso=m.getFullYear()+'-'+('0'+(m.getMonth()+1)).slice(-2)+'-'+('0'+m.getDate()).slice(-2);
+    srvRpc('get_public_hygiene',{ p_slug:CLUB_SLUG, p_week_start:iso }).then(function(data){
+      var out={}, any=data&&data.days&&data.days.some(function(d){ return d.courses && d.courses.length; });
+      if(!any && IS_DEMO){ Object.keys(SCHED).forEach(function(k){ out[k]=SCHED[k].map(function(c){ return {t:c.t,d:c.d,dur:c.dur,m:c.m}; }); }); }
+      else if(data&&data.days){ data.days.forEach(function(d){ out[d.name]=(d.courses||[]).map(function(c){ var dur=(c.end&&c.t)?Math.max(15,minsOf(c.end)-minsOf(c.t)):60;
+        return { t:c.t, d:c.d||'Cours', dur:dur, m:c.m||'Tatami', cancelled:!!c.cancelled, cleanedAt:c.validatedAt?hmParis(c.validatedAt):null }; }); }); }
+      window.edtSetWeek(n,out);
+    }).catch(function(){ window.edtSetWeek(n,{}); });
+  };
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ loadPlanning(); loadHygieneReal(); } });
 
   /* ===== Vedettes (identiques à l'espace adhérent) : date du jour, prochain cours, dernière info ===== */
