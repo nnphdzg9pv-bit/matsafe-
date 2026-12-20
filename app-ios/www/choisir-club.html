@@ -97,6 +97,7 @@
     <h1>Trouve ton club</h1>
     <p>Autorise la localisation pour voir les salles labellisées autour de toi.</p>
     <button class="cta" id="geoYes" type="button">Autoriser la localisation</button>
+    <button class="lnk" id="geoNo" type="button">Chercher par nom ou ville</button>
     <button class="lnk sm" id="coach" type="button">Je suis coach ou gérant</button>
   </div>
 </div>
@@ -282,6 +283,7 @@
   $('geoYes').addEventListener('click', function(){ hap('light'); $('geoYes').disabled=true; clearTimeout(tour); try{ map&&map.stop(); }catch(_){ }
     var done=false; function fin(){ if(done) return; done=true; endIntro(); if(!me) frame(true); }
     locate(true, fin); setTimeout(fin, 12000); });
+  $('geoNo').addEventListener('click', function(){ hap('light'); endIntro(); frame(false); setTimeout(function(){ try{ $('q').focus(); }catch(_){ } },650); });
   $('coach').addEventListener('click', function(){ ls('matsafe_app_role','staff'); ls('matsafe_space_chosen','1'); location.replace('app.html'); });
 
   // ---------- Événements ----------

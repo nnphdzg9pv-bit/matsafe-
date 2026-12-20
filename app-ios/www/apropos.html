@@ -7,48 +7,32 @@
 <title>À propos · MatSafe</title>
 <link rel="stylesheet" href="fonts.css">
 <style>
-  :root{
-    --brand:#C83F32; --ink:#1C1C1E; --ink2:#4F4840; --muted:#8A857C;
-    --page:#F2F0EC; --panel:#FDFCFA; --line:#E7E4DB;
-    --disp:'Archivo','Arial Narrow',system-ui,sans-serif;
-    --body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
-    --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
-  }
+  :root{ --ink:#0A0A0A; --ink2:#3D3D3D; --muted:#6B6B6B; --page:#F2F0EC; --panel:#FFFFFF; --line:#E8E6E1; --brand:#C83E31;
+    --disp:'Archivo','Helvetica Neue',Arial,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif;
+    --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom); }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overscroll-behavior:none}
-  body{font-family:var(--body); color:var(--ink); background:var(--page); -webkit-font-smoothing:antialiased;
-    min-height:100%; padding:calc(var(--safe-t) + 6px) 0 calc(var(--safe-b) + 28px);
-    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
-  .top{display:flex; align-items:center; gap:10px; padding:8px 16px 4px; max-width:560px; margin:0 auto}
-  .back{flex:none; width:40px; height:40px; border-radius:12px; border:1px solid var(--line);
-    background:var(--panel); display:grid; place-items:center; color:var(--ink); cursor:pointer}
-  .back svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .top h1{font-family:var(--disp); text-transform:uppercase; letter-spacing:.02em; font-weight:800; font-size:24px; margin:0; line-height:1}
-  .wrap{max-width:560px; margin:0 auto; padding:16px 22px 0; text-align:center; animation:ms-up .5s cubic-bezier(.2,.8,.2,1) .04s backwards}
-  @keyframes ms-up{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
-  @media (prefers-reduced-motion: reduce){ .wrap{animation:none} }
-  .lk:active{transform:scale(.99)}
-  .logo{width:min(52vw,220px); height:auto; display:block; margin:14px auto 0}
-  .slogan{font-family:var(--disp); text-transform:uppercase; letter-spacing:.07em; font-weight:700;
-    font-size:12.5px; color:var(--muted); margin:14px 0 0}
-  .blurb{font-size:15px; line-height:1.6; color:var(--ink2); margin:22px auto 24px; max-width:40ch}
-  .rows{border:1px solid var(--line); background:var(--panel); border-radius:16px; overflow:hidden; text-align:left}
-  .row{display:flex; align-items:center; gap:12px; padding:15px 16px}
-  .row + .row{border-top:1px solid var(--line)}
-  .row .k{font-family:var(--disp); text-transform:uppercase; letter-spacing:.03em; font-weight:700; font-size:13px; color:var(--muted)}
-  .row .v{margin-left:auto; font-weight:600; font-size:15px; color:var(--ink); text-align:right}
-  .links{display:flex; flex-direction:column; gap:10px; margin-top:16px}
-  .lk{display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink); background:var(--panel);
-    border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-weight:600; font-size:15px}
-  .lk .ic{flex:none; color:var(--brand)} .lk .ic svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .lk .ar{margin-left:auto; color:var(--muted)} .lk .ar svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .priv{margin-top:22px; text-align:left; font-size:13px; line-height:1.6; color:var(--muted)}
-  .priv b{color:var(--ink2)}
-  .copy{text-align:center; margin-top:24px; font-family:var(--disp); text-transform:uppercase; letter-spacing:.1em; font-size:10.5px; font-weight:700; color:var(--muted)}
-  @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){ --page:#141317; --panel:#1E1C22; --ink:#F4F2EE; --ink2:#C3BEB4; --muted:#8B867D; --line:#2C2A31; }
-    :root:not([data-theme="light"]) body{background:var(--page)}
-  }
+  body{font-family:var(--body);color:var(--ink);background:var(--page);-webkit-font-smoothing:antialiased;min-height:100%;
+    padding:calc(var(--safe-t) + 6px) 0 calc(var(--safe-b) + 28px);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .top{display:flex;align-items:center;gap:12px;padding:8px 20px 4px;max-width:620px;margin:0 auto}
+  .back{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--panel);display:grid;place-items:center;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(10,10,10,.06)}
+  .back svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .top h1{font-family:var(--disp);font-weight:800;font-size:26px;margin:0;line-height:1;letter-spacing:-.01em}
+  .wrap{max-width:620px;margin:0 auto;padding:14px 20px 0}
+  .hero{background:var(--panel);border-radius:24px;padding:22px 20px;text-align:left}
+  .logo{display:block;width:118px;height:auto;margin:0 0 14px}
+  .slogan{font-family:var(--disp);font-weight:800;font-size:18px;margin:0 0 6px}
+  .blurb{font-size:14.5px;line-height:1.5;color:var(--ink2);margin:0}
+  .links{background:var(--panel);border-radius:22px;margin:12px 0 0;overflow:hidden}
+  .lk{display:flex;align-items:center;gap:12px;padding:14px 16px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15.5px}
+  .lk+.lk{border-top:1px solid var(--line)}
+  .ic{flex:none;width:32px;height:32px;border-radius:50%;background:var(--page);display:grid;place-items:center}
+  .ic svg,.ar svg{width:17px;height:17px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .ar{margin-left:auto;color:var(--ink)}
+  .priv{background:var(--panel);border-radius:22px;padding:16px;margin:12px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+  .priv b{color:var(--ink)}
+  .priv a{color:var(--ink)!important;font-weight:600;text-decoration:underline}
+  .copy{text-align:center;margin:22px 0 0;font-size:12px;color:var(--muted)}
 </style>
 <style>html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}</style>
 </head>
@@ -59,35 +43,33 @@
   </div>
 
   <div class="wrap">
-    <picture>
-      <source srcset="logo-matsafe-white.png" media="(prefers-color-scheme: dark)">
+    <div class="hero">
       <img class="logo" src="logo-matsafe.png" alt="MATSAFE" width="707" height="465">
-    </picture>
-    <p class="slogan">Le suivi d'hygiène des sports de combat</p>
-
-    <p class="blurb">MatSafe accompagne les clubs du réseau dans le suivi de la propreté de leurs salles : des nettoyages validés et visibles de tous, pour des pratiquants mieux protégés.</p>
+      <p class="slogan">Le label d'hygiène des sports de combat</p>
+      <p class="blurb">MatSafe accompagne les clubs labellisés dans le suivi de la propreté de leurs salles : des nettoyages validés et visibles de tous, pour des pratiquants mieux protégés.</p>
+    </div>
 
 
     <div class="links">
       <a class="lk" href="aide.html"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 17v-5"/><path d="M12 8h.01"/></svg></span>Aide &amp; questions fréquentes<span class="ar"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
-      <a class="lk" href="https://matsafe.fr" target="_blank" rel="noopener"><span class="ic" style="font-size:19px">🌐</span>Site matsafe.fr<span class="ar"><svg viewBox="0 0 24 24"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span></a>
-      <a class="lk" href="https://www.instagram.com/matsafeparis" target="_blank" rel="noopener"><span class="ic" style="font-size:19px">📷</span>Instagram @matsafeparis<span class="ar"><svg viewBox="0 0 24 24"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span></a>
-      <a class="lk" href="https://www.tiktok.com/@matsafe" target="_blank" rel="noopener"><span class="ic" style="font-size:19px">🎵</span>TikTok @matsafe<span class="ar"><svg viewBox="0 0 24 24"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span></a>
+      <a class="lk" href="https://matsafe.fr" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>Site matsafe.fr<span class="ar"><svg viewBox="0 0 24 24"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span></a>
+      <a class="lk" href="https://www.instagram.com/matsafeparis" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span>Instagram @matsafeparis<span class="ar"><svg viewBox="0 0 24 24"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span></a>
+      <a class="lk" href="https://www.tiktok.com/@matsafe" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14 3v11a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.5 2.3 4 5 4"/></svg></span>TikTok @matsafe<span class="ar"><svg viewBox="0 0 24 24"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span></a>
     </div>
 
     <div class="priv">
-      <b>Confidentialité.</b> MatSafe ne collecte que le strict nécessaire au suivi d'hygiène de la salle. La caméra est utilisée uniquement pour lire les QR codes ; aucune photo n'est enregistrée ni envoyée. Aucune donnée n'est revendue.
+      <b>Confidentialité.</b> MatSafe ne collecte que le strict nécessaire au suivi d'hygiène de la salle. La caméra sert à lire les QR codes et, si tu le souhaites, à prendre ta photo de profil, qui reste sur ton téléphone. Aucune donnée n'est revendue.
       <br><a href="https://nnphdzg9pv-bit.github.io/matsafe-/docs/confidentialite.html" target="_blank" rel="noopener" style="color:var(--brand); font-weight:600">Lire la politique de confidentialité complète</a>
     </div>
 
-    <div style="margin-top:22px; text-align:left">
+    <div id="devBox" hidden style="margin-top:22px; text-align:left">
       <p style="text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:12px; color:var(--muted); margin:0 0 7px">Cet appareil</p>
-      <button id="dissocBtn" type="button" style="appearance:none; width:100%; border:1px solid rgba(200,63,50,.45); background:none; color:var(--brand); border-radius:13px; padding:13px 16px; font-weight:700; font-size:15px; cursor:pointer; font-family:inherit">Dissocier cet appareil</button>
+      <button id="dissocBtn" type="button" style="appearance:none; width:100%; border:0; background:var(--panel); color:var(--ink); border-radius:999px; padding:13px 16px; font-weight:700; font-size:15px; cursor:pointer; font-family:inherit">Dissocier cet appareil</button>
       <p style="font-size:12.5px; color:var(--muted); margin:8px 0 0; line-height:1.5">Retire la liaison de cet appareil avec votre club (utile si vous changez de téléphone ou prêtez l'appareil). Vous pourrez le relier à nouveau avec un code d'activation.</p>
       <div id="dissocMsg" style="font-size:13.5px; margin-top:10px; min-height:1px"></div>
     </div>
 
-    <div class="copy">© Réseau MatSafe</div>
+    <div class="copy">© MatSafe</div>
   </div>
 
 <script src="offline.js"></script>
@@ -107,6 +89,7 @@
     var SESS_KEY='matsafe_club_auth_session_v1';
     var ENROLL_KEY='matsafe_club_auth_session_v1_enroll';
     var btn=document.getElementById('dissocBtn'), msg=document.getElementById('dissocMsg');
+    try{ if(localStorage.getItem(SESS_KEY)) document.getElementById('devBox').hidden=false; }catch(_){ }
     function readSession(){ try{ return JSON.parse(localStorage.getItem(SESS_KEY)||'null'); }catch(_){ return null; } }
     async function getToken(s){
       if(!s || !s.access_token) return null;

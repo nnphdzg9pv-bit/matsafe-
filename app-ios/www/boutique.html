@@ -238,13 +238,13 @@
   <div id="screenCommande">
     <div class="top">
       <button class="back" id="back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <h1>Confirmer votre commande</h1>
+      <h1>Commander</h1>
       <button class="mcmd" id="toOrders" type="button">Mes commandes</button>
     </div>
     <div class="wrap">
       <div class="pz-hero" id="pzHero">
         <div class="pz-stage" id="pzStage">
-          <img class="pz-img" id="pzImg" src="assets/produit-matsafe-5l-noir-cap.png" alt="Désinfectant MatSafe 5 L — bidon noir" width="452" height="614" draggable="false">
+          <img class="pz-img" id="pzImg" src="assets/produit-matsafe-5l-noir-cap.png" alt="Désinfectant MatSafe 5 L — bidon noir" width="452" height="614" draggable="false">
         </div>
         <div class="pz-args" id="pzArgs" aria-hidden="true">
           <div class="pz-arg"><span class="pz-num">4 EN 1</span><span class="pz-txt">Bactéricide · virucide · fongicide · levuricide</span></div>
@@ -285,7 +285,7 @@
         <p class="eyebrow">Produit sélectionné</p>
         <div class="sel">
           <span class="sel-ic"><svg viewBox="0 0 24 24"><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h1A1.5 1.5 0 0 1 13 5.5V8"/><path d="M14 4h3"/><path d="M8 8h6a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a3 3 0 0 1 3-3z"/><path d="M8.5 13h5"/></svg></span>
-          <div class="sel-txt"><div class="sel-nm" id="selName">Désinfectant MatSafe 5 L</div><div class="sel-pf" id="selParfum">Eucalyptus</div></div>
+          <div class="sel-txt"><div class="sel-nm" id="selName">Désinfectant MatSafe 5 L</div><div class="sel-pf" id="selParfum">Eucalyptus</div></div>
           <button class="sel-edit" id="selEdit" type="button" aria-label="Modifier"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
         </div>
         <div class="stepper"><button id="qMinus" type="button" aria-label="Retirer un">−</button><span class="q" id="qVal">1</span><button id="qPlus" type="button" aria-label="Ajouter un">+</button></div>
@@ -423,7 +423,7 @@ const FREQ = { 1:'Tous les mois', 2:'Tous les 2 mois', 3:'Tous les 3 mois' };
 // Modèle d'affichage. Avant connexion : repli. Après : catalogue réel (le serveur fait foi).
 // Offre : parfum Pamplemousse uniquement (Eucalyptus retiré).
 const FALLBACK = [
-  { main:'Désinfectant MatSafe 5 L', parfum:'Pamplemousse', isTest:false, price:3000, max:10, dispo:'Disponible' }
+  { main:'Désinfectant MatSafe 5 L', parfum:'Pamplemousse', isTest:false, price:3000, max:10, dispo:'Disponible' }
 ];
 let products = FALLBACK.slice(), selIdx = 0, qty = 1, cgvOK = false, cart = [], screen = 'commande', mode = 'auto', interval = 1;
 
@@ -434,7 +434,7 @@ function rebuildProducts(){
       .filter(function(x){ return !/eucalyptus/i.test(x.name||''); })   // parfum Eucalyptus retiré de l'offre
       .map(function(x){
         var isTest=/TEST/i.test(x.name||'');
-        return { main: isTest ? (x.name||'Produit') : 'Désinfectant MatSafe 5 L',
+        return { main: isTest ? (x.name||'Produit') : 'Désinfectant MatSafe 5 L',
                  parfum: isTest ? '' : parfumOf(x.name||''),
                  isTest: isTest, price: x.unit_price_ttc_cents, max: x.max_per_order||10,
                  ht: x.unit_price_ht_cents, vat: Number(x.vat_rate),
@@ -461,8 +461,8 @@ function discTtcOf(p){
 function maxQty(p){ return mode==='auto' ? Math.min(5, maxOf(p)) : maxOf(p); }
 function catalogName(pid){
   if(CATALOG){ const x=CATALOG.find(function(c){ return c.product_id===pid; });
-    if(x){ return /TEST/i.test(x.name||'') ? x.name : ('Désinfectant MatSafe 5 L'+(parfumOf(x.name||'')?' · '+parfumOf(x.name||''):'')); } }
-  return 'Désinfectant MatSafe 5 L';
+    if(x){ return /TEST/i.test(x.name||'') ? x.name : ('Désinfectant MatSafe 5 L'+(parfumOf(x.name||'')?' · '+parfumOf(x.name||''):'')); } }
+  return 'Désinfectant MatSafe 5 L';
 }
 
 /* ===== Rendu ===== */

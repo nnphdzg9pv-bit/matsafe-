@@ -505,7 +505,6 @@
     var html='<div class="card list">'
       +'<button class="lrow" type="button" data-a="access"><span class="lic">'+ICONS.access+'</span><span class="lt">Accès gérant</span><span class="g-row-sub">'+(enrolled()?e((m&&m.name)||'Activé'):'À activer')+'</span><span class="lch">'+ICH+'</span></button>'
       +'<button class="lrow" type="button" data-a="notif"><span class="lic">'+ICONS.notif+'</span><span class="lt">Notifications</span><span class="g-row-sub">'+(n.on?'Activées':'Désactivées')+'</span><span class="lch">'+ICH+'</span></button>'
-      +'<a class="lrow" href="boutique.html?commandes"><span class="lic">'+ICONS.cart+'</span><span class="lt">Commandes et facturation</span><span class="lch">'+ICH+'</span></a>'
       +'<a class="lrow" href="apropos.html"><span class="lic">'+ICONS.info+'</span><span class="lt">Confidentialité et mentions</span><span class="lch">'+ICH+'</span></a>'
       +'</div>'
       +'<p class="eyebrow" style="margin:18px 2px 10px">Cet appareil</p>'
@@ -753,7 +752,7 @@
   }
 
   buildDash();
-  var mb=$('msgBtn'); if(mb) mb.addEventListener('click', function(){ gate(openReturns); });
+  ['msgBtn','hdrMsgBtn'].forEach(function(id){ var mb=$(id); if(mb) mb.addEventListener('click', function(){ gate(openReturns); }); });
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) loadDash(); });
 
   window.MatSafeGestion={ openAccess:openAccess, openCourses:function(){ gate(openCourses); }, openClosure:function(){ gate(openClosure); }, openZones:function(){ gate(openZones); }, openTeam:function(){ gate(openTeam); }, openNotif:openNotif, refresh:refreshHub };
