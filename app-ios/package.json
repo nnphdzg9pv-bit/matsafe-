@@ -18,6 +18,7 @@
     "@capacitor/ios": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/preferences": "^9.0.0",
+    "@capacitor/share": "^9.0.0",
     "@capacitor/splash-screen": "^9.0.0",
     "@capacitor/status-bar": "^9.0.0"
   },
