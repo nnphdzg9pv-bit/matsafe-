@@ -86,6 +86,13 @@
       <a class="ms-row" href="fighter.html?retour=1"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="mr-t">Faire un retour</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>
     </div>
 
+    <div class="ms-act">
+      <span class="ma-ic"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></span>
+      <h2>Fier de ton club ?</h2>
+      <p>Fais savoir autour de toi que ta salle s'engage pour l'hygiène.</p>
+      <button class="ms-row" type="button" id="lbShare" style="width:100%;border:0;font:inherit;text-align:left"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="mr-t" id="lbShareT">Partager le label</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+
     <a class="lb-more" href="https://matsafe.fr" target="_blank" rel="noopener">En savoir plus sur MatSafe</a>
   </main>
 
@@ -115,8 +122,23 @@
         document.getElementById('lbLast').textContent=(last.time||'').replace(':','h');
         document.getElementById('lbLastSub').textContent= last.date===today ? "dernier nettoyage, aujourd'hui" : (last.date===yest ? 'dernier nettoyage, hier' : 'dernier nettoyage, le '+new Date(last.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'}));
       }
+      if(!(w.done>0) && !(last && last.date)) return;   // rien à montrer : on ne met pas le club en porte-à-faux
       document.getElementById('lbStats').hidden=false;
     }).catch(function(){});
+})();
+
+(function(){
+  var b=document.getElementById('lbShare'); if(!b) return;
+  b.addEventListener('click', function(){
+    var club=(function(){ try{ return localStorage.getItem('matsafe_club_name'); }catch(_){ return null; } })()||'Mon club';
+    var text=club+' est labellisé MatSafe : le tatami est désinfecté après chaque cours et chaque nettoyage est enregistré.';
+    var url='https://matsafe.fr', t=document.getElementById('lbShareT');
+    var S=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+    var p= S ? S.share({ title:'Club labellisé MatSafe', text:text, url:url, dialogTitle:'Partager le label' })
+         : (navigator.share ? navigator.share({ title:'Club labellisé MatSafe', text:text, url:url }) : null);
+    if(p){ p.catch(function(){}); return; }
+    try{ navigator.clipboard.writeText(text+' '+url).then(function(){ t.textContent='Texte copié'; setTimeout(function(){ t.textContent='Partager le label'; },2200); }); }catch(_){ }
+  });
 })();
 </script>
 </body>

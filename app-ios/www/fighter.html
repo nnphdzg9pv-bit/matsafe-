@@ -667,15 +667,18 @@
 
     var LAST=null, first=true;
     function capText(){ return 'Dernier nettoyage · '+(LAST.zone?LAST.zone+' · ':'')+agoText(LAST.date, LAST.time); }
+    function flipCard(on){ var c=capEl&&capEl.closest('.feat-card'); if(c && c.hidden===on){ c.hidden=!on; if(typeof eqFeatBots==='function') eqFeatBots(); } }
     function render(animate){
       if(LAST && LAST.time){
         setClock(LAST.time, animate && !reduce);
         capEl.textContent=capText();
         if(dotEl) dotEl.style.visibility='visible';
+        flipCard(true);
       } else {
         setClock(null, false);
         capEl.textContent='Aucun nettoyage enregistré';
         if(dotEl) dotEl.style.visibility='hidden';
+        flipCard(false);   // pas de « -- : -- » : la vedette n'apparaît qu'avec un vrai nettoyage
       }
     }
     function apply(data){
