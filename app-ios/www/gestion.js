@@ -467,6 +467,7 @@
     refreshHub();
   }
   function refreshHub(){
+    try{ paintDash(); }catch(_){ }
     var a=$('gSub_access'); if(a){ var m=member(); a.textContent = enrolled() ? ((m&&m.name)||'Activé') : 'À activer'; }
     var n=$('gSub_notif'); if(n) n.textContent = nGet().on ? 'Activées' : 'Désactivées';
     var p=document.querySelector('.view[data-view="profil"] .lrow .lt'); if(p && /Authentification|Accès gérant/.test(p.textContent)) p.textContent = enrolled() ? 'Accès gérant · activé' : 'Accès gérant · à activer';
@@ -553,6 +554,115 @@
   if(A && A.context){ A.context().then(function(){ refreshHub(); loadTrace(); }).catch(function(){}); }
   scheduleReminders(false);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ loadTrace(); scheduleReminders(false); } });
+
+  /* ====================================================================
+     TABLEAU DE BORD (accueil gérant) + BOÎTE DES RETOURS
+     ==================================================================== */
+  var CATS={ hygiene:'Hygiène', materiel:'Matériel', vestiaires:'Vestiaires', sanitaires:'Sanitaires', douches_sanitaires:'Douches et sanitaires', tatami:'Tatami', autre:'Autre' };
+  var STS={ transmis:'Nouveau', pris_en_charge:'Pris en charge', resolu:'Résolu' };
+  var retCache=null;
+  var dcss=document.createElement('style'); dcss.textContent=
+     '#gDash{margin:0 0 14px}#gDash .gd-card{background:#fff;border-radius:24px;padding:18px 20px;box-shadow:0 1px 2px rgba(10,10,10,.04)}'
+    +'#gDash .gd-eb{font-family:Archivo,sans-serif;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6B6B6B}'
+    +'#gDash .gd-row{display:flex;gap:12px;margin-top:12px}'
+    +'#gDash .gd-k{flex:1;background:#F2F0EC;border-radius:18px;padding:14px;border:0;text-align:left;font:inherit;color:#0A0A0A}'
+    +'#gDash .gd-n{font-family:Archivo,sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-.02em}'
+    +'#gDash .gd-n small{font-size:18px;color:#8A8781;font-weight:800}'
+    +'#gDash .gd-l{font-size:13px;color:#6B6B6B;margin-top:6px;line-height:1.3}'
+    +'#gDash .gd-k.ok .gd-n{color:#2F7D4F}#gDash .gd-k.hot .gd-n{color:#C83E31}'
+    +'#gDash .gd-todo{margin-top:12px;font-size:13.5px;color:#0A0A0A;line-height:1.4}#gDash .gd-todo b{font-weight:700}'
+    +'#gDash .gd-act{display:flex;align-items:center;gap:12px;background:#fff;border-radius:24px;padding:16px 18px;border:0;width:100%;text-align:left;font:inherit;color:#0A0A0A}'
+    +'#gDash .gd-act .ic{width:34px;height:34px;border-radius:50%;background:#0A0A0A;display:grid;place-items:center;flex:none}#gDash .gd-act .ic svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
+    +'#gDash .gd-act b{display:block;font-family:Archivo,sans-serif;font-size:16.5px}#gDash .gd-act span.s{font-size:13.5px;color:#6B6B6B}'
+    +'#gDash .gd-act .ch{margin-left:auto;width:18px;height:18px;fill:none;stroke:#0A0A0A;stroke-width:2.2;stroke-linecap:round;flex:none}'
+    +'.g-ret{background:#fff;border-radius:20px;padding:16px;margin:0 0 12px}.g-ret .r-top{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#6B6B6B}'
+    +'.g-ret .r-pill{margin-left:auto;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(10,10,10,.06);color:#0A0A0A}'
+    +'.g-ret .r-pill.transmis{background:#0A0A0A;color:#fff}.g-ret .r-pill.resolu{background:rgba(47,125,79,.12);color:#2F7D4F}'
+    +'.g-ret .r-cat{font-family:Archivo,sans-serif;font-weight:800;font-size:16px;margin:8px 0 4px;color:#0A0A0A}'
+    +'.g-ret .r-txt{font-size:14.5px;line-height:1.45;color:#0A0A0A;white-space:pre-wrap}'
+    +'.g-ret .r-rep{margin-top:10px;font-size:13.5px;color:#6B6B6B;border-left:2px solid #E8E6E1;padding-left:10px}'
+    +'.g-ret textarea{width:100%;margin-top:12px;border:1px solid #E8E6E1;border-radius:14px;padding:10px 12px;font:15px "IBM Plex Sans",system-ui,sans-serif;min-height:70px;resize:vertical;background:#F7F6F3}'
+    +'.g-ret .r-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}';
+  document.head.appendChild(dcss);
+
+  function todayIso(){ return iso(new Date()); }
+  function nowMins(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+  function mOf(t){ var a=String(t||'').split(':'); return (+a[0])*60+(+a[1]||0); }
+  function buildDash(){
+    var view=document.querySelector('.view[data-view="accueil"]'); if(!view || $('gDash')) return;
+    var box=document.createElement('div'); box.id='gDash';
+    var fine=view.querySelector('.home-fine'); if(fine) view.insertBefore(box, fine); else view.appendChild(box);
+    paintDash();
+  }
+  function paintDash(){
+    var box=$('gDash'); if(!box) return;
+    if(!enrolled()){
+      box.innerHTML='<button class="gd-act" type="button" id="gdAct"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Active ton accès gérant</b><span class="s">Pour suivre les nettoyages et répondre aux retours</span></span><svg class="ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>';
+      $('gdAct').onclick=function(){ openAccess(); };
+      return;
+    }
+    box.innerHTML='<div class="gd-card"><div class="gd-eb">Aujourd\u2019hui</div><div class="gd-row">'
+      +'<div class="gd-k" id="gdClean"><div class="gd-n">–</div><div class="gd-l">nettoyages validés</div></div>'
+      +'<button class="gd-k" type="button" id="gdRet"><div class="gd-n">–</div><div class="gd-l">retours à traiter</div></button>'
+      +'</div><div class="gd-todo" id="gdTodo"></div></div>';
+    $('gdRet').onclick=function(){ gate(openReturns); };
+    loadDash();
+  }
+  function loadDash(){
+    if(!$('gdClean')) return;
+    var w=weekStart(new Date());
+    srvRpc('get_public_hygiene',{ p_slug:SLUG, p_week_start:iso(w) }).then(function(data){
+      var day=(data&&data.days||[]).filter(function(d){ return d.iso===todayIso(); })[0];
+      var cs=(day&&day.courses||[]).filter(function(c){ return !c.cancelled; });
+      var done=cs.filter(function(c){ return !!c.validatedAt; }).length, nm=nowMins();
+      var late=cs.filter(function(c){ return !c.validatedAt && mOf(c.end||c.t)+15<=nm; });
+      var next=cs.filter(function(c){ return !c.validatedAt && mOf(c.t)>nm; })[0];
+      var k=$('gdClean'); if(!k) return;
+      k.querySelector('.gd-n').innerHTML= cs.length ? (done+'<small> / '+cs.length+'</small>') : '0';
+      k.classList.toggle('ok', cs.length>0 && done===cs.length);
+      k.querySelector('.gd-l').textContent= cs.length ? 'nettoyages validés' : 'aucun cours aujourd\u2019hui';
+      var t=$('gdTodo');
+      if(late.length) t.innerHTML='À valider : <b>'+late.map(function(c){ return e(c.t)+' '+e(String(c.d||'Cours').split(' · ')[0]); }).join(', ')+'</b>';
+      else if(next) t.innerHTML='Prochain cours : <b>'+e(next.t)+' '+e(String(next.d||'Cours').split(' · ')[0])+'</b>';
+      else t.textContent= cs.length ? 'Tous les cours du jour sont à jour.' : '';
+    }).catch(function(){});
+    rpc('get_club_returns_auth',{ p_slug:SLUG }).then(function(rs){
+      retCache=Array.isArray(rs)?rs:[]; var n=retCache.filter(function(r){ return r.status==='transmis'; }).length;
+      var k=$('gdRet'); if(!k) return; k.querySelector('.gd-n').textContent=String(n); k.classList.toggle('hot', n>0);
+      k.querySelector('.gd-l').textContent= n>1 ? 'retours à traiter' : 'retour à traiter';
+    }).catch(function(){});
+  }
+  function fmtD(ts){ try{ var d=new Date(ts); return d.getDate()+' '+MOIS[d.getMonth()]+' · '+pad(d.getHours())+':'+pad(d.getMinutes()); }catch(_){ return ''; } }
+  function openReturns(){
+    var body=openPanel('Retours des adhérents','<p class="g-row-sub" style="margin:0 2px 14px;white-space:normal">Chargement…</p>');
+    onClose=function(){ loadDash(); };
+    rpc('get_club_returns_auth',{ p_slug:SLUG }).then(function(rs){ retCache=Array.isArray(rs)?rs:[]; renderReturns(body); })
+      .catch(function(err){ body.innerHTML='<p class="g-err">'+e(errText(err))+'</p>'; });
+  }
+  function renderReturns(body){
+    if(!retCache.length){ body.innerHTML='<div class="g-ret"><div class="r-txt">Aucun retour pour le moment. Les retours des adhérents arriveront ici, de façon anonyme.</div></div>'; return; }
+    var order={ transmis:0, pris_en_charge:1, resolu:2 };
+    var list=retCache.slice().sort(function(a,b){ return (order[a.status]-order[b.status]) || (String(b.createdAt).localeCompare(String(a.createdAt))); });
+    body.innerHTML='<p class="g-row-sub" style="margin:0 2px 14px;white-space:normal;padding:0">Les retours sont anonymes. Ta réponse est visible par l\u2019adhérent dans son app.</p>'
+      +list.map(function(r){ return '<div class="g-ret" data-id="'+e(r.id)+'"><div class="r-top"><span>'+e(fmtD(r.createdAt))+(r.zone?' · '+e(r.zone):'')+'</span><span class="r-pill '+e(r.status)+'">'+e(STS[r.status]||r.status)+'</span></div>'
+        +'<div class="r-cat">'+e(CATS[r.category]||'Retour')+'</div><div class="r-txt">'+e(r.description||'')+'</div>'
+        +(r.reply?'<div class="r-rep">Ta réponse : '+e(r.reply)+'</div>':'')
+        +(r.status!=='resolu'?'<textarea placeholder="Répondre à l\u2019adhérent (facultatif)">'+e(r.reply||'')+'</textarea><div class="r-btns">'
+          +(r.status==='transmis'?'<button class="g-pbtn" type="button" data-s="pris_en_charge">Je m\u2019en occupe</button>':'')
+          +'<button class="g-pbtn" type="button" data-s="resolu">Marquer résolu</button></div>':'')
+        +'</div>'; }).join('');
+    body.querySelectorAll('.g-ret [data-s]').forEach(function(b){ b.addEventListener('click', function(){
+      var card=b.closest('.g-ret'), id=card.getAttribute('data-id'), ta=card.querySelector('textarea'), rep=(ta&&ta.value.trim())||null, s=b.getAttribute('data-s');
+      b.disabled=true;
+      rpc('set_return_status_auth',{ p_slug:SLUG, p_id:id, p_status:s, p_reply:rep }).then(function(){
+        retCache.forEach(function(r){ if(r.id===id){ r.status=s; if(rep) r.reply=rep; } });
+        toast(s==='resolu'?'Retour marqué résolu':'Retour pris en charge'); renderReturns(body);
+      }).catch(function(err){ b.disabled=false; toast(errText(err)); });
+    }); });
+  }
+  buildDash();
+  var mb=$('msgBtn'); if(mb) mb.addEventListener('click', function(){ gate(openReturns); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) loadDash(); });
 
   window.MatSafeGestion={ openAccess:openAccess, openCourses:function(){ gate(openCourses); }, openClosure:function(){ gate(openClosure); }, openZones:function(){ gate(openZones); }, openTeam:function(){ gate(openTeam); }, openNotif:openNotif, refresh:refreshHub };
 })();
