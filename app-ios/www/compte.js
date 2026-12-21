@@ -1,5 +1,5 @@
 /* MatSafe — compte adhérent (inscription / connexion / déconnexion / suppression).
- * Supabase Auth e-mail + mot de passe. Le prénom part dans les métadonnées : le
+ * Supabase Auth e-mail + mot de passe, confirmé par un code à 6 chiffres reçu par e-mail. Le prénom part dans les métadonnées : le
  * déclencheur on_auth_user_created le recopie dans public.profiles.first_name.
  * Aucun secret ici : seule la clé publique (anon) est utilisée, comme partout dans l'app.
  */
@@ -13,8 +13,8 @@
   function setSes(s){ try{ if(s) localStorage.setItem(K_SES, JSON.stringify(s)); else localStorage.removeItem(K_SES); }catch(_){ } }
   function connected(){ return !!ses(); }
   function esc(x){ return String(x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  function api(path, body, token){
-    return fetch(URL_+path,{ method:'POST', headers:{ 'apikey':ANON, 'Authorization':'Bearer '+(token||ANON), 'Content-Type':'application/json' }, body:JSON.stringify(body||{}) })
+  function api(path, body, token, method){
+    return fetch(URL_+path,{ method:method||'POST', headers:{ 'apikey':ANON, 'Authorization':'Bearer '+(token||ANON), 'Content-Type':'application/json' }, body:JSON.stringify(body||{}) })
       .then(function(r){ return r.text().then(function(t){ var j={}; try{ j=t?JSON.parse(t):{}; }catch(_){ } if(!r.ok){ var e=new Error(j.msg||j.error_description||j.message||j.error||('HTTP '+r.status)); e.code=j.error_code||j.code||r.status; throw e; } return j; }); });
   }
   function keep(j){ if(!j||!j.access_token) return null; var s={ at:j.access_token, rt:j.refresh_token, exp:Date.now()+((j.expires_in||3600)-60)*1000, uid:j.user&&j.user.id, email:j.user&&j.user.email }; setSes(s); return s; }
@@ -25,10 +25,13 @@
       .then(function(r){ return r.ok?r.json():[]; }).then(function(rows){ var fn=rows&&rows[0]&&rows[0].first_name; if(fn){ try{ localStorage.setItem(K_FN, fn); }catch(_){ } } });
   }
   function frErr(e){ var m=String(e&&e.message||'').toLowerCase(), c=String(e&&e.code||'');
+    if(c==='otp_expired'||/token has expired|otp|invalid token/.test(m)) return 'Code incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau.';
+    if(c==='429'||/rate limit|too many|security purposes/.test(m)) return 'Trop de demandes d\u2019affilée. Patientez une minute puis réessayez.';
     if(/already|registered|exists/.test(m)||c==='user_already_exists') return 'Un compte existe déjà avec cet e-mail. Connectez-vous.';
     if(/invalid login|invalid_credentials/.test(m)||c==='invalid_credentials') return 'E-mail ou mot de passe incorrect.';
-    if(/not confirmed/.test(m)||c==='email_not_confirmed') return 'Confirmez d\u2019abord votre e-mail avec le lien reçu, puis connectez-vous.';
+    if(c==='same_password'||/different from the old/.test(m)) return 'Choisissez un mot de passe différent de l\u2019ancien.';
     if(/password/.test(m)) return 'Mot de passe trop faible : 8 caractères minimum.';
+    if(/sending|smtp/.test(m)) return 'L\u2019e-mail n\u2019a pas pu partir. Réessayez dans un instant.';
     if(/email/.test(m)) return 'Cet e-mail ne semble pas valide.';
     if(/fetch|network|load failed/.test(m)) return 'Pas de connexion internet. Réessayez dans un instant.';
     return 'Une erreur est survenue. Réessayez dans un instant.'; }
@@ -54,6 +57,9 @@
   +'#adhPanel .ap-alt button{border:0;background:none;font:inherit;color:#0A0A0A;font-weight:700;text-decoration:underline;padding:0}'
   +'#adhPanel .ap-err{margin:12px 2px 0;font-size:13.5px;color:#C83E31;min-height:18px}'
   +'#adhPanel .ap-note{text-align:center;margin:22px 0 0;font-size:11.5px;color:#8A8781;line-height:1.45}'
+  +'#adhPanel .ap-pw{position:relative}#adhPanel .ap-pw input{padding-right:78px}#adhPanel .ap-eye{position:absolute;right:0;bottom:10px;border:0;background:#F2F0EC;border-radius:999px;padding:5px 11px;font:600 12.5px "IBM Plex Sans",sans-serif;color:#0A0A0A}'
+  +'#adhPanel .ap-code{font:700 30px Archivo,sans-serif!important;letter-spacing:.42em;text-align:center;padding:8px 0!important}'
+  +'#adhPanel .ap-forgot{text-align:right;margin:10px 4px 0}#adhPanel .ap-forgot button{border:0;background:none;font:600 14px "IBM Plex Sans",sans-serif;color:#0A0A0A;text-decoration:underline;padding:0}'
   +'#adhPanel .ap-ok{background:#fff;border-radius:22px;padding:22px 18px;font-size:15px;line-height:1.45}';
   document.head.appendChild(css);
 
@@ -95,45 +101,111 @@
   var P=document.createElement('div'); P.className='ffull'; P.id='adhPanel'; P.setAttribute('aria-hidden','true'); document.body.appendChild(P);
   function close(){ P.classList.remove('on'); P.setAttribute('aria-hidden','true'); }
   window.msAdhPanelClose=function(){ if(P.classList.contains('on')){ close(); return true; } return false; };
-  function field(id,label,type,ac,ph){ return '<label><span>'+label+'</span><input id="'+id+'" type="'+type+'" autocomplete="'+ac+'"'+(ph?' placeholder="'+ph+'"':'')+(type==='email'?' autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"':'')+'></label>'; }
-  function open(mode, preEmail){
-    var up=mode==='signup';
-    P.innerHTML='<div class="ap-top"><button class="ap-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>'
-      +'<div class="ap-b"><h1>'+(up?'Créez votre compte':'Content de vous revoir')+'</h1>'
-      +'<p class="ap-lead">'+(up?'Pour que l\u2019app vous dise bonjour et vous prévienne quand votre club répond à vos retours.':'Connectez-vous pour retrouver votre compte sur ce téléphone.')+'</p>'
-      +'<div class="ap-card">'+(up?field('apFn','Prénom','text','given-name'):'')+field('apEm','E-mail','email','email')+field('apPw',up?'Mot de passe (8 caractères min.)':'Mot de passe','password',up?'new-password':'current-password')+'</div>'
-      +'<div class="ap-err" id="apErr"></div>'
-      +'<button class="ap-go" id="apGo" type="button" disabled>'+(up?'Créer mon compte':'Se connecter')+'</button>'
-      +'<p class="ap-alt">'+(up?'Déjà un compte ? <button type="button" data-m="login">Se connecter</button>':'Pas encore de compte ? <button type="button" data-m="signup">Créer mon compte</button>')+'</p>'
-      +'<p class="ap-note">Votre club ne voit ni votre e-mail ni votre mot de passe. Vos retours restent anonymes.</p></div>';
+  function field(id,label,type,ac,extra){ return '<label><span>'+label+'</span><input id="'+id+'" type="'+type+'" autocomplete="'+ac+'"'+(type==='email'?' autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"':'')+(extra||'')+'></label>'; }
+  var EYE='<button type="button" class="ap-eye" aria-label="Afficher le mot de passe">Afficher</button>';
+  function pwField(id,label,ac){ return '<label class="ap-pw"><span>'+label+'</span><input id="'+id+'" type="password" autocomplete="'+ac+'">'+EYE+'</label>'; }
+  var NOTE='<p class="ap-note">Votre club ne voit ni votre e-mail ni votre mot de passe. Vos retours restent anonymes.</p>';
+  // Écran générique : titre, texte, contenu de la carte, bouton, liens du bas.
+  function screen(o){
+    P.innerHTML='<div class="ap-top"><button class="ap-x" type="button" aria-label="'+(o.back?'Retour':'Fermer')+'"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>'
+      +'<div class="ap-b"><h1>'+o.title+'</h1><p class="ap-lead">'+o.lead+'</p>'
+      +(o.card?'<div class="ap-card">'+o.card+'</div>':'')+(o.under||'')
+      +'<div class="ap-err" id="apErr" role="alert"></div>'
+      +'<button class="ap-go" id="apGo" type="button" disabled>'+o.go+'</button>'
+      +(o.alt?'<p class="ap-alt">'+o.alt+'</p>':'')+(o.note===false?'':NOTE)+'</div>';
     P.classList.add('on'); P.setAttribute('aria-hidden','false');
-    P.querySelector('.ap-x').onclick=close;
-    P.querySelector('.ap-alt button').onclick=function(){ open(this.getAttribute('data-m')); };
+    P.querySelector('.ap-x').onclick=o.back||close;
+    P.querySelectorAll('.ap-eye').forEach(function(b){ b.onclick=function(){ var i=b.parentNode.querySelector('input'); var sh=i.type==='password'; i.type=sh?'text':'password'; b.textContent=sh?'Masquer':'Afficher'; b.setAttribute('aria-label',sh?'Masquer le mot de passe':'Afficher le mot de passe'); }; });
     var go=P.querySelector('#apGo'), err=P.querySelector('#apErr');
-    function vals(){ return { fn:up?(P.querySelector('#apFn').value||'').trim():'', em:(P.querySelector('#apEm').value||'').trim(), pw:P.querySelector('#apPw').value||'' }; }
-    function check(){ var v=vals(); go.disabled=!( (!up||v.fn.length>=1) && /.+@.+\..+/.test(v.em) && v.pw.length>=(up?8:1) ); }
+    function check(){ go.disabled=!o.valid(); }
     P.querySelectorAll('input').forEach(function(i){ i.addEventListener('input', function(){ err.textContent=''; check(); }); });
-    go.onclick=function(){
-      var v=vals(); go.disabled=true; go.textContent=up?'Création…':'Connexion…'; err.textContent='';
-      var p= up ? api('/auth/v1/signup',{ email:v.em, password:v.pw, data:{ first_name:v.fn.slice(0,40) } })
-                : api('/auth/v1/token?grant_type=password',{ email:v.em, password:v.pw });
-      p.then(function(j){
-        // E-mail déjà utilisé : Supabase répond 200 avec un compte sans identité (pas d'erreur).
-        if(up && j && !j.access_token && j.user && Array.isArray(j.user.identities) && !j.user.identities.length){
-          open('login', v.em); var e2=P.querySelector('#apErr'); if(e2) e2.textContent='Un compte existe déjà avec cet e-mail. Connectez-vous avec son mot de passe.'; return;
-        }
-        var s=keep(j);
-        if(!s){   // confirmation par e-mail demandée par le projet
-          P.querySelector('.ap-b').innerHTML='<h1>Vérifiez vos e-mails</h1><p class="ap-lead">Un lien de confirmation vient d\u2019être envoyé à <b>'+esc(v.em)+'</b>. Cliquez dessus, puis revenez vous connecter.</p><button class="ap-go" type="button" id="apLog">Me connecter</button>';
-          P.querySelector('#apLog').onclick=function(){ open('login'); }; return;
-        }
-        if(up){ try{ localStorage.setItem(K_FN, v.fn.slice(0,40)); }catch(_){ } return close(), repaint(); }
-        return loadName(s).then(function(){ close(); repaint(); });
-      }).catch(function(e){ err.textContent=frErr(e); go.textContent=up?'Créer mon compte':'Se connecter'; check(); });
-    };
-    if(preEmail){ P.querySelector('#apEm').value=preEmail; check(); }
-    setTimeout(function(){ var f=preEmail?P.querySelector('#apPw'):P.querySelector('input'); try{ f&&f.focus(); }catch(_){ } },60);
+    P.querySelectorAll('[data-go]').forEach(function(b){ b.onclick=function(){ o.links[b.getAttribute('data-go')](); }; });
+    go.onclick=function(){ var t=go.textContent; go.disabled=true; go.textContent=o.busy; err.textContent='';
+      Promise.resolve().then(o.submit).catch(function(e){ if(P.contains(go)){ err.textContent=frErr(e); go.textContent=t; check(); } }); };
+    if(o.init) o.init(check);
+    check();
+    setTimeout(function(){ var f=P.querySelector(o.focus||'input'); try{ f&&f.focus(); }catch(_){ } },60);
+    return { err:err };
   }
+  function $(id){ var e=P.querySelector('#'+id); return e?e.value:''; }
+  var okMail=function(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); };
+  function done(s, fn){ if(fn){ try{ localStorage.setItem(K_FN, fn); }catch(_){ } close(); repaint(); return; }
+    return loadName(s).then(function(){ close(); repaint(); }, function(){ close(); repaint(); }); }
+
+  // 1. Inscription
+  function signup(pre){
+    screen({ title:'Créez votre compte', lead:'Pour que l\u2019app vous dise bonjour et vous prévienne quand votre club répond à vos retours.',
+      card: field('apFn','Prénom','text','given-name')+field('apEm','E-mail','email','email')+pwField('apPw','Mot de passe (8 caractères min.)','new-password'),
+      go:'Créer mon compte', busy:'Création…',
+      alt:'Déjà un compte ? <button type="button" data-go="login">Se connecter</button>', links:{ login:function(){ login($('apEm').trim()); } },
+      init:function(){ if(pre&&pre.em){ P.querySelector('#apEm').value=pre.em; } if(pre&&pre.fn){ P.querySelector('#apFn').value=pre.fn; } },
+      valid:function(){ return $('apFn').trim().length>=1 && okMail($('apEm').trim()) && $('apPw').length>=8; },
+      submit:function(){ var fn=$('apFn').trim().slice(0,40), em=$('apEm').trim().toLowerCase(), pw=$('apPw');
+        return api('/auth/v1/signup',{ email:em, password:pw, data:{ first_name:fn } }).then(function(j){
+          if(j && !j.access_token && j.user && Array.isArray(j.user.identities) && !j.user.identities.length){
+            login(em); P.querySelector('#apErr').textContent='Un compte existe déjà avec cet e-mail. Connectez-vous avec son mot de passe.'; return; }
+          var s=keep(j); if(s) return done(s, fn);
+          code({ kind:'signup', em:em, fn:fn });
+        }); } });
+  }
+  // 2. Code à 6 chiffres (confirmation d'inscription ou mot de passe oublié)
+  function code(c){
+    var rec=c.kind==='recovery', wait=0, tm=null;
+    var v=screen({ title:'Entrez le code', lead:'Nous venons d\u2019envoyer un code à 6 chiffres à <b>'+esc(c.em)+'</b>. Pensez à regarder dans les courriers indésirables.',
+      card:'<label><span>Code reçu par e-mail</span><input id="apCode" class="ap-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••"></label>',
+      go:'Valider', busy:'Vérification…', note:false, back:function(){ clearInterval(tm); rec?login(c.em):signup({ em:c.em, fn:c.fn }); },
+      alt:'<button type="button" data-go="again" id="apAgain">Renvoyer le code</button> · <button type="button" data-go="change">Changer d\u2019e-mail</button>',
+      links:{ again:function(){ if(wait>0) return; v.err.textContent='';
+                (rec?api('/auth/v1/recover',{ email:c.em }):api('/auth/v1/resend',{ type:'signup', email:c.em }))
+                  .then(function(){ v.err.style.color='#2F7D4F'; v.err.textContent='Nouveau code envoyé.'; cool(); })
+                  .catch(function(e){ v.err.style.color=''; v.err.textContent=frErr(e); }); },
+              change:function(){ clearInterval(tm); rec?forgot(c.em):signup({ em:c.em, fn:c.fn }); } },
+      init:function(check){ var i=P.querySelector('#apCode'); i.addEventListener('input',function(){ var d=i.value.replace(/\D/g,'').slice(0,6); if(d!==i.value) i.value=d; check(); if(d.length===6) P.querySelector('#apGo').click(); }); },
+      valid:function(){ return /^\d{6}$/.test($('apCode')); },
+      submit:function(){ v.err.style.color='';
+        return api('/auth/v1/verify',{ type:rec?'recovery':'signup', email:c.em, token:$('apCode') }).then(function(j){
+          var s=keep(j); if(!s) throw new Error('otp');
+          clearInterval(tm);
+          if(rec) return newPw(s);
+          return done(s, c.fn);
+        }); } });
+    function cool(){ wait=60; var b=P.querySelector('#apAgain'); clearInterval(tm);
+      tm=setInterval(function(){ wait--; if(!P.contains(b)){ clearInterval(tm); return; } b.textContent=wait>0?'Renvoyer le code ('+wait+' s)':'Renvoyer le code'; if(wait<=0) clearInterval(tm); },1000); }
+    cool();
+  }
+  // 3. Connexion
+  function login(pre){
+    screen({ title:'Content de vous revoir', lead:'Connectez-vous pour retrouver votre compte sur ce téléphone.',
+      card: field('apEm','E-mail','email','email')+pwField('apPw','Mot de passe','current-password'),
+      under:'<p class="ap-forgot"><button type="button" data-go="forgot">Mot de passe oublié ?</button></p>',
+      go:'Se connecter', busy:'Connexion…', focus:pre?'#apPw':'input',
+      alt:'Pas encore de compte ? <button type="button" data-go="signup">Créer mon compte</button>',
+      links:{ signup:function(){ signup({ em:$('apEm').trim() }); }, forgot:function(){ forgot($('apEm').trim()); } },
+      init:function(){ if(pre) P.querySelector('#apEm').value=pre; },
+      valid:function(){ return okMail($('apEm').trim()) && $('apPw').length>=1; },
+      submit:function(){ var em=$('apEm').trim().toLowerCase();
+        return api('/auth/v1/token?grant_type=password',{ email:em, password:$('apPw') }).then(function(j){ var s=keep(j); if(!s) throw new Error('invalid login'); return done(s); })
+          .catch(function(e){ // compte créé mais jamais confirmé : on renvoie un code
+            if(e && (e.code==='email_not_confirmed' || /not confirmed/i.test(e.message||''))) return api('/auth/v1/resend',{ type:'signup', email:em }).then(function(){ code({ kind:'signup', em:em }); });
+            throw e; }); } });
+  }
+  // 4. Mot de passe oublié
+  function forgot(pre){
+    screen({ title:'Mot de passe oublié', lead:'Indiquez l\u2019e-mail de votre compte. Nous vous envoyons un code pour choisir un nouveau mot de passe.',
+      card: field('apEm','E-mail','email','email'), go:'Recevoir un code', busy:'Envoi…', back:function(){ login($('apEm').trim()); },
+      init:function(){ if(pre) P.querySelector('#apEm').value=pre; },
+      valid:function(){ return okMail($('apEm').trim()); },
+      submit:function(){ var em=$('apEm').trim().toLowerCase();
+        return api('/auth/v1/recover',{ email:em }).then(function(){ code({ kind:'recovery', em:em }); }); } });
+  }
+  // 5. Nouveau mot de passe (après le code de récupération)
+  function newPw(s){
+    screen({ title:'Nouveau mot de passe', lead:'Choisissez un mot de passe d\u2019au moins 8 caractères.',
+      card: pwField('apPw','Nouveau mot de passe','new-password'), go:'Enregistrer', busy:'Enregistrement…', note:false,
+      valid:function(){ return $('apPw').length>=8; },
+      submit:function(){ return api('/auth/v1/user',{ password:$('apPw') }, s.at, 'PUT').then(function(){ return done(s); }); } });
+  }
+  function open(mode, pre){ (mode==='login'?login:signup)(mode==='login'?pre:{ em:pre }); }
   window.msOpenAccount=open;
   paintRows();
   // Prénom à jour si le compte existe déjà sur ce téléphone
