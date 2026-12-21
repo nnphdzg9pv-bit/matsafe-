@@ -1,5 +1,5 @@
 /* MatSafe — compte adhérent (inscription / connexion / déconnexion / suppression).
- * Supabase Auth e-mail + mot de passe, confirmé par un code à 6 chiffres reçu par e-mail. Le prénom part dans les métadonnées : le
+ * Supabase Auth e-mail + mot de passe, confirmé par un code reçu par e-mail (6 à 8 chiffres selon le réglage du projet). Le prénom part dans les métadonnées : le
  * déclencheur on_auth_user_created le recopie dans public.profiles.first_name.
  * Aucun secret ici : seule la clé publique (anon) est utilisée, comme partout dans l'app.
  */
@@ -58,7 +58,7 @@
   +'#adhPanel .ap-err{margin:12px 2px 0;font-size:13.5px;color:#C83E31;min-height:18px}'
   +'#adhPanel .ap-note{text-align:center;margin:22px 0 0;font-size:11.5px;color:#8A8781;line-height:1.45}'
   +'#adhPanel .ap-pw{position:relative}#adhPanel .ap-pw input{padding-right:78px}#adhPanel .ap-eye{position:absolute;right:0;bottom:10px;border:0;background:#F2F0EC;border-radius:999px;padding:5px 11px;font:600 12.5px "IBM Plex Sans",sans-serif;color:#0A0A0A}'
-  +'#adhPanel .ap-code{font:700 30px Archivo,sans-serif!important;letter-spacing:.42em;text-align:center;padding:8px 0!important}'
+  +'#adhPanel .ap-code{font:700 30px Archivo,sans-serif!important;letter-spacing:.28em;text-align:center;padding:8px 0!important}'
   +'#adhPanel .ap-forgot{text-align:right;margin:10px 4px 0}#adhPanel .ap-forgot button{border:0;background:none;font:600 14px "IBM Plex Sans",sans-serif;color:#0A0A0A;text-decoration:underline;padding:0}'
   +'#adhPanel .ap-ok{background:#fff;border-radius:22px;padding:22px 18px;font-size:15px;line-height:1.45}';
   document.head.appendChild(css);
@@ -148,11 +148,11 @@
           code({ kind:'signup', em:em, fn:fn });
         }); } });
   }
-  // 2. Code à 6 chiffres (confirmation d'inscription ou mot de passe oublié)
+  // 2. Code reçu par e-mail (confirmation d'inscription ou mot de passe oublié)
   function code(c){
     var rec=c.kind==='recovery', wait=0, tm=null;
-    var v=screen({ title:'Entrez le code', lead:'Nous venons d\u2019envoyer un code à 6 chiffres à <b>'+esc(c.em)+'</b>. Pensez à regarder dans les courriers indésirables.',
-      card:'<label><span>Code reçu par e-mail</span><input id="apCode" class="ap-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••"></label>',
+    var v=screen({ title:'Entrez le code', lead:'Nous venons d\u2019envoyer un code à <b>'+esc(c.em)+'</b>. Pensez à regarder dans les courriers indésirables.',
+      card:'<label><span>Code reçu par e-mail</span><input id="apCode" class="ap-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*" placeholder="••••••••"></label>',
       go:'Valider', busy:'Vérification…', note:false, back:function(){ clearInterval(tm); rec?login(c.em):signup({ em:c.em, fn:c.fn }); },
       alt:'<button type="button" data-go="again" id="apAgain">Renvoyer le code</button> · <button type="button" data-go="change">Changer d\u2019e-mail</button>',
       links:{ again:function(){ if(wait>0) return; v.err.textContent='';
@@ -160,8 +160,8 @@
                   .then(function(){ v.err.style.color='#2F7D4F'; v.err.textContent='Nouveau code envoyé.'; cool(); })
                   .catch(function(e){ v.err.style.color=''; v.err.textContent=frErr(e); }); },
               change:function(){ clearInterval(tm); rec?forgot(c.em):signup({ em:c.em, fn:c.fn }); } },
-      init:function(check){ var i=P.querySelector('#apCode'); i.addEventListener('input',function(){ var d=i.value.replace(/\D/g,'').slice(0,6); if(d!==i.value) i.value=d; check(); if(d.length===6) P.querySelector('#apGo').click(); }); },
-      valid:function(){ return /^\d{6}$/.test($('apCode')); },
+      init:function(check){ var i=P.querySelector('#apCode'); i.addEventListener('input',function(){ var d=i.value.replace(/\D/g,'').slice(0,8); if(d!==i.value) i.value=d; check(); if(d.length===8) P.querySelector('#apGo').click(); }); },
+      valid:function(){ return /^\d{6,8}$/.test($('apCode')); },
       submit:function(){ v.err.style.color='';
         return api('/auth/v1/verify',{ type:rec?'recovery':'signup', email:c.em, token:$('apCode') }).then(function(j){
           var s=keep(j); if(!s) throw new Error('otp');
