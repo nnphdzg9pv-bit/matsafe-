@@ -493,12 +493,13 @@
   // Prochaines échéances publiées par le club (compétitions, stages…), comme MatSafe Fighter.
   /* Pastille rouge sur la cloche : seulement s'il y a une nouveauté non vue
      (nouvelle échéance du club ou cours annulé). Ouvrir la cloche = vu. */
-  var NEWS={ev:[],cx:[]}, NEWS_K='matsafe_seen_news_v1:';
+  var NEWS={ev:[],cx:[],bl:[]}, NEWS_K='matsafe_seen_news_v1:';
   function newsSeen(){ try{ return JSON.parse(localStorage.getItem(NEWS_K+CLUB_SLUG)||'[]'); }catch(_){ return []; } }
-  function newsAll(){ return NEWS.ev.map(function(k){return 'ev:'+k;}).concat(NEWS.cx.map(function(k){return 'cx:'+k;})); }
+  function newsAll(){ return NEWS.ev.map(function(k){return 'ev:'+k;}).concat(NEWS.cx.map(function(k){return 'cx:'+k;}), NEWS.bl.map(function(k){return 'bl:'+k;})); }
   function newsPaint(){ var seen=newsSeen(), on=newsAll().some(function(k){ return seen.indexOf(k)<0; });
     document.querySelectorAll('#infoBtn, #bellBtn').forEach(function(b){ b.classList.toggle('has-news', on); }); }
   function newsKeys(kind, keys){ NEWS[kind]=keys||[]; newsPaint(); }
+  window.msNewsKeys=newsKeys;
   function newsMarkSeen(){ try{ localStorage.setItem(NEWS_K+CLUB_SLUG, JSON.stringify(newsAll().slice(-200))); }catch(_){} newsPaint(); }
   document.querySelectorAll('#infoBtn, #bellBtn').forEach(function(b){ b.addEventListener('click', newsMarkSeen); });
   function loadEvents(){

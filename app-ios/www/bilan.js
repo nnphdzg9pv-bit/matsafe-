@@ -1,7 +1,8 @@
 /* MatSafe — « Le bilan du mois » (espace adhérent).
  * Ce que le club a fait pour l'hygiène sur un mois : cours suivis d'un nettoyage validé,
  * entretiens de zones, points signalés réglés. Chiffres publics (get_public_month), rien de nominatif.
- * Une notification le 1er du mois ouvre cet écran (data.go = 'bilan').
+ * Une notification le 1er du mois ouvre cet écran (data.go = 'bilan'). Ensuite, il reste dans la cloche
+ * (onglet Club) jusqu'au 7 du mois, puis disparaît : pas de bannière sur l'accueil.
  */
 (function(){
   if(!document.querySelector('.home-hero')) return;   // espace adhérent uniquement
@@ -66,13 +67,12 @@
     if(off!=null) OFF=off;
     var d=firstOf(OFF), m=MOIS[d.getMonth()];
     P.innerHTML='<div class="bl-top"><button class="bl-x" type="button" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>'
-      +'<div class="bl-b"><h1>Bilan '+de(m)+'</h1><p class="bl-lead">Ce que votre club a fait pour votre hygiène'+(OFF===0?' depuis le début du mois.':' en '+m+'.')+'</p>'
-      +'<div class="bl-sw"><button type="button" data-o="-1"'+(OFF===-1?' class="on"':'')+'>Mois dernier</button><button type="button" data-o="0"'+(OFF===0?' class="on"':'')+'>Ce mois-ci</button></div>'
+      +'<div class="bl-b"><h1>Bilan '+de(m)+'</h1><p class="bl-lead">Ce que votre club a fait pour votre hygiène en '+m+'.</p>'
+
       +'<div id="blBox"><div class="bl-empty">Chargement…</div></div>'
       +'<p class="bl-note">Chiffres issus des nettoyages validés par le club dans MatSafe. Les retours restent anonymes.</p></div>';
     P.classList.add('on'); P.setAttribute('aria-hidden','false');
     P.querySelector('.bl-x').onclick=close;
-    P.querySelectorAll('[data-o]').forEach(function(b){ b.onclick=function(){ open(+b.getAttribute('data-o')); }; });
     var mine=OFF;
     fetchMonth(d).then(function(x){ if(mine!==OFF||!P.classList.contains('on')) return; render(x, d); })
       .catch(function(){ var b=document.getElementById('blBox'); if(b) b.innerHTML='<div class="bl-empty">Impossible de charger le bilan. Vérifiez votre connexion puis réessayez.</div>'; });
@@ -91,14 +91,24 @@
       +(x.fixed?'<div class="bl-fix"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></i><p><b>'+x.fixed+' point'+(x.fixed>1?'s':'')+'</b> signalé'+(x.fixed>1?'s':'')+' par les adhérents '+(x.fixed>1?'ont été réglés':'a été réglé')+' par le club.</p></div>':'');
   }
 
-  /* ---------- Point d'entrée : accueil (sous « Club labellisé ») ---------- */
-  var IC='<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
-  var fine=document.querySelector('a.home-fine[href="label.html"]')||document.querySelector('.home-fine');
-  var row=document.createElement('a'); row.href='#'; row.id='blRow'; row.className=fine?fine.className:'home-fine';
-  var lm=MOIS[firstOf(-1).getMonth()];
-  row.innerHTML='<span class="ar-ic">'+IC+'</span><span class="ar-t"><b>Bilan '+de(lm)+'</b><span>Nettoyages et points réglés du mois</span></span><svg class="ar-ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
-  if(fine) fine.parentNode.insertBefore(row, fine.nextSibling);
-  row.addEventListener('click', function(e){ e.preventDefault(); open(-1); });
+  /* ---------- Point d'entrée : la cloche (onglet Club), du 1er au 7 du mois seulement ---------- */
+  var DAYS=7, today=new Date();
+  if(today.getDate()<=DAYS){
+    var lm=MOIS[firstOf(-1).getMonth()], until=today.getDate()===DAYS?'Disponible jusqu\u2019à ce soir':'Disponible jusqu\u2019au '+DAYS+' '+MOIS[today.getMonth()];
+    css.textContent+='#blCard{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;background:#0A0A0A;color:#fff;border-radius:22px;padding:16px 16px;margin:0 0 14px;font:inherit}'
+      +'#blCard i{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}'
+      +'#blCard i svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
+      +'#blCard span{flex:1;min-width:0}#blCard b{display:block;font:800 17px Archivo,sans-serif}#blCard small{display:block;margin-top:2px;font-size:13px;color:rgba(255,255,255,.7)}'
+      +'#blCard > svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;flex:none}';
+    var view=document.querySelector('.view[data-view="club"]');
+    if(view){
+      var card=document.createElement('button'); card.type='button'; card.id='blCard';
+      card.innerHTML='<i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i><span><b>Bilan '+de(lm)+'</b><small>'+until+'</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+      view.insertBefore(card, view.firstChild);
+      card.addEventListener('click', function(){ open(-1); });
+    }
+    if(window.msNewsKeys) msNewsKeys('bl',[iso(firstOf(-1))]);   // pastille rouge sur la cloche tant que non vu
+  }
 
   window.MatSafeBilan={ open:open };
 })();
