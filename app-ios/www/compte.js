@@ -96,7 +96,7 @@
   function close(){ P.classList.remove('on'); P.setAttribute('aria-hidden','true'); }
   window.msAdhPanelClose=function(){ if(P.classList.contains('on')){ close(); return true; } return false; };
   function field(id,label,type,ac,ph){ return '<label><span>'+label+'</span><input id="'+id+'" type="'+type+'" autocomplete="'+ac+'"'+(ph?' placeholder="'+ph+'"':'')+(type==='email'?' autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"':'')+'></label>'; }
-  function open(mode){
+  function open(mode, preEmail){
     var up=mode==='signup';
     P.innerHTML='<div class="ap-top"><button class="ap-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>'
       +'<div class="ap-b"><h1>'+(up?'Créez votre compte':'Content de vous revoir')+'</h1>'
@@ -118,6 +118,10 @@
       var p= up ? api('/auth/v1/signup',{ email:v.em, password:v.pw, data:{ first_name:v.fn.slice(0,40) } })
                 : api('/auth/v1/token?grant_type=password',{ email:v.em, password:v.pw });
       p.then(function(j){
+        // E-mail déjà utilisé : Supabase répond 200 avec un compte sans identité (pas d'erreur).
+        if(up && j && !j.access_token && j.user && Array.isArray(j.user.identities) && !j.user.identities.length){
+          open('login', v.em); var e2=P.querySelector('#apErr'); if(e2) e2.textContent='Un compte existe déjà avec cet e-mail. Connectez-vous avec son mot de passe.'; return;
+        }
         var s=keep(j);
         if(!s){   // confirmation par e-mail demandée par le projet
           P.querySelector('.ap-b').innerHTML='<h1>Vérifiez vos e-mails</h1><p class="ap-lead">Un lien de confirmation vient d\u2019être envoyé à <b>'+esc(v.em)+'</b>. Cliquez dessus, puis revenez vous connecter.</p><button class="ap-go" type="button" id="apLog">Me connecter</button>';
@@ -127,7 +131,8 @@
         return loadName(s).then(function(){ close(); repaint(); });
       }).catch(function(e){ err.textContent=frErr(e); go.textContent=up?'Créer mon compte':'Se connecter'; check(); });
     };
-    setTimeout(function(){ var f=P.querySelector('input'); try{ f&&f.focus(); }catch(_){ } },60);
+    if(preEmail){ P.querySelector('#apEm').value=preEmail; check(); }
+    setTimeout(function(){ var f=preEmail?P.querySelector('#apPw'):P.querySelector('input'); try{ f&&f.focus(); }catch(_){ } },60);
   }
   window.msOpenAccount=open;
   paintRows();
