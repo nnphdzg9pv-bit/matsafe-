@@ -22,8 +22,8 @@ async function apnsJwt() {
   const pem = (Deno.env.get("APNS_PRIVATE_KEY") || "").replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
   const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
-  const head = b64url(JSON.stringify({ alg: "ES256", kid: Deno.env.get("APNS_KEY_ID") }));
-  const body = b64url(JSON.stringify({ iss: Deno.env.get("APNS_TEAM_ID"), iat: Math.floor(Date.now() / 1000) }));
+  const head = b64url(JSON.stringify({ alg: "ES256", kid: (Deno.env.get("APNS_KEY_ID")||"6GDQ5BVG86") }));
+  const body = b64url(JSON.stringify({ iss: (Deno.env.get("APNS_TEAM_ID")||"TVHVAG5X68"), iat: Math.floor(Date.now() / 1000) }));
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(head + "." + body));
   const t = head + "." + body + "." + b64url(sig);
   jwtCache = { t, at: Date.now() };
