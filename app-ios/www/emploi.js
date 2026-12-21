@@ -87,8 +87,12 @@ function renderList(){
     var d=vOf(i), day=JOURS[i], cs=VS[day]||[];
     html+='<div class="day-card"><div class="dh">'+day+' - '+MOIS_A[d.getMonth()]+' '+d.getDate()+'</div>';
     if(!cs.length){ html+='<div class="crow"><div class="cr"><div class="cs">Aucun cours ce jour.</div></div></div>'; }
+    // Cours passés grisés ; fine ligne rouge « maintenant » dans la journée en cours.
+    var isToday=!EDT_WEEK && i===TODAY_I, dayPast=!EDT_WEEK && i<TODAY_I, nowMin=new Date().getHours()*60+new Date().getMinutes(), lined=false;
     cs.forEach(function(c){
-      html+='<div class="crow">'
+      var st=(+String(c.t).slice(0,2))*60+(+String(c.t).slice(3,5)), past=dayPast || (isToday && st+(c.dur||60)<=nowMin);
+      if(isToday && !lined && st>nowMin){ lined=true; var hh=new Date(); html+='<div class="edt-now" aria-label="Maintenant"><i></i><span>'+String(hh.getHours()).padStart(2,'0')+':'+String(hh.getMinutes()).padStart(2,'0')+'</span></div>'; }
+      html+='<div class="crow'+(past?' past':'')+'">'
         +'<div class="cl"><div class="ct">'+c.t+'</div><div class="cd">'+(c.dur||60)+' mins</div></div>'
         +'<div class="cr"><div class="cn">'+esc(dispName(c.d).toUpperCase())+'</div>'
         +'<div class="cs">'+esc(c.m||'Tatami')+' · '+(c.cancelled?'<b style="color:var(--accent)">Annulé</b>':levelOf(c.d))+'</div>'

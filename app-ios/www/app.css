@@ -435,3 +435,10 @@
   .news-top b{font-size:15px;font-weight:800;letter-spacing:-.01em}
   .news-date{font-size:12px;color:var(--muted);flex:none}
   .news-x{font-size:13px;color:var(--ink2);margin-top:5px;line-height:1.5}
+
+/* Planning : cours passés grisés + ligne « maintenant » (journée en cours) */
+.crow.past{opacity:.42}
+.edt-now{position:relative;display:flex;align-items:center;gap:8px;margin:2px 0;height:14px}
+.edt-now:before{content:"";flex:1;height:1.5px;background:#C83E31;order:2}
+.edt-now i{width:7px;height:7px;border-radius:50%;background:#C83E31;flex:none;order:1}
+.edt-now span{order:3;font-size:11px;font-weight:700;color:#C83E31;letter-spacing:.02em}
