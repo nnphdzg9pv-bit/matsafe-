@@ -724,6 +724,7 @@
       var cf=document.getElementById('checkForm'); if(cf && cf.classList.contains('on')){ closeCheck(); return; }
       if(window.MatSafeSalles && MatSafeSalles.isOpen && MatSafeSalles.isOpen()){ MatSafeSalles.close(); return; }
       if(window.msAdhPanelClose && window.msAdhPanelClose()) return;
+      if(window.msParcoursClose && window.msParcoursClose()) return;
       var ss=document.getElementById('setSheet'); if(ss && ss.classList.contains('on')){ closeSet(); return; }
       if(document.body.getAttribute('data-view')!=='accueil'){ show('accueil'); }
     }
@@ -734,6 +735,7 @@
 </script>
 <script src="salles.js"></script>
 <script src="compte.js"></script>
+<script src="parcours.js"></script>
 <script src="push.js"></script>
 <script>
 (function(){ var b=document.getElementById('setNotif'), lt=document.getElementById('setNotifLt'); if(!b||!window.MatSafePush||!MatSafePush.available) return;

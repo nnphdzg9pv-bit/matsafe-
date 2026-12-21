@@ -35,11 +35,11 @@
     if(/email/.test(m)) return 'Cet e-mail ne semble pas valide.';
     if(/fetch|network|load failed/.test(m)) return 'Pas de connexion internet. Réessayez dans un instant.';
     return 'Une erreur est survenue. Réessayez dans un instant.'; }
-  function repaint(){ if(typeof window.msPaintHero==='function') window.msPaintHero(); paintRows(); }
+  function repaint(){ if(typeof window.msPaintHero==='function') window.msPaintHero(); paintRows(); try{ document.dispatchEvent(new Event('matsafe:account')); }catch(_){ } }
 
   /* ---------- Styles ---------- */
   var css=document.createElement('style'); css.textContent=
-   '#adhRow{display:flex;align-items:center}'
+   '#adhRow,#pcRow{display:flex;align-items:center}'
   +'#adhRow .ar-ic{width:34px;height:34px;border-radius:50%;background:#0A0A0A;display:grid;place-items:center;flex:none}'
   +'#adhRow .ar-ic svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}'
   +'#adhRow .ar-t{flex:1;margin-left:12px;min-width:0;text-align:left}#adhRow .ar-t b{display:block;font-family:Archivo,sans-serif;font-size:16.5px;color:#0A0A0A}'
@@ -207,6 +207,7 @@
   }
   function open(mode, pre){ (mode==='login'?login:signup)(mode==='login'?pre:{ em:pre }); }
   window.msOpenAccount=open;
+  window.MatSafeAccount={ connected:connected, fresh:fresh, firstName:function(){ try{ return localStorage.getItem(K_FN)||''; }catch(_){ return ''; } } };
   paintRows();
   // Prénom à jour si le compte existe déjà sur ce téléphone
   if(connected()) fresh().then(loadName).then(repaint).catch(function(){});
