@@ -142,7 +142,7 @@
       valid:function(){ return $('apFn').trim().length>=1 && okMail($('apEm').trim()) && $('apPw').length>=8; },
       submit:function(){ var fn=$('apFn').trim().slice(0,40), em=$('apEm').trim().toLowerCase(), pw=$('apPw');
         return api('/auth/v1/signup',{ email:em, password:pw, data:{ first_name:fn } }).then(function(j){
-          if(j && !j.access_token && j.user && Array.isArray(j.user.identities) && !j.user.identities.length){
+          var u=j&&(j.user||j); if(j && !j.access_token && u && Array.isArray(u.identities) && !u.identities.length){
             login(em); P.querySelector('#apErr').textContent='Un compte existe déjà avec cet e-mail. Connectez-vous avec son mot de passe.'; return; }
           var s=keep(j); if(s) return done(s, fn);
           code({ kind:'signup', em:em, fn:fn });
