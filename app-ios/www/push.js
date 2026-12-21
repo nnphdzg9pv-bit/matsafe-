@@ -13,7 +13,7 @@
   function ls(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
   function retourTokens(){ try{ return (JSON.parse(ls('matsafe_fighter_v1')||'[]')||[]).filter(function(r){ return r&&r.token; }).map(function(r){ return r.token; }).slice(0,50); }catch(_){ return []; } }
   function send(token){
-    var slug=ls('matsafe_club_slug')||'cube-fight-club';
+    var slug=ls('matsafe_club_slug'); if(!slug) return Promise.resolve();   // pas encore de salle choisie
     return fetch(URL_+'/rest/v1/rpc/register_push_device',{ method:'POST', headers:{ apikey:ANON, Authorization:'Bearer '+ANON, 'Content-Type':'application/json' },
       body:JSON.stringify({ p_token:token, p_slug:slug, p_role:GERANT?'gerant':'adherent', p_retour_tokens:GERANT?[]:retourTokens() }) }).catch(function(){});
   }
