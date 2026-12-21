@@ -27,6 +27,7 @@
       try{
         if(go==='returns' && document.getElementById('msgBtn')) document.getElementById('msgBtn').click();
         else if(go==='retours'){ var t=document.querySelector('.tab[data-go="retours"]'); if(t) t.click(); }
+        else if(go==='bilan' && window.MatSafeBilan){ MatSafeBilan.open(-1); }
         else if(go==='emploi'){ var c=document.getElementById('calBtn'); if(c) c.click(); }
       }catch(_){ }
     });

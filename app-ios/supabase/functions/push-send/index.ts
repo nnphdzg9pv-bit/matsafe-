@@ -106,6 +106,18 @@ Deno.serve(async (req) => {
         key = "cancel:" + id;
       }
       data = { go: "emploi" };
+    } else if (kind === "monthly") {
+      // Le 1er du mois (pg_cron) : « Le bilan de <mois> est disponible ». Accepté seulement les 1er et 2 du mois.
+      const paris = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+      if (paris.getDate() > 2) return new Response("notnow");
+      const { data: club } = await db.from("clubs").select("id,public_slug,active").eq("id", id).single();
+      if (!club || !club.active || !club.public_slug) return new Response("noclub");
+      ({ data: devices = [] } = await db.from("push_devices").select("token,env").eq("club_slug", club.public_slug).eq("role", "adherent") as any);
+      const prev = new Date(paris.getFullYear(), paris.getMonth() - 1, 1);
+      const m = MOIS[prev.getMonth()];
+      title = "Le bilan " + (/^[aeiouéè]/.test(m) ? "d’" : "de ") + m + " est disponible";
+      body = "Nettoyages, points réglés : voyez ce que votre club a fait pour votre hygiène.";
+      key = "monthly:" + club.id + ":" + prev.getFullYear() + "-" + (prev.getMonth() + 1); data = { go: "bilan" };
     } else return new Response("kind", { status: 400 });
 
     if (!devices || !devices.length) return new Response("nodevice");
