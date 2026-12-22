@@ -280,6 +280,11 @@
     anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo',
     slug:CLUB_SLUG };
   function msRpc(fn, body){ return fetch(MS_CFG.url+'/rest/v1/rpc/'+fn,{ method:'POST', headers:{ 'apikey':MS_CFG.anon,'Authorization':'Bearer '+MS_CFG.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error('rpc '+fn+' '+r.status); return r.json(); }); }
+  // Compteur anonyme : +1 pour le club à chaque ouverture de la téléconsultation Kry (ni nom, ni compte, ni téléphone).
+  document.addEventListener('click', function(e){
+    var a=e.target.closest && e.target.closest('a[href*="kry.fr"]'); if(!a) return;
+    try{ fetch(MS_CFG.url+'/rest/v1/rpc/log_teleconsult',{ method:'POST', keepalive:true, headers:{ 'apikey':MS_CFG.anon,'Authorization':'Bearer '+MS_CFG.anon,'Content-Type':'application/json' }, body:JSON.stringify({ p_slug:(localStorage.getItem('matsafe_club_slug')||'') }) }).catch(function(){}); }catch(_){ }
+  }, true);
   function feelRating(f){ return f==='clean'?5:(f==='ok'?3:(f==='improve'?2:null)); }
   function feelLabel(f){ return f==='clean'?'Propre et agréable':(f==='ok'?'Correct':(f==='improve'?'Peut être amélioré':'')); }
   var CAT_SRV={ proprete:'autre', sanitaires:'douches_sanitaires', douches:'douches_sanitaires', materiel:'materiel', consommable:'autre', premiers:'autre', autre:'autre' };
