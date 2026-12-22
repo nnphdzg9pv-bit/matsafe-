@@ -293,6 +293,11 @@
     var payload={ kind:(rec.feeling==='improve' && rec.cat && rec.cat!=='autre')?'signalement':'avis', category:(CAT_SRV[rec.cat]||'autre'), description:desc };
     if(rec.cat){ payload.zone=String(catLabel(rec.cat)).slice(0,120); }
     var rt=feelRating(rec.feeling); if(rt) payload.rating=rt;
+    var A=window.MatSafeAccount;
+    if(A && A.connected()) return A.fresh().then(function(ses){   // connecté : le retour est rattaché au compte (invisible pour le club)
+      return fetch(MS_CFG.url+'/rest/v1/rpc/submit_retour',{ method:'POST', headers:{ 'apikey':MS_CFG.anon,'Authorization':'Bearer '+ses.at,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify({ p_slug:MS_CFG.slug, p_payload:payload }) })
+        .then(function(r){ if(!r.ok) throw new Error('rpc submit_retour '+r.status); return r.json(); });
+    }, function(){ return msRpc('submit_retour', { p_slug:MS_CFG.slug, p_payload:payload }); });
     return msRpc('submit_retour', { p_slug:MS_CFG.slug, p_payload:payload });
   }
 
@@ -320,7 +325,31 @@
     {ts:daysAgoISO(9), cat:'materiel', feeling:'clean', description:'Super propreté du matériel partagé, merci à l’équipe !', status:'done', code:'MS-9X1C-K4RB'}
   ];
   function myStore(){ return loadStore().filter(function(r){ return !r.slug || r.slug===CLUB_SLUG; }); }
-  function allRetours(){ return (CLUB_SLUG==='demo-matsafe'?DEMO_RETOURS:[]).concat(myStore()).sort(function(a,b){ return (b.ts||'').localeCompare(a.ts||''); }); }
+  // Retours du compte (adhérent connecté) : retrouvés sur n'importe quel téléphone.
+  var ACC_RETOURS=[];
+  function allRetours(){
+    var ids={}; ACC_RETOURS.forEach(function(r){ ids[r.id]=1; });
+    var loc=myStore().filter(function(r){ return !(r.id && ids[r.id]); });
+    var acc=ACC_RETOURS.filter(function(r){ return r.slug===CLUB_SLUG; });
+    return (CLUB_SLUG==='demo-matsafe'?DEMO_RETOURS:[]).concat(loc, acc).sort(function(a,b){ return (b.ts||'').localeCompare(a.ts||''); });
+  }
+  function catFromServer(x){ for(var i=0;i<CATS.length;i++) if(CATS[i].t===x.zone) return CATS[i].id; return ({douches_sanitaires:'sanitaires',materiel:'materiel'})[x.category]||'autre'; }
+  function loadAccountRetours(){
+    var A=window.MatSafeAccount; if(!A || !A.connected()){ if(ACC_RETOURS.length){ ACC_RETOURS=[]; renderRetours(); } return; }
+    A.fresh().then(function(ses){
+      var H={ 'apikey':MS_CFG.anon,'Authorization':'Bearer '+ses.at,'Content-Type':'application/json','Accept':'application/json' };
+      var toks=loadStore().filter(function(r){ return r.token; }).map(function(r){ return r.token; }).slice(0,50);
+      var claim=toks.length ? fetch(MS_CFG.url+'/rest/v1/rpc/claim_retours',{ method:'POST', headers:H, body:JSON.stringify({ p_tokens:toks }) }).catch(function(){}) : Promise.resolve();
+      return claim.then(function(){ return fetch(MS_CFG.url+'/rest/v1/rpc/my_retours',{ method:'POST', headers:H, body:'{}' }); })
+        .then(function(r){ if(!r.ok) throw new Error('my_retours '+r.status); return r.json(); })
+        .then(function(list){
+          ACC_RETOURS=(list||[]).map(function(x){ return { id:x.id, slug:x.slug, ts:x.createdAt, cat:catFromServer(x), description:x.description, status:SRV_STATUS[x.status]||'transmis', reply:x.reply||null }; });
+          renderRetours();
+        });
+    }).catch(function(){});
+  }
+  document.addEventListener('matsafe:account', loadAccountRetours);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) loadAccountRetours(); });
   function catLabel(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i].t; return 'Autre'; }
   function fmtDate(ts){ try{ return new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(_){ return ''; } }
 
@@ -339,7 +368,7 @@
       return '<div class="rt-card"><div class="rt-top"><span class="rt-date">'+fmtDate(r.ts)+'</span><span class="rt-pill '+st.k+'">'+st.t+'</span></div>'
         +'<div class="rt-type">'+esc(catLabel(r.cat).toUpperCase())+'</div><div class="rt-msg">'+esc(r.description||'')+'</div>'
         +(r.reply?'<div class="rt-msg" style="margin-top:8px;color:var(--ink)"><b>Réponse du club :</b> '+esc(r.reply)+'</div>':'')
-        +(r.code?'<div class="rt-code">Code de suivi : '+esc(r.code)+'</div>':'')+'</div>';
+        +'</div>';
     }).join('');
   }
   document.querySelectorAll('.hy-st[data-rstatus]').forEach(function(b){ b.addEventListener('click', function(){ document.querySelectorAll('.hy-st[data-rstatus]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); rtStatus=b.getAttribute('data-rstatus'); renderRetours(); }); });
@@ -385,9 +414,9 @@
     var rec={ ts:new Date().toISOString(), cat:(rfCat||'autre'), feeling:rfFeel, description:(document.getElementById('rfMsg')||{}).value ? document.getElementById('rfMsg').value.trim() : '', status:'transmis', code:genTrackCode() };
     rec.slug=CLUB_SLUG;
     var st=loadStore(); st.unshift(rec); saveStore(st);
-    submitRetourServer(rec).then(function(r){ if(r && r.token){ var a=loadStore(); a.forEach(function(x){ if(x.code===rec.code) x.token=r.token; }); saveStore(a); } if(window.MatSafePush) MatSafePush.enable(); }).catch(function(){ var a=loadStore(); a.forEach(function(x){ if(x.code===rec.code) x.unsent=true; }); saveStore(a); });
+    submitRetourServer(rec).then(function(r){ if(r && r.token){ var a=loadStore(); a.forEach(function(x){ if(x.code===rec.code){ x.token=r.token; x.id=r.id; } }); saveStore(a); loadAccountRetours(); } if(window.MatSafePush) MatSafePush.enable(); }).catch(function(){ var a=loadStore(); a.forEach(function(x){ if(x.code===rec.code) x.unsent=true; }); saveStore(a); });
     document.getElementById('rfBar').style.display='none';
-    document.getElementById('rfBody').innerHTML='<div class="fsent"><span class="ok-ic"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><b>Retour envoyé, merci !</b><span>Votre club l’a bien reçu. Vous pouvez suivre son avancement dans « Mes retours ».</span><div class="code">'+esc(rec.code)+'</div></div>';
+    document.getElementById('rfBody').innerHTML='<div class="fsent"><span class="ok-ic"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><b>Retour envoyé, merci !</b><span>Votre club l’a bien reçu, sans savoir qui l’a envoyé. Vous pouvez suivre son avancement dans « Mes retours ».</span></div>';
   });
   var homeRetour=document.getElementById('homeRetour'); if(homeRetour) homeRetour.addEventListener('click', function(e){ e.preventDefault(); openRetour(); });
   // Accueil : « Bonjour Prénom » (adhérent inscrit) et photo de profil.

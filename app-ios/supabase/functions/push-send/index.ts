@@ -73,12 +73,17 @@ Deno.serve(async (req) => {
       ({ data: devices = [] } = await db.from("push_devices").select("token,env").eq("club_slug", slug).eq("role", "gerant") as any);
       title = "Nouveau retour d'un adhérent"; body = (CATS[r.category] || "Retour") + " · à traiter dans l'app"; key = "new_return:" + id; data = { go: "returns" };
     } else if (kind === "return_update") {
-      const { data: r } = await db.from("member_returns").select("id,club_id,status,public_reply,token_hash,updated_at").eq("id", id).single();
+      const { data: r } = await db.from("member_returns").select("id,club_id,status,public_reply,token_hash,user_id,updated_at").eq("id", id).single();
       if (!r || !recent(r.updated_at)) return new Response("old");
       const slug = await slugOf(r.club_id); if (!slug) return new Response("noclub");
       const { data: all = [] } = await db.from("push_devices").select("token,env,retour_hashes").eq("club_slug", slug).eq("role", "adherent") as any;
       const h = String(r.token_hash || "").toLowerCase();
       devices = (all || []).filter((d: any) => (d.retour_hashes || []).some((x: string) => String(x).toLowerCase() === h));
+      // Retour rattaché à un compte : tous les téléphones de ce compte, quel que soit le club affiché.
+      if (r.user_id) {
+        const { data: mine = [] } = await db.from("push_devices").select("token,env").eq("user_id", r.user_id) as any;
+        for (const d of (mine || [])) if (!devices.some((x) => x.token === d.token)) devices.push(d);
+      }
       if (r.status === "resolu") { title = "Votre retour a été traité"; body = r.public_reply ? "Le club vous a répondu : " + String(r.public_reply).slice(0, 120) : "Merci, le club a réglé le point signalé."; }
       else if (r.status === "pris_en_charge") { title = "Votre retour est pris en charge"; body = r.public_reply ? "Le club vous a répondu : " + String(r.public_reply).slice(0, 120) : "Le club s'en occupe."; }
       else if (r.public_reply) { title = "Le club a répondu à votre retour"; body = String(r.public_reply).slice(0, 140); }

@@ -14,9 +14,14 @@
   function retourTokens(){ try{ return (JSON.parse(ls('matsafe_fighter_v1')||'[]')||[]).filter(function(r){ return r&&r.token; }).map(function(r){ return r.token; }).slice(0,50); }catch(_){ return []; } }
   function send(token){
     var slug=ls('matsafe_club_slug'); if(!slug) return Promise.resolve();   // pas encore de salle choisie
-    return fetch(URL_+'/rest/v1/rpc/register_push_device',{ method:'POST', headers:{ apikey:ANON, Authorization:'Bearer '+ANON, 'Content-Type':'application/json' },
-      body:JSON.stringify({ p_token:token, p_slug:slug, p_role:GERANT?'gerant':'adherent', p_retour_tokens:GERANT?[]:retourTokens() }) }).catch(function(){});
+    // Adhérent connecté : le téléphone est rattaché à son compte (réponses reçues sur tous ses téléphones).
+    var A=window.MatSafeAccount, auth=(!GERANT && A && A.connected()) ? A.fresh().then(function(s){ return s.at; }, function(){ return ANON; }) : Promise.resolve(ANON);
+    return auth.then(function(bearer){
+      return fetch(URL_+'/rest/v1/rpc/register_push_device',{ method:'POST', headers:{ apikey:ANON, Authorization:'Bearer '+bearer, 'Content-Type':'application/json' },
+        body:JSON.stringify({ p_token:token, p_slug:slug, p_role:GERANT?'gerant':'adherent', p_retour_tokens:GERANT?[]:retourTokens() }) });
+    }).catch(function(){});
   }
+  document.addEventListener('matsafe:account', function(){ var t=ls(K_TOK); if(t) send(t); });
   var wired=false;
   function wire(){
     if(wired||!P) return; wired=true;
