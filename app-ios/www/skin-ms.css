@@ -229,3 +229,7 @@ body.ms-skin .edt-cal{background:var(--bg,#F2F0EC);margin-left:-20px;margin-righ
 /* Mes retours : statuts sans rouge (Envoyé gris, Pris en charge noir, Traité vert) ; interrupteur d'envoi retiré */
 body.ms-skin .rt-pill.read{background:#0A0A0A;color:#fff}
 .fbar-cgv[hidden]{display:none!important}
+
+/* Logo MATSAFE centré en haut de la capsule d'accueil (espace gérant) */
+body.ms-skin .hh-app.hh-app-logo{font-size:0;line-height:0;padding:0;margin-top:0;text-align:center}
+body.ms-skin .hh-app.hh-app-logo::before{content:'';display:block;margin:0 auto;width:70px;height:36px;background:url(logo-matsafe.png) center/contain no-repeat}
