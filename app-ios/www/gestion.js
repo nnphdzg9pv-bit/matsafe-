@@ -146,13 +146,15 @@
         + '<input class="g-inp" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 chiffres"></div>'
         + '<div class="fcard"><p class="flabel">Votre prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
         + '<div class="g-err" id="gAuthErr"></div>'
-        + '<div class="card list" style="margin-top:14px"><a class="lrow" href="gerant.html"><span class="lic">'+ICONS.access+'</span><span class="lt">Responsable du club ? Générer un code</span><span class="lch">'+ICH+'</span></a></div>';
+        + '<div class="card list" style="margin-top:14px"><button class="lrow" type="button" id="gJoinInv" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.access+'</span><span class="lt">Vous avez reçu une invitation par e-mail ? Rejoindre le club</span><span class="lch">'+ICH+'</span></button></div>'
+        + '<div class="card list" style="margin-top:10px"><a class="lrow" href="gerant.html"><span class="lic">'+ICONS.access+'</span><span class="lt">Responsable du club ? Générer un code</span><span class="lch">'+ICH+'</span></a></div>';
     openPanel('Accès gérant', html, on ? '' : '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
     if(on){
       $('gDeact').addEventListener('click', function(){ twoTap(this, 'Confirmer la désactivation', function(){ try{ A.reset(); }catch(_){ } toast('Appareil désactivé'); refreshHub(); openAccess(); }); });
       return;
     }
     var chosen=null;
+    var jb=$('gJoinInv'); if(jb) jb.addEventListener('click', openJoin);
     if(!A){ $('gAuthErr').textContent='Module indisponible.'; return; }
     A.context().then(function(r){
       var host=$('gMembers'); if(!host) return;
@@ -320,9 +322,22 @@
     var b={ action:action, slug:SLUG }; for(var k in (extra||{})) b[k]=extra[k];
     return A.callFunction('team-manage', b).then(function(r){ if(r && r.ok && r.body && r.body.ok) return r.body.members||[]; var er=new Error((r&&r.body&&r.body.error)||'http'); er.code=er.message; throw er; });
   }
+  // Variante qui renvoie toute la réponse (pour savoir si l'e-mail est parti).
+  function teamRaw(action, extra){
+    var b={ action:action, slug:SLUG }; for(var k in (extra||{})) b[k]=extra[k];
+    return A.callFunction('team-manage', b).then(function(r){ if(r && r.ok && r.body && r.body.ok) return r.body; var er=new Error((r&&r.body&&r.body.error)||'http'); er.code=er.message; throw er; });
+  }
+  function teamErr(x){
+    var c=String((x&&(x.code||x.message))||'');
+    if(c.indexOf('email_invalid')>=0) return 'Cette adresse e-mail ne semble pas valide.';
+    if(c.indexOf('already_invited')>=0) return 'Cette personne a déjà été invitée.';
+    if(c.indexOf('too_soon')>=0) return 'Invitation déjà renvoyée il y a moins d\'une minute.';
+    if(c.indexOf('too_many_sends')>=0) return 'Trop d\'envois pour cette invitation.';
+    return errText(x);
+  }
   function openTeam(){
-    openPanel('Équipe', '<p class="g-note">Les personnes qui valident les nettoyages. Leur prénom apparaît sur chaque validation, dans l\'onglet Hygiène.</p><div id="gTeam"><div class="g-empty">Chargement…</div></div>',
-      '<button class="fsend" id="gAddMember" type="button">Ajouter une personne</button>');
+    openPanel('Équipe', '<p class="g-note">Chaque membre a son propre accès. Vous pouvez retirer quelqu\'un à tout moment, sans toucher aux autres.</p><div id="gTeam"><div class="g-empty">Chargement…</div></div>',
+      '<button class="fsend" id="gAddMember" type="button">Inviter une personne</button>');
     $('gAddMember').addEventListener('click', openAddMember);
     team('list').then(renderTeam).catch(function(x){ var h=$('gTeam'); if(h) h.innerHTML='<div class="g-empty">'+e(errText(x))+'</div>'; });
   }
@@ -330,22 +345,103 @@
     var host=$('gTeam'); if(!host) return;
     if(!ms.length){ host.innerHTML='<div class="g-empty">Personne pour le moment.</div>'; return; }
     var me=member();
-    host.innerHTML=ms.map(function(m){ return '<div class="rt-card g-course"><div class="g-c-main"><div class="rt-date">'+e(m.name)+(me&&me.id===m.id?' <span class="rt-pill done" style="margin-left:6px">Toi</span>':'')+'</div><div class="rt-type" style="margin-top:3px">'+e(m.role||'Membre')+'</div></div>'
-      +(me&&me.id===m.id?'':'<button class="g-pbtn" type="button" data-rm="'+e(m.id)+'">Retirer</button>')+'</div>'; }).join('');
+    host.innerHTML=ms.map(function(m){
+      var mine=me&&me.id===m.id;
+      var pill = mine ? '<span class="rt-pill done" style="margin-left:6px">Vous</span>'
+        : m.status==='active' ? '<span class="rt-pill done" style="margin-left:6px">Actif</span>'
+        : m.status==='invited' ? '<span class="rt-pill sent" style="margin-left:6px">Invitation envoyée</span>' : '';
+      var sub = e(m.role||'Membre') + (m.email ? ' · <span style="text-transform:none;letter-spacing:0">'+e(m.email)+'</span>' : '');
+      var btn = mine ? '' : (m.status==='invited'
+        ? '<button class="g-pbtn" type="button" data-rs="'+e(m.id)+'">Renvoyer</button>'
+        : '<button class="g-pbtn" type="button" data-rm="'+e(m.id)+'">Retirer</button>');
+      return '<div class="rt-card g-course"><div class="g-c-main" style="min-width:0"><div class="rt-date">'+e(m.name)+pill+'</div><div class="rt-type" style="margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+sub+'</div></div>'+btn+'</div>';
+    }).join('');
     host.querySelectorAll('[data-rm]').forEach(function(b){ b.addEventListener('click', function(){
       twoTap(b, 'Confirmer', function(){ team('remove',{ id:b.getAttribute('data-rm') }).then(function(ms2){ toast('Personne retirée'); renderTeam(ms2); }).catch(function(x){ toast(errText(x)); b.disabled=false; }); });
+    }); });
+    host.querySelectorAll('[data-rs]').forEach(function(b){ b.addEventListener('click', function(){
+      b.disabled=true;
+      teamRaw('resend',{ id:b.getAttribute('data-rs') }).then(function(r){ toast(r.mail==='sent'?'Invitation renvoyée':'Envoi impossible pour le moment'); renderTeam(r.members||[]); }).catch(function(x){ toast(teamErr(x)); b.disabled=false; });
     }); });
   }
   function openAddMember(){
     var role='Coach';
-    openPanel('Ajouter une personne', '<div class="fcard"><p class="flabel">Prénom</p><input class="g-inp" id="gMName" maxlength="40" placeholder="Prénom"></div>'
-      +'<div class="fcard"><p class="flabel">Rôle</p><div class="chips" id="gMRole">'+ROLES.map(function(r){ return '<button class="chip-b'+(r===role?' on':'')+'" type="button" data-r="'+e(r)+'">'+e(r)+'</button>'; }).join('')+'</div></div><div class="g-err" id="gMErr"></div>',
-      '<button class="fsend" id="gMSave" type="button">Ajouter à l\'équipe</button>');
+    openPanel('Inviter une personne', '<div class="fcard"><p class="flabel">Prénom</p><input class="g-inp" id="gMName" maxlength="40" placeholder="Prénom" autocomplete="off"></div>'
+      +'<div class="fcard"><p class="flabel">E-mail</p><input class="g-inp" id="gMEmail" type="email" maxlength="160" placeholder="prenom@exemple.fr" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></div>'
+      +'<div class="fcard"><p class="flabel">Rôle</p><div class="chips" id="gMRole">'+ROLES.map(function(r){ return '<button class="chip-b'+(r===role?' on':'')+'" type="button" data-r="'+e(r)+'">'+e(r)+'</button>'; }).join('')+'</div></div>'
+      +'<p class="g-note" id="gMNote">La personne reçoit un e-mail de MatSafe. Elle crée son accès en 1 minute, avec un code reçu par e-mail. Aucun code de club à partager.</p><div class="g-err" id="gMErr"></div>',
+      '<button class="fsend" id="gMSave" type="button">Envoyer l\'invitation</button>');
     $('gMRole').querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){ $('gMRole').querySelectorAll('.chip-b').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); role=b.getAttribute('data-r'); }); });
     $('gMSave').addEventListener('click', function(){
-      var btn=this, n=($('gMName').value||'').trim(); if(!n){ $('gMErr').textContent='Indiquez un prénom.'; return; }
-      btn.disabled=true;
-      team('add',{ name:n, role:role }).then(function(){ toast(n+' ajouté à l\'équipe'); openTeam(); }).catch(function(x){ btn.disabled=false; $('gMErr').textContent=errText(x); });
+      var btn=this, n=($('gMName').value||'').trim(), em=($('gMEmail').value||'').trim();
+      if(!n){ $('gMErr').textContent='Indiquez un prénom.'; return; }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ $('gMErr').textContent='Indiquez une adresse e-mail valide.'; return; }
+      btn.disabled=true; $('gMErr').textContent='';
+      teamRaw('invite',{ name:n, email:em, role:role }).then(function(r){
+        if(r.mail==='sent') toast('Invitation envoyée à '+n);
+        else if(r.mail==='existing') toast(n+' a déjà un compte MatSafe : il peut rejoindre depuis l\'app (Accès gérant).');
+        else toast(n+' ajouté à l\'équipe. L\'e-mail n\'a pas pu partir : utilisez « Renvoyer ».');
+        openTeam();
+      }).catch(function(x){ btn.disabled=false; $('gMErr').textContent=teamErr(x); });
+    });
+  }
+
+  /* ====================================================================
+     5 bis. REJOINDRE UN CLUB — invitation reçue par e-mail
+     Étape 1 : l'adresse invitée reçoit un code (Supabase Auth, sans création de compte).
+     Étape 2 : le code prouve l'adresse ; team-join relie CET appareil au membre invité.
+     ==================================================================== */
+  function authApi(path, body){
+    var C=A.config;
+    return fetch(C.url+'/auth/v1'+path, { method:'POST', headers:{ 'apikey':C.publishableKey, 'Content-Type':'application/json' }, body:JSON.stringify(body||{}) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var er=new Error(j.error_code||j.msg||j.error||('http_'+r.status)); er.code=er.message; throw er; } return j; }); });
+  }
+  function joinErr(x){
+    var c=String((x&&(x.code||x.message))||'').toLowerCase();
+    if(c.indexOf('no_invitation')>=0 || c.indexOf('otp_disabled')>=0 || c.indexOf('signups not allowed')>=0 || c.indexOf('user_not_found')>=0) return 'Aucune invitation pour cette adresse. Vérifiez l\'e-mail utilisé par votre club.';
+    if(c.indexOf('otp_expired')>=0 || c.indexOf('invalid')>=0 || c.indexOf('token')>=0) return 'Code incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau.';
+    if(c.indexOf('rate')>=0 || c.indexOf('over_email')>=0 || c.indexOf('429')>=0) return 'Trop de demandes. Réessayez dans quelques minutes.';
+    return 'Connexion impossible. Réessayez dans un instant.';
+  }
+  function openJoin(){
+    openPanel('Rejoindre votre club', '<div class="fcard"><p class="flabel">Invitation</p><p class="g-note" style="margin:0">Indiquez l\'adresse e-mail à laquelle votre club vous a invité. Nous vous envoyons un code pour la confirmer.</p></div>'
+      +'<div class="fcard"><p class="flabel">E-mail</p><input class="g-inp" id="gJEmail" type="email" maxlength="160" placeholder="prenom@exemple.fr" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></div><div class="g-err" id="gJErr"></div>',
+      '<button class="fsend" id="gJSend" type="button">Recevoir un code</button>');
+    $('gJSend').addEventListener('click', function(){
+      var btn=this, em=($('gJEmail').value||'').trim().toLowerCase();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ $('gJErr').textContent='Indiquez une adresse e-mail valide.'; return; }
+      btn.disabled=true; $('gJErr').textContent='Envoi…';
+      authApi('/otp',{ email:em, create_user:false }).then(function(){ openJoinCode(em); }).catch(function(x){ btn.disabled=false; $('gJErr').textContent=joinErr(x); });
+    });
+  }
+  function openJoinCode(em){
+    openPanel('Rejoindre votre club', '<div class="fcard"><p class="flabel">Code reçu par e-mail</p><p class="g-note">Nous venons d\'envoyer un code à '+e(em)+'.</p>'
+      +'<input class="g-inp" id="gJCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" style="letter-spacing:.3em;text-align:center;font-size:20px"></div>'
+      +'<div class="g-err" id="gJErr"></div><button class="g-pbtn" type="button" id="gJAgain" style="margin-top:6px">Renvoyer un code</button>',
+      '<button class="fsend" id="gJGo" type="button">Rejoindre le club</button>');
+    $('gJAgain').addEventListener('click', function(){ var b=this; b.disabled=true; authApi('/otp',{ email:em, create_user:false }).then(function(){ toast('Nouveau code envoyé'); setTimeout(function(){ b.disabled=false; }, 60000); }).catch(function(x){ b.disabled=false; $('gJErr').textContent=joinErr(x); }); });
+    $('gJGo').addEventListener('click', function(){
+      var btn=this, code=(($('gJCode')||{}).value||'').replace(/\s+/g,'');
+      if(!code){ $('gJErr').textContent='Entrez le code reçu par e-mail.'; return; }
+      btn.disabled=true; $('gJErr').textContent='Vérification…';
+      var emailAt=null;
+      authApi('/verify',{ type:'email', email:em, token:code }).then(function(j){
+        emailAt=j&&j.access_token; if(!emailAt) throw new Error('token');
+        return A.callFunction('team-join',{ emailToken:emailAt });
+      }).then(function(r){
+        // La session e-mail ne sert qu'à prouver l'adresse : on la ferme aussitôt.
+        try{ fetch(A.config.url+'/auth/v1/logout',{ method:'POST', headers:{ 'apikey':A.config.publishableKey, 'Authorization':'Bearer '+emailAt } }).catch(function(){}); }catch(_){ }
+        if(!(r && r.ok && r.body && r.body.ok)){ var er=new Error((r&&r.body&&r.body.error)||'http'); er.code=er.message; throw er; }
+        var c=r.body.club||{}, changed=false;
+        try{
+          if(c.slug && c.slug!==localStorage.getItem('matsafe_club_slug')){ localStorage.setItem('matsafe_club_slug', c.slug); changed=true; }
+          if(c.name) localStorage.setItem('matsafe_club_name', c.name);
+          localStorage.setItem('matsafe_club_chosen','1');
+        }catch(_){ }
+        toast('Bienvenue'+(r.body.member&&r.body.member.name?(' '+r.body.member.name):'')+' — appareil relié au club');
+        if(changed){ setTimeout(function(){ location.reload(); }, 900); return; }
+        A.context().then(function(){ refreshHub(); var f=pendingAfterAuth; pendingAfterAuth=null; if(f) f(); else closePanel(); }).catch(function(){ refreshHub(); closePanel(); });
+      }).catch(function(x){ btn.disabled=false; $('gJErr').textContent=joinErr(x); });
     });
   }
 
