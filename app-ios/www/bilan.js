@@ -105,10 +105,20 @@
       var card=document.createElement('button'); card.type='button'; card.id='blCard';
       card.innerHTML='<i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i><span><b>Bilan '+de(lm)+'</b><small>'+until+'</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
       view.insertBefore(card, view.firstChild);
-      card.addEventListener('click', function(){ open(-1); });
+      card.addEventListener('click', function(){ openPdf(-1); });
     }
     if(window.msNewsKeys) msNewsKeys('bl',[iso(firstOf(-1))]);   // pastille rouge sur la cloche tant que non vu
   }
 
-  window.MatSafeBilan={ open:open };
+  // Le compte rendu du mois s'ouvre en PDF (fonction monthly-report), à la place de l'écran ci-dessus.
+  function openPdf(off){
+    var d=firstOf(off==null?-1:off);
+    var url=URL_+'/functions/v1/monthly-report?club='+encodeURIComponent(slug())+'&month='+iso(d).slice(0,7);
+    var C=window.Capacitor, B=null;
+    try{ if(C&&C.isNativePlatform&&C.isNativePlatform()) B=(C.Plugins&&C.Plugins.Browser)||(C.registerPlugin&&C.registerPlugin('Browser')); }catch(_){}
+    if(B&&B.open){ B.open({ url:url, presentationStyle:'popover' }).catch(function(){ open(off); }); return; }
+    var w=null; try{ w=window.open(url,'_blank'); }catch(_){}
+    if(!w) open(off);
+  }
+  window.MatSafeBilan={ open:openPdf };
 })();
