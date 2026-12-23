@@ -11,7 +11,7 @@ const SRC = {
   bold: CDN + "@fontsource/archivo@5.3.1/files/archivo-latin-800-normal.woff",
   semi: CDN + "@fontsource/ibm-plex-sans@5.3.1/files/ibm-plex-sans-latin-600-normal.woff",
   regular: CDN + "@fontsource/ibm-plex-sans@5.3.1/files/ibm-plex-sans-latin-400-normal.woff",
-  logo: "https://nnphdzg9pv-bit.github.io/matsafe-/assets/logo-matsafe.png",
+  logo: "https://nnphdzg9pv-bit.github.io/matsafe-/assets/logo-matsafe-red.png",
 };
 let cache: any = null;
 async function assets() {
