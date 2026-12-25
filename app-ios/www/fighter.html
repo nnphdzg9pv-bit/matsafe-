@@ -434,6 +434,24 @@
     var sp=document.getElementById('setPhoto'); if(sp) sp.hidden=false;   // photo possible même sans inscription
   }catch(_){ } }
   paintHero(); window.msPaintHero=paintHero;
+  // Photo de profil : un appui l'agrandit en plein écran, un appui n'importe où la referme.
+  (function(){
+    var st=document.createElement('style');
+    st.textContent='.hh-photo{cursor:zoom-in;-webkit-tap-highlight-color:transparent}'
+      +'#phZoom{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(10,10,10,0);transition:background .22s ease;-webkit-tap-highlight-color:transparent}'
+      +'#phZoom.on{background:rgba(10,10,10,.9)}'
+      +'#phZoom img{width:min(78vw,340px);height:min(78vw,340px);border-radius:50%;object-fit:cover;box-shadow:0 0 0 4px #fff,0 30px 60px -20px rgba(0,0,0,.6);transform:scale(.4);opacity:0;transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease}'
+      +'#phZoom.on img{transform:scale(1);opacity:1}';
+    document.head.appendChild(st);
+    document.addEventListener('click', function(e){
+      var src=e.target && e.target.closest && e.target.closest('.hh-photo'); if(!src || !src.src) return;
+      var z=document.createElement('div'); z.id='phZoom'; z.setAttribute('role','dialog'); z.setAttribute('aria-label','Photo de profil');
+      var im=document.createElement('img'); im.src=src.src; im.alt='Photo de profil'; z.appendChild(im);
+      document.body.appendChild(z);
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ z.classList.add('on'); }); });
+      z.addEventListener('click', function(){ z.classList.remove('on'); setTimeout(function(){ z.remove(); }, 260); });
+    });
+  })();
   (function(){
     var bt=document.getElementById('setPhoto'), inp=document.getElementById('setPhotoIn'), rm=document.getElementById('setPhotoRm');
     if(bt&&inp) bt.addEventListener('click', function(){ inp.value=''; inp.click(); });
