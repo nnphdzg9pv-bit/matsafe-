@@ -123,6 +123,23 @@ Deno.serve(async (req) => {
       title = "Le bilan " + (/^[aeiouéè]/.test(m) ? "d’" : "de ") + m + " est disponible";
       body = "Nettoyages, points réglés : voyez ce que votre club a fait pour votre hygiène.";
       key = "monthly:" + club.id + ":" + prev.getFullYear() + "-" + (prev.getMonth() + 1); data = { go: "bilan" };
+    } else if (kind === "recap") {
+      // Récap du soir pour le gérant (pg_cron à 20 h et 21 h UTC) : envoyé seulement à 22 h, heure de Paris, une fois par jour.
+      const paris = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+      if (paris.getHours() !== 22) return new Response("notnow");
+      const { data: club } = await db.from("clubs").select("id,public_slug,active").eq("id", id).single();
+      if (!club || !club.active || !club.public_slug) return new Response("noclub");
+      const day = paris.getFullYear() + "-" + String(paris.getMonth() + 1).padStart(2, "0") + "-" + String(paris.getDate()).padStart(2, "0");
+      const { data: st } = await db.rpc("month_cleaning_stats", { p_club: club.id, p_from: day, p_to: day });
+      const row: any = Array.isArray(st) ? st[0] : st;
+      const planned = Number(row?.planned || 0), done = Number(row?.done || 0);
+      if (!planned) return new Response("nocourse");
+      ({ data: devices = [] } = await db.from("push_devices").select("token,env").eq("club_slug", club.public_slug).eq("role", "gerant") as any);
+      const miss = Math.max(0, planned - done);
+      title = "Hygiène du jour";
+      body = !miss ? "Tous les cours du jour ont un nettoyage validé."
+        : (done + (done > 1 ? " nettoyages validés" : " nettoyage validé") + " · " + miss + (miss > 1 ? " cours sans validation" : " cours sans validation") + " aujourd'hui");
+      key = "recap:" + club.id + ":" + day; data = { go: "hygiene" };
     } else return new Response("kind", { status: 400 });
 
     if (!devices || !devices.length) return new Response("nodevice");
