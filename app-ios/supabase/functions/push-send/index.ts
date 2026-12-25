@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
       ({ data: devices = [] } = await db.from("push_devices").select("token,env").eq("club_slug", club.public_slug).eq("role", "adherent") as any);
       const prev = new Date(paris.getFullYear(), paris.getMonth() - 1, 1);
       const m = MOIS[prev.getMonth()];
-      title = "Le bilan " + (/^[aeiouéè]/.test(m) ? "d’" : "de ") + m + " est disponible";
+      title = "Votre compte rendu du mois " + (/^[aeiouéè]/.test(m) ? "d’" : "de ") + m + " est disponible";
       body = "Nettoyages, points réglés : voyez ce que votre club a fait pour votre hygiène.";
       key = "monthly:" + club.id + ":" + prev.getFullYear() + "-" + (prev.getMonth() + 1); data = { go: "bilan" };
     } else if (kind === "recap") {
