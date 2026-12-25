@@ -801,5 +801,33 @@
   b.addEventListener('click', function(){ MatSafePush.enable().then(function(ok){ paint(ok); if(!ok) lt.textContent='Autorisez MatSafe dans Réglages › Notifications'; }); });
 })();
 </script>
+<script>
+/* Une seule fois, après le choix du club : proposer les notifications (compte rendu du mois,
+   cours annulés, réponses du club). Seulement si iOS n'a encore rien demandé. */
+(function(){
+  if(!window.MatSafePush || !MatSafePush.available) return;
+  var P=window.Capacitor.Plugins.PushNotifications;
+  function ls(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
+  if(!ls('matsafe_club_slug') || ls('matsafe_push_asked_a')) return;
+  setTimeout(function(){
+    P.checkPermissions().then(function(st){
+      if(st.receive!=='prompt' && st.receive!=='prompt-with-rationale') return;
+      try{ localStorage.setItem('matsafe_push_asked_a','1'); }catch(_){ }
+      var bd=document.createElement('div'); bd.className='sheet-backdrop'; bd.id='notifAsk';
+      bd.innerHTML='<div class="sheet" role="dialog" aria-label="Notifications"><span class="sheet-grip"></span>'
+        +'<h2 class="sheet-title">Restez informé</h2>'
+        +'<p class="sheet-sub">Recevez le compte rendu du mois de votre club, les cours annulés et les réponses du club à vos retours.</p>'
+        +'<button class="fsend" type="button" id="naYes" style="width:100%">Activer les notifications</button>'
+        +'<button type="button" id="naNo" style="display:block;width:100%;margin:12px 0 4px;padding:10px;border:0;background:none;font:inherit;font-weight:600;color:var(--muted);cursor:pointer">Plus tard</button></div>';
+      document.body.appendChild(bd);
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ bd.classList.add('on'); }); });
+      function close(){ bd.classList.remove('on'); setTimeout(function(){ bd.remove(); }, 300); }
+      bd.querySelector('#naYes').addEventListener('click', function(){ close(); MatSafePush.enable(); });
+      bd.querySelector('#naNo').addEventListener('click', close);
+      bd.addEventListener('click', function(e){ if(e.target===bd) close(); });
+    }).catch(function(){});
+  }, 1500);
+})();
+</script>
 </body>
 </html>
