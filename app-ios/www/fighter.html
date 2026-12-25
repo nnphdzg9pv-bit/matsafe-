@@ -201,7 +201,7 @@
         <p class="flabel">Votre message (facultatif)</p>
         <textarea class="ftext" id="rfMsg" rows="4" maxlength="600" placeholder="Un détail à préciser ? tatamis, vestiaires, douches, sanitaires…"></textarea>
       </div>
-      <p class="note" style="font-size:12px;color:var(--muted);text-align:center;line-height:1.5">Votre retour part directement au club, de façon anonyme. Aucune donnée personnelle n'est transmise.</p>
+      <p class="note" style="font-size:12px;color:var(--muted);text-align:center;line-height:1.5">Votre retour part au club de façon anonyme : le club ne sait pas qui l'envoie. Il peut vous répondre ici, dans « Mes retours ».</p>
     </div>
     <div class="fbar" id="rfBar">
       <div class="fbar-cgv" hidden><span class="t">Je transmets ce retour à mon club (anonyme)</span><button class="switch" id="rfSw" type="button" role="switch" aria-checked="false" aria-label="Transmettre au club"></button></div>
@@ -470,9 +470,10 @@
     {t:'Nettoyer et sécher ses gants', b:'Aérez et essuyez l’intérieur après chaque usage. Sortez-les du sac en rentrant et laissez-les sécher complètement. Un absorbeur d’humidité prolonge leur vie.'},
     {t:'Entretenir ses protège-tibias et protections', b:'Essuyez les surfaces au contact de la peau avec une lingette adaptée, puis laissez sécher à l’air. Évitez la machine si le fabricant le déconseille.'},
     {t:'Éviter de laisser du matériel humide dans le sac', b:'L’humidité + la chaleur = bactéries et champignons. Videz et ouvrez votre sac dès le retour, sortez tout le matériel et laissez-le respirer.'},
-    {t:'Nettoyer son sac, sa gourde et son protège-dents', b:'Rincez la gourde chaque jour, nettoyez le protège-dents à l’eau et dans sa boîte aérée, et aérez le sac régulièrement.'}
+    {t:'Nettoyer son sac, sa gourde et son protège-dents', b:'Rincez la gourde chaque jour, nettoyez le protège-dents à l’eau et dans sa boîte aérée, et aérez le sac régulièrement.'},
+    {t:'Se doucher juste après l’entraînement', b:'Douchez-vous dès la fin de la séance, à l’eau et au savon, sans attendre d’être rentré. Séchez bien les pieds et les plis de la peau, puis enfilez des vêtements propres.'}
   ];
-  var CARE_IC=['<path d="M8 3l4 5 4-5 4 3-2 4h-2v11H8V10H6L4 6z"/><path d="M12 8v13"/>','<path d="M7 11V8a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v5a4 4 0 0 1-4 4H9a2 2 0 0 1-2-2z"/><path d="M7 11H6a2 2 0 0 0 0 4h1"/><path d="M8 17v4h8v-4"/>','<path d="M8 3h8v9a4 4 0 0 1-8 0z"/><path d="M8 8h8"/><path d="M10 20h4"/>','<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>','<path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 12h8"/>'];
+  var CARE_IC=['<path d="M8 3l4 5 4-5 4 3-2 4h-2v11H8V10H6L4 6z"/><path d="M12 8v13"/>','<path d="M7 11V8a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v5a4 4 0 0 1-4 4H9a2 2 0 0 1-2-2z"/><path d="M7 11H6a2 2 0 0 0 0 4h1"/><path d="M8 17v4h8v-4"/>','<path d="M8 3h8v9a4 4 0 0 1-8 0z"/><path d="M8 8h8"/><path d="M10 20h4"/>','<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>','<path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 12h8"/>','<path d="M4 21V7a4 4 0 0 1 8 0"/><path d="M9 7h6"/><path d="M12 11v1M15 11v1M18 11v1M13 15v1M16 15v1M19 15v1M14 19v1M17 19v1"/>'];
   (function(){
     var host=document.getElementById('conseils'); if(!host) return;
     host.innerHTML=CARE_FICHES.map(function(f,fi){ return '<div class="acc-card"><button class="acc-h2" type="button"><span class="ai"><svg viewBox="0 0 24 24">'+(CARE_IC[fi]||'<path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/>')+'</svg></span><span class="at">'+esc(f.t)+'</span><span class="ac"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button><div class="acc-b">'+esc(f.b)+'</div></div>'; }).join('');
