@@ -87,6 +87,8 @@ Deno.serve(async (req) => {
     return json({ ok: true, members: await listMembers() });
   }
   if (action === "invite") {
+    // Envoi d'e-mails : réservé à un appareil activé pour ce club (ou admin), même en club ouvert.
+    if (!binding && !isAdmin) return json({ error: "activation_required" }, 403);
     const name = String(b.name || "").trim().slice(0, 60);
     const email = String(b.email || "").trim().toLowerCase().slice(0, 160);
     if (!name) return json({ error: "name_required" }, 400);
@@ -105,6 +107,8 @@ Deno.serve(async (req) => {
     return json({ ok: true, mail, members: await listMembers() });
   }
   if (action === "resend") {
+    // Envoi d'e-mails : réservé à un appareil activé pour ce club (ou admin), même en club ouvert.
+    if (!binding && !isAdmin) return json({ error: "activation_required" }, 403);
     if (!b.id) return json({ error: "id_required" }, 400);
     const { data: iv } = await svc.from("team_invitations").select("id, email, send_count, last_sent_at, accepted_at").eq("club_id", clubId).eq("member_id", b.id).is("revoked_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (!iv) return json({ error: "no_invitation" }, 404);
