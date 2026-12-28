@@ -66,6 +66,14 @@
 
       <p class="feat-h">En vedette</p>
       <div class="feat-scroll">
+        <!-- 2 · Dernier nettoyage — horloge à volets (dernier nettoyage validé du club, en direct) -->
+        <div class="feat-card flip-card2" style="--c:#14100F" id="cleanCard" role="button" tabindex="0" data-view-go="emploi" aria-label="Dernier nettoyage — voir le planning">
+          <div class="flip-stage">
+            <div class="flip-grp" id="flipH"></div>
+            <div class="flip-grp" id="flipM"></div>
+          </div>
+          <div class="flip-cap"><span class="live-dot" id="cleanDot" aria-hidden="true"></span><span id="cleanCap">Dernier nettoyage · —</span></div>
+        </div>
         <!-- 1 · Téléconsultation Kry (logo + lien/mentions inchangés) -->
         <div class="feat-card" style="--c:#8EE6C6">
           <div class="fc-top"><span class="fc-kry">kry</span></div>
@@ -74,14 +82,6 @@
             <a class="fc-btn" href="https://www.kry.fr/" target="_blank" rel="noopener">Consulter un médecin</a>
             <p class="fc-note">MatSafe ne fournit aucun avis médical et n'a pas accès à votre consultation. Kry est un service indépendant.</p>
           </div>
-        </div>
-        <!-- 2 · Dernier nettoyage — horloge à volets (dernier nettoyage validé du club, en direct) -->
-        <div class="feat-card flip-card2" style="--c:#14100F" id="cleanCard" role="button" tabindex="0" data-view-go="emploi" aria-label="Dernier nettoyage — voir le planning">
-          <div class="flip-stage">
-            <div class="flip-grp" id="flipH"></div>
-            <div class="flip-grp" id="flipM"></div>
-          </div>
-          <div class="flip-cap"><span class="live-dot" id="cleanDot" aria-hidden="true"></span><span id="cleanCap">Dernier nettoyage · —</span></div>
         </div>
         <!-- 3 · Faire un retour — « Avis clients » (typo bulle, rouge MatSafe) -->
         <!-- 3 · Avis — carte blanche (DA site : Archivo, icône fine rouge) -->
@@ -254,8 +254,9 @@
   }
   document.body.setAttribute('data-view','accueil');
   // Salle active (slug + nom) — issue du choix de salle ou du scan d'un QR de club.
+  try{ if(localStorage.getItem('matsafe_club_name')==='Le Cube Fight Club') localStorage.setItem('matsafe_club_name','Cube Fight Club'); }catch(_){ }
   var CLUB_SLUG=(function(){ try{ return localStorage.getItem('matsafe_club_slug')||'demo-matsafe'; }catch(_){ return 'demo-matsafe'; } })();
-  function prettyClub(s){ if(s==='demo-matsafe') return 'Salle de démo MatSafe'; if(s==='cube-fight-club') return 'Le Cube Fight Club'; return s.replace(/[-_]+/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase();}); }
+  function prettyClub(s){ if(s==='demo-matsafe') return 'Salle de démo MatSafe'; if(s==='cube-fight-club') return 'Cube Fight Club'; return s.replace(/[-_]+/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase();}); }
   var CLUB_NAME=(function(){ try{ return localStorage.getItem('matsafe_club_name')||prettyClub(CLUB_SLUG); }catch(_){ return 'Salle de démo MatSafe'; } })();
   (function(){ document.querySelectorAll('.plan-club').forEach(function(e){ e.textContent=CLUB_NAME; }); var cc=document.querySelector('.cc-nm'); if(cc) cc.textContent=CLUB_NAME; })();
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ show(t.getAttribute('data-go')); }); });
@@ -589,7 +590,7 @@
       var cx=[]; data.days.forEach(function(d){ (d.courses||[]).forEach(function(c){ if(c.cancelled) cx.push((d.iso||d.name)+'|'+c.t); }); }); newsKeys('cx', cx);
       if(typeof renderList==='function'){ renderList.now=true; renderList(); renderList.now=false; }
       paintNext();
-      var ws=document.getElementById('edtWeekStat'); if(ws && data.week && data.week.expected){ ws.hidden=false; ws.innerHTML='Cette semaine : <b style="color:var(--ink)">'+data.week.done+' nettoyage'+(data.week.done>1?'s':'')+' validé'+(data.week.done>1?'s':'')+'</b> sur '+data.week.expected+' cours'; }
+      var ws=document.getElementById('edtWeekStat'); if(ws && data.week && data.week.expected){ ws.hidden=false; ws.innerHTML='Cette semaine : <b style="color:var(--ink)">'+data.week.done+' nettoyage'+(data.week.done>1?'s':'')+' validé'+(data.week.done>1?'s':'')+'</b>'; }
     }).catch(function(){});
   }
   loadPlanning();
@@ -731,7 +732,10 @@
 
     var LAST=null, first=true;
     function capText(){ return 'Dernier nettoyage · '+(LAST.zone?LAST.zone+' · ':'')+agoText(LAST.date, LAST.time); }
-    function flipCard(on){ var c=capEl&&capEl.closest('.feat-card'); if(c && c.hidden===on){ c.hidden=!on; if(typeof eqFeatBots==='function') eqFeatBots(); } }
+    var userScrolled=false; (function(){ var sc=document.querySelector('.feat-scroll'); if(sc) sc.addEventListener('touchstart', function(){ userScrolled=true; }, { passive:true, once:true }); })();
+    function flipCard(on){ var c=capEl&&capEl.closest('.feat-card'); if(c && c.hidden===on){ c.hidden=!on; if(typeof eqFeatBots==='function') eqFeatBots();
+      // La carte « Dernier nettoyage » est la première du carrousel : quand elle apparaît, on revient au début (sinon le navigateur garde Kry à l'écran).
+      if(on && !userScrolled){ var sc=c.parentNode; if(sc) sc.scrollLeft=0; } } }
     function render(animate){
       if(LAST && LAST.time){
         setClock(LAST.time, animate && !reduce);

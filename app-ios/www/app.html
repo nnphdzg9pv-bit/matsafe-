@@ -169,8 +169,9 @@
 <script src="offline.js"></script>
 <script>
   // Club actif (même choix que l'espace adhérent) — données réelles du serveur MatSafe.
+  try{ if(localStorage.getItem('matsafe_club_name')==='Le Cube Fight Club') localStorage.setItem('matsafe_club_name','Cube Fight Club'); }catch(_){ }
   var CLUB_SLUG=(function(){ try{ return localStorage.getItem('matsafe_club_slug')||'demo-matsafe'; }catch(_){ return 'demo-matsafe'; } })();
-  var CLUB_NAME=(function(){ try{ return localStorage.getItem('matsafe_club_name')||(CLUB_SLUG==='cube-fight-club'?'Le Cube Fight Club':'Salle de démo MatSafe'); }catch(_){ return 'Salle de démo MatSafe'; } })();
+  var CLUB_NAME=(function(){ try{ return localStorage.getItem('matsafe_club_name')||(CLUB_SLUG==='cube-fight-club'?'Cube Fight Club':'Salle de démo MatSafe'); }catch(_){ return 'Salle de démo MatSafe'; } })();
   var IS_DEMO=(CLUB_SLUG==='demo-matsafe');
   var SRV={ url:'https://enhyrejspgjywnqgmoth.supabase.co',
     anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuaHlyZWpzcGdqeXducWdtb3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTgzNzgsImV4cCI6MjEwNTYzNDM3OH0.W0TDwJVB4hF7Xs0MmZGa0SRDq130lQUv4aCNGe_lAfo' };

@@ -126,7 +126,7 @@
     .then(function(h){
       if(!h) return;
       var w=h.week||{}, last=h.lastValidated;
-      document.getElementById('lbWeek').textContent=(w.done||0)+(w.expected?(' / '+w.expected):'');
+      document.getElementById('lbWeek').textContent=String(w.done||0);
       if(last && last.date){
         var today=new Date().toLocaleDateString('fr-CA',{timeZone:'Europe/Paris'});
         var yest=new Date(Date.now()-864e5).toLocaleDateString('fr-CA',{timeZone:'Europe/Paris'});

@@ -13,7 +13,7 @@
 (function(){
   // Annuaire des salles labellisées du réseau. Ajouter une salle = ajouter une ligne.
   var REG = {
-    'cube-fight-club': { name:'Le Cube Fight Club',    clubId:'ffb26482-63c5-4ca2-b543-56907bcedaa4', enrollZone:'f96271edff10494cbf325095d50ced74' },
+    'cube-fight-club': { name:'Cube Fight Club',    clubId:'ffb26482-63c5-4ca2-b543-56907bcedaa4', enrollZone:'f96271edff10494cbf325095d50ced74' },
     'demo-matsafe':    { name:'Salle de démo MatSafe', clubId:'dbb78756-06aa-4908-b7fc-0f50bc04cdd2', enrollZone:'demo-matsafe-tatami-0001' }
   };
   var slug = 'cube-fight-club';
