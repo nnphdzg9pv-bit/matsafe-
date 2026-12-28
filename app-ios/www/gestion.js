@@ -441,7 +441,18 @@
         toast('Bienvenue'+(r.body.member&&r.body.member.name?(' '+r.body.member.name):'')+' — appareil relié au club');
         if(changed){ setTimeout(function(){ location.reload(); }, 900); return; }
         A.context().then(function(){ refreshHub(); var f=pendingAfterAuth; pendingAfterAuth=null; if(f) f(); else closePanel(); }).catch(function(){ refreshHub(); closePanel(); });
-      }).catch(function(x){ btn.disabled=false; $('gJErr').textContent=joinErr(x); });
+      }).catch(function(x){
+        btn.disabled=false;
+        var msg=joinErr(x);
+        // Le code a déjà été utilisé : il ne resservira pas.
+        if(emailAt){
+          var c=String((x&&(x.code||x.message))||'').toLowerCase();
+          if(c.indexOf('no_invitation')>=0){ openJoin(); var ie=$('gJEmail'); if(ie) ie.value=em; $('gJErr').textContent=msg; return; }
+          var ci=$('gJCode'); if(ci) ci.value='';
+          msg+=' Demandez un nouveau code.';
+        }
+        $('gJErr').textContent=msg;
+      });
     });
   }
 
