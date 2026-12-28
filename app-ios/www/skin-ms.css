@@ -233,3 +233,13 @@ body.ms-skin .rt-pill.read{background:#0A0A0A;color:#fff}
 /* Logo MATSAFE centré en haut de la capsule d'accueil (espace gérant) */
 body.ms-skin .hh-app.hh-app-logo{font-size:0;line-height:0;padding:0;margin-top:0;text-align:center}
 body.ms-skin .hh-app.hh-app-logo::before{content:'';display:block;margin:0 auto;width:70px;height:36px;background:url(logo-matsafe.png) center/contain no-repeat}
+
+/* Accueil adhérent : logo MATSAFE centré, cloche à gauche et réglages à droite ;
+   « Bonjour » centré sans photo, photo + « Bonjour » alignés à gauche avec photo. */
+body.ms-skin .home-hero.hh-center .hh-app.hh-app-logo::before{width:92px}
+body.ms-skin .home-hero.hh-center .hh-actions{left:12px;right:12px;justify-content:space-between;pointer-events:none}
+body.ms-skin .home-hero.hh-center .hh-actions .rbtn{pointer-events:auto}
+body.ms-skin .home-hero.hh-center .hh-row{justify-content:center}
+body.ms-skin .home-hero.hh-center .hh-title{text-align:center;width:100%}
+body.ms-skin .home-hero.hh-center.has-photo .hh-row{justify-content:flex-start;margin-top:14px}
+body.ms-skin .home-hero.hh-center.has-photo .hh-title{text-align:left;width:auto}
