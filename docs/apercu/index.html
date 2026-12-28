@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F2F0EC">
+<title>MatSafe</title>
+<link rel="stylesheet" href="barlow.css">
+<link rel="stylesheet" href="app.css">
+<!-- Routeur : si un espace est déjà mémorisé sur l'appareil, on l'ouvre directement.
+     Sinon, on affiche le choix d'espace (ci-dessous). -->
+<script>
+  (function(){ try{
+    // Tant qu'aucun espace n'a été choisi DANS CETTE VERSION, on affiche le choix
+    // (même si un rôle d'une ancienne version traîne sur l'appareil).
+    if(localStorage.getItem('matsafe_space_chosen')!=='1') return;
+    var r=localStorage.getItem('matsafe_app_role');
+    if(r==='adherent'){ location.replace('fighter.html'); }
+    else if(r==='staff'){ location.replace('app.html'); }
+  }catch(_){ } })();
+</script>
+<style>
+  html,body{height:100%}
+  body{margin:0;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  .splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;
+    padding:var(--safe-t) 0 var(--safe-b)}
+  .splash picture{display:block;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .splash-logo{width:min(66vw,300px);height:auto;display:block;animation:logoIn .7s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes logoIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+  body.open .splash picture{transform:translateY(-14vh) scale(.86)}
+  .hint{position:fixed;left:50%;bottom:calc(var(--safe-b) + 22px);width:46px;height:5px;margin-left:-23px;border-radius:5px;
+    background:var(--muted);opacity:.55;animation:pulse 1.8s ease-in-out 1s infinite;transition:opacity .2s}
+  @keyframes pulse{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:.75;transform:translateY(-4px)}}
+  body.open .hint{opacity:0;animation:none}
+  .veil{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .3s}
+  body.open .veil{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-radius:26px 26px 0 0;
+    padding:12px 20px calc(var(--safe-b) + 22px);transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 -12px 40px -20px rgba(0,0,0,.35)}
+  body.open .sheet,body.ready .sheet{transform:none}
+  body.ready .splash picture{transform:translateY(-10vh) scale(.9)}
+  body.ready .hint,body.ready .grab{display:none}
+  body.ready .veil{display:none}
+  .grab{width:38px;height:5px;border-radius:5px;background:rgba(22,23,24,.15);margin:0 auto 18px}
+  .go{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box;width:100%;height:54px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;margin:0 0 12px}
+  .go.primary{background:var(--accent);color:#fff;border:0}
+  .go.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent);margin:0}
+  .go:active{transform:scale(.99)}
+  @media (prefers-color-scheme:dark){ .sheet{background:#1E1F21} .grab{background:rgba(255,255,255,.2)} }
+  @media (prefers-reduced-motion:reduce){ .splash-logo,.hint{animation:none} .splash picture,.sheet,.veil{transition:none} }
+</style>
+<style>html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}</style>
+</head>
+<body>
+  <div class="splash" id="splash" role="button" tabindex="0" aria-label="Entrer dans MATSAFE">
+    <picture>
+      <source srcset="logo-matsafe-white.png" media="(prefers-color-scheme: dark)">
+      <img class="splash-logo" src="logo-matsafe.png" alt="MATSAFE" width="707" height="465">
+    </picture>
+  </div>
+  <div class="hint" aria-hidden="true"></div>
+  <div class="veil" id="veil"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="Choisir votre espace" aria-hidden="true">
+    <div class="grab"></div>
+    <a class="go primary" href="fighter.html" data-role="adherent" data-go="fighter.html">Je suis adhérent</a>
+    <a class="go ghost" href="app.html" data-role="staff" data-go="app.html">Je suis coach ou gérant</a>
+  </div>
+<script>
+(function(){
+  var body=document.body, sheet=document.getElementById('sheet');
+  // Tout premier lancement : le logo, puis la cinématique « Trouve ton club ».
+  var first=false; try{ first=localStorage.getItem('matsafe_intro_done')!=='1' && localStorage.getItem('matsafe_space_chosen')!=='1'; }catch(_){ }
+  try{ window.__trace&&__trace('first='+first+' intro='+localStorage.getItem('matsafe_intro_done')+' space='+localStorage.getItem('matsafe_space_chosen')+' role='+localStorage.getItem('matsafe_app_role')+' club='+localStorage.getItem('matsafe_club_chosen')); }catch(_){ }
+  if(first){
+    var went=false; function goIntro(){ if(went) return; went=true; try{ localStorage.setItem('matsafe_intro_done','1'); }catch(_){ } body.style.transition='opacity .45s'; body.style.opacity='0'; setTimeout(function(){ location.replace('choisir-club.html?intro=1'); },420); }
+    setTimeout(goIntro, 1900);
+    document.getElementById('splash').addEventListener('click', goIntro);
+    return;
+  }
+  // Le panneau « Je suis adhérent / Je suis coach ou gérant » sort tout seul du bas, sans geste à faire.
+  setTimeout(function(){ body.classList.add('ready'); }, 650);
+  function open(){ try{ window.__trace&&__trace('open'); }catch(_){ } body.classList.add('open'); sheet.setAttribute('aria-hidden','false'); }
+  function close(){ body.classList.remove('open'); sheet.setAttribute('aria-hidden','true'); }
+  document.getElementById('splash').addEventListener('click', open);
+  document.getElementById('splash').addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+  document.getElementById('veil').addEventListener('click', close);
+  // Balayage vers le haut : ouvre ; vers le bas sur le panneau : ferme.
+  var y0=null;
+  document.addEventListener('touchstart', function(e){ y0=e.touches[0].clientY; }, {passive:true});
+  document.addEventListener('touchend', function(e){ if(y0==null) return; var dy=e.changedTouches[0].clientY-y0; y0=null;
+    if(dy<-40 && !body.classList.contains('open')) open(); else if(dy>60 && body.classList.contains('open')) close(); }, {passive:true});
+  document.querySelectorAll('.go[data-role]').forEach(function(b){
+    b.addEventListener('click', function(e){
+      try{ window.__trace&&__trace('btn '+b.getAttribute('data-role')); }catch(_){ }
+      try{ localStorage.setItem('matsafe_app_role', b.getAttribute('data-role')); localStorage.setItem('matsafe_space_chosen','1'); }catch(_){ }
+      var go=b.getAttribute('data-go');
+      if(b.getAttribute('data-role')==='adherent'){ var chosen=null; try{ chosen=localStorage.getItem('matsafe_club_chosen'); }catch(_){ } if(chosen!=='1') go='choisir-club.html'; }
+      e.preventDefault();
+      try{ location.replace(go); }catch(_){ location.href=go; }
+    });
+  });
+})();
+</script>
+</body>
+</html>
