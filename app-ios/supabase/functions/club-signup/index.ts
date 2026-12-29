@@ -24,9 +24,10 @@ function slugify(s: string) {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "salle";
 }
 async function sendMail(to: string, subject: string, html: string) {
-  const client = new SMTPClient({ connection: { hostname: env("SMTP_HOST"), port: Number(Deno.env.get("SMTP_PORT") || 465), tls: true,
-    auth: { username: env("SMTP_USER"), password: env("SMTP_PASS") } } });
-  try { await client.send({ from: `MatSafe <${env("SMTP_USER")}>`, to, subject, html }); } finally { await client.close(); }
+  const user = Deno.env.get("SMTP_USER") || "contact@matsafe.fr";
+  const client = new SMTPClient({ connection: { hostname: Deno.env.get("SMTP_HOST") || "smtp.zoho.eu", port: Number(Deno.env.get("SMTP_PORT") || 465), tls: true,
+    auth: { username: user, password: env("SMTP_PASS") } } });
+  try { await client.send({ from: `MatSafe <${user}>`, to, subject, html }); } finally { await client.close(); }
 }
 const page = (title: string, msg: string) => new Response(
   `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
