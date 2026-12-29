@@ -250,12 +250,15 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     for (const k of oks) {
       const r = REF[k];
       const lines = wrap(clean(r[1], dispSet), F.d8, 9.6, CW - 46);
-      const h = lines.length * 12.5 + 9;
+      const note = String(A[k].note || "").trim();
+      const nLines = note ? wrap(clean(note), F.reg, 9.2, CW - 46) : [];
+      const h = lines.length * 12.5 + (nLines.length ? 2 + nLines.length * 12 : 0) + 9;
       ensure(h);
       page.drawCircle({ x: ML + 5, y: y + 3.2, size: 3.4, color: DOT[r[0]] || MUTED });
       text(k, ML + 14, y, F.d8, 9.6, INK);
       let yy = y;
       for (const l of lines) { text(l, ML + 46, yy, F.d8, 9.6, INK, 0.1); yy -= 12.5; }
+      if (nLines.length) { yy -= 1; for (const l of nLines) { text(l, ML + 46, yy, F.reg, 9.2, INK2); yy -= 12; } }
       y = yy - 9;
     }
   }

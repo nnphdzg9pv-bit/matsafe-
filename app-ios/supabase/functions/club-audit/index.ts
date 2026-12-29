@@ -114,7 +114,7 @@ function cleanAnswers(a: any, auditId: string) {
     const x = a && a[k]; if (!x) continue;
     const s = ["ok", "fix", "ko"].includes(x.s) ? x.s : null; if (!s) continue;
     const photos = Array.isArray(x.photos) ? x.photos.filter((v: any) => typeof v === "string" && v.startsWith(auditId + "/") && /^[0-9a-f-]{36}\/\d{2}-[0-9a-f]{10}\.jpg$/.test(v)).slice(0, 6) : [];
-    out[k] = { s, note: s === "ok" ? "" : clean(x.note, 1000), photos: s === "ok" ? [] : photos };
+    out[k] = { s, note: clean(x.note, 1000), photos: s === "ok" ? [] : photos }; // note facultative même si conforme
   }
   const c = clean(a && a._c && a._c.note, 2000); if (c) out._c = { note: c };
   return out;
@@ -220,7 +220,8 @@ Deno.serve(async (req) => {
     // Salle en attente de décision (une salle déjà labellisée garde son label).
     await db.from("clubs").update({ status: "audited" }).eq("id", au.club_id).in("status", ["candidate", "preparation", "corrective_action"]);
     const n = counts(answers);
-    const rows = KEYS.filter((k) => answers[k].s !== "ok").sort((x, y) => (answers[x].s === "ko" ? 0 : 1) - (answers[y].s === "ko" ? 0 : 1)).map((k) =>
+    const rank: Record<string, number> = { ko: 0, fix: 1, ok: 2 };
+    const rows = KEYS.filter((k) => answers[k].s !== "ok" || answers[k].note).sort((x, y) => rank[answers[x].s] - rank[answers[y].s]).map((k) =>
       `<tr><td style="padding:9px 10px 9px 0;border-top:1px solid #ECECE8;vertical-align:top;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COL[REF[k][0]]}"></span>&nbsp;<span style="font-size:12px;font-weight:700;color:#9A9D97">${k}</span></td>
        <td style="padding:9px 0;border-top:1px solid #ECECE8;font-size:14px;line-height:1.45;color:#161718"><b>${esc(cap(REF[k][1]))}</b><br><span style="color:#5C5F5B">${STATES[answers[k].s]}${answers[k].note ? " · " + br(answers[k].note) : ""}</span></td></tr>`).join("");
     const html = mail(
