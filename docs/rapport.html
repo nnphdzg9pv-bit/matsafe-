@@ -32,7 +32,7 @@
 (function(){
   'use strict';
   var FN = 'https://enhyrejspgjywnqgmoth.supabase.co/functions/v1/club-audit';
-  var d = new URLSearchParams(location.search).get('d') || '';
+  var Q = new URLSearchParams(location.search), d = Q.get('d') || '', rk = Q.get('r') || '', autoPdf = Q.get('pdf') === '1';
   var $ = function(id){ return document.getElementById(id); };
   var STATES = { ok:'Conforme', fix:'À corriger', ko:'Non conforme' };
   var VERDICTS = { ok:'Label recommandé', fix:'Corrections avant le label', ko:'Label déconseillé' };
@@ -41,7 +41,7 @@
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function api(body){
-    body.d = d;
+    if(d) body.d = d; else body.r = rk;
     return fetch(FN, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
   }
   function frDate(iso, withTime){
@@ -52,13 +52,14 @@
   function fail(t, m){ $('club').textContent = t; $('addr').textContent = m; }
   var ICON_PDF = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
 
-  if(!/^[a-f0-9]{64}$/.test(d)){ fail('Lien invalide', 'Ce lien n\u2019est pas valable.'); return; }
+  if(!/^[a-f0-9]{64}$/.test(d) && !/^[a-f0-9]{64}$/.test(rk)){ fail('Lien invalide', 'Ce lien n\u2019est pas valable.'); return; }
   load();
 
   function load(){
     api({ action:'report' }).then(function(r){
       if(!r || !r.ok){ fail('Lien invalide', 'Ce lien n\u2019est pas valable.'); return; }
       R = r; render();
+      if(autoPdf){ autoPdf = false; openPdf(true); }
     }).catch(function(){ fail('Connexion impossible', 'Vérifiez votre connexion puis rechargez la page.'); });
   }
 
@@ -75,8 +76,8 @@
       + '<p class="lead">' + esc([c.address, [c.postal, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')) + '</p>'
       + '<p class="meta">' + (R.submitted_at ? 'Audit du ' + esc(frDate(R.submitted_at)) : 'Audit en cours') + (R.auditor ? ' · ' + esc(R.auditor) : '') + '</p>'
       + '<div class="stats"><div class="stat"><b>' + n.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + n.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + n.ko + '</b><span>Non conformes</span></div></div>'
-      + '<button class="pbtn noprint" type="button" id="pdf" style="margin-top:16px">' + ICON_PDF + 'Enregistrer en PDF</button>';
-    $('pdf').onclick = function(){ window.print(); };
+      + (R.submitted_at ? '<button class="pbtn noprint" type="button" id="pdf" style="margin-top:16px">' + ICON_PDF + 'Compte rendu en PDF</button><p class="err" id="pdfErr"></p>' : '');
+    if($('pdf')) $('pdf').onclick = function(){ openPdf(false); };
 
     var h = '';
     h += '<div class="card"><span class="eb">Avis de l\u2019auditeur</span>'
@@ -109,6 +110,22 @@
     h += '<div class="sec">Décision</div><div class="card" id="dec"></div>';
     $('body').innerHTML = h;
     paintDecision();
+  }
+
+  // Compte rendu PDF : refait par le serveur (avec la décision si elle est prise), puis ouvert.
+  function openPdf(sameTab){
+    var b = $('pdf'); if(!b || b.disabled) return;
+    var w = null; if(!sameTab){ try{ w = window.open('', '_blank'); }catch(_){ w = null; } }
+    b.disabled = true; b.innerHTML = ICON_PDF + 'Préparation du PDF…'; $('pdfErr').textContent = '';
+    api({ action:'pdf' }).then(function(r){
+      b.disabled = false; b.innerHTML = ICON_PDF + 'Compte rendu en PDF';
+      if(!r || !r.ok || !r.url) throw new Error('pdf');
+      if(w && !w.closed){ w.location.href = r.url; } else { location.href = r.url; }
+    }).catch(function(){
+      if(w && !w.closed) w.close();
+      b.disabled = false; b.innerHTML = ICON_PDF + 'Compte rendu en PDF';
+      $('pdfErr').textContent = 'Le PDF n\u2019a pas pu être préparé. Réessayez dans un instant.';
+    });
   }
 
   function paintDecision(){
