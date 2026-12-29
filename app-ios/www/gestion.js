@@ -140,6 +140,7 @@
     var html = on
       ? '<div class="fcard"><p class="flabel">Cet appareil</p><p class="g-note" style="margin:0"><b>Activé pour '+e(m&&m.name||'un membre du club')+'</b><br>Vous pouvez annuler des cours, fermer le club, gérer les zones et l\'équipe.</p></div>'
         + '<button class="g-pbtn" type="button" id="gDeact">Désactiver cet appareil</button>'
+        + '<div class="card list" style="margin-top:14px"><button class="lrow" type="button" id="gNewSalle" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.building+'</span><span class="lt">Nouvelle salle ? Créer le compte de votre salle</span><span class="lch">'+ICH+'</span></button></div>'
       : (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
         + '<div class="fcard"><p class="flabel">Code d\'activation du club</p>'
         + '<p class="g-note">Le code à 6 chiffres est fourni par MatSafe au responsable du club. Il relie ce téléphone au club, une seule fois.</p>'
