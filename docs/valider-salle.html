@@ -50,7 +50,7 @@
       a==='valider' ? 'Le gérant sera prévenu par e-mail. La salle restera invisible des adhérents jusqu\u2019au label.'
                     : 'La demande sera refusée et le compte de la salle désactivé.');
     B.textContent = a==='valider' ? 'Valider la salle' : 'Refuser la demande';
-    if(a==='refuser') B.className='red';
+    B.className = a==='refuser' ? 'red' : '';
     B.onclick=function(){
       B.disabled=true;
       call(true).then(function(r2){
