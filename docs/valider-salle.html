@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="fonts.css">
+<title>MatSafe · Nouvelle salle</title>
+<style>
+  :root{--bg:#ECE9E2;--panel:#fff;--ink:#1C1A17;--mut:#6E675D;--line:#DAD6CD;--brand:#C83F32;
+    --disp:'Barlow Condensed',system-ui,sans-serif;--body:'Barlow',system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);display:flex;justify-content:center}
+  .wrap{width:100%;max-width:430px;padding:40px 22px}
+  .brand{font-family:var(--disp);font-weight:900;color:var(--brand);letter-spacing:.02em;font-size:26px;margin:0 0 22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+  h1{font-family:var(--disp);font-weight:800;text-transform:uppercase;font-size:28px;line-height:1;margin:0 0 10px}
+  p{margin:0;color:var(--mut);font-size:16px;line-height:1.45}
+  button{margin-top:20px;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-family:var(--body);font-size:17px;font-weight:600;cursor:pointer}
+  button.red{background:var(--brand)}
+  button:disabled{opacity:.5}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="brand">MATSAFE</p>
+  <div class="card">
+    <h1 id="t">Chargement…</h1>
+    <p id="m"></p>
+    <button id="go" class="hide" type="button"></button>
+  </div>
+</div>
+<script>
+(function(){
+  var FN='https://enhyrejspgjywnqgmoth.supabase.co/functions/v1/club-signup';
+  var q=new URLSearchParams(location.search), tk=q.get('t')||'', a=q.get('a')||'';
+  var T=document.getElementById('t'), M=document.getElementById('m'), B=document.getElementById('go');
+  function show(t,m){ T.textContent=t; M.textContent=m||''; }
+  function call(confirm){
+    return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'decide',t:tk,a:a,confirm:!!confirm})})
+      .then(function(r){ return r.json(); });
+  }
+  if(!/^[a-f0-9]{64}$/.test(tk) || (a!=='valider' && a!=='refuser')){ show('Lien invalide','Ce lien n\u2019est pas valable.'); return; }
+  call(false).then(function(r){
+    if(!r || !r.ok){ show('Lien invalide','Ce lien n\u2019est pas valable.'); return; }
+    if(r.state==='validated'){ show('Déjà validée', r.club+' a déjà été validée.'); return; }
+    if(r.state==='refused'){ show('Déjà refusée','La demande de '+r.club+' a déjà été refusée.'); return; }
+    show(a==='valider' ? 'Valider '+r.club+' ?' : 'Refuser '+r.club+' ?',
+      a==='valider' ? 'Le gérant sera prévenu par e-mail. La salle restera invisible des adhérents jusqu\u2019au label.'
+                    : 'La demande sera refusée et le compte de la salle désactivé.');
+    B.textContent = a==='valider' ? 'Valider la salle' : 'Refuser la demande';
+    if(a==='refuser') B.className='red';
+    B.onclick=function(){
+      B.disabled=true;
+      call(true).then(function(r2){
+        if(!r2 || !r2.ok){ B.disabled=false; show('Erreur','Réessayez dans un instant.'); return; }
+        B.className='hide';
+        if(r2.state==='validated') show('Salle validée', r2.club+' est validée. Le gérant a été prévenu par e-mail.');
+        else show('Demande refusée','La demande de '+r2.club+' est refusée.');
+      }).catch(function(){ B.disabled=false; show('Erreur','Réessayez dans un instant.'); });
+    };
+  }).catch(function(){ show('Erreur','Réessayez dans un instant.'); });
+})();
+</script>
+</body>
+</html>
