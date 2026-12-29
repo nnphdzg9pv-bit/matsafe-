@@ -4,8 +4,11 @@
 //        → salle « candidate » (invisible des adhérents), gérant rattaché, appareil relié, e-mail à MatSafe
 //   POST { action:"decide", t, a, confirm }               → page docs/valider-salle.html (lien reçu par MatSafe)
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import nodemailer from "npm:nodemailer@6.9.16";
 
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
+// Envoi d'e-mail après la réponse : la connexion SMTP est lente et ne doit pas bloquer l'app.
+const later = (p: Promise<unknown>) => { const q = p.catch((e) => console.error("mail", String(e))); try { EdgeRuntime?.waitUntil(q); } catch (_) { /* local */ } };
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const env = (n: string) => { const v = Deno.env.get(n); if (!v) throw new Error("missing " + n); return v; };
@@ -25,9 +28,9 @@ function slugify(s: string) {
 }
 async function sendMail(to: string, subject: string, html: string) {
   const user = Deno.env.get("SMTP_USER") || "contact@matsafe.fr";
-  const client = new SMTPClient({ connection: { hostname: Deno.env.get("SMTP_HOST") || "smtp.zoho.eu", port: Number(Deno.env.get("SMTP_PORT") || 465), tls: true,
-    auth: { username: user, password: env("SMTP_PASS") } } });
-  try { await client.send({ from: `MatSafe <${user}>`, to, subject, html }); } finally { await client.close(); }
+  const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.zoho.eu", port: Number(Deno.env.get("SMTP_PORT") || 465), secure: true,
+    auth: { user, pass: env("SMTP_PASS") } });
+  await tr.sendMail({ from: `MatSafe <${user}>`, to, subject, html });
 }
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -51,8 +54,8 @@ Deno.serve(async (req) => {
     if (a === "valider") {
       await db.from("clubs").update({ status: "preparation", validated_at: now }).eq("id", (sg as any).club_id).eq("status", "candidate");
       await db.from("club_signups").update({ validated_at: now }).eq("id", (sg as any).id);
-      try { await sendMail((sg as any).email, `${cname} est validée`,
-        `<p>Bonjour ${esc((sg as any).first_name)},</p><p>Le compte de <b>${esc(cname)}</b> est validé par MatSafe.</p><p>Prochaine étape : nous vous contactons pour organiser l'audit de la salle. La salle sera visible des adhérents dans l'app une fois labellisée.</p><p>L'équipe MatSafe</p>`); } catch (_) { /* best effort */ }
+      later(sendMail((sg as any).email, `${cname} est validée`,
+        `<p>Bonjour ${esc((sg as any).first_name)},</p><p>Le compte de <b>${esc(cname)}</b> est validé par MatSafe.</p><p>Prochaine étape : nous vous contactons pour organiser l'audit de la salle. La salle sera visible des adhérents dans l'app une fois labellisée.</p><p>L'équipe MatSafe</p>`));
       return json({ ok: true, state: "validated", club: cname });
     }
     await db.from("clubs").update({ active: false }).eq("id", (sg as any).club_id).eq("status", "candidate");
@@ -119,13 +122,12 @@ Deno.serve(async (req) => {
 
   const link = `https://nnphdzg9pv-bit.github.io/matsafe-/docs/valider-salle.html?t=${token}`;
   const btn = (a: string, l: string, bg: string) => `<a href="${link}&a=${a}" style="display:inline-block;background:${bg};color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px;font-weight:600;margin-right:8px">${l}</a>`;
-  try {
-    await sendMail(ADMIN_TO, `Nouvelle salle à valider : ${name}`,
+  later(sendMail(ADMIN_TO, `Nouvelle salle à valider : ${name}`,
       `<p><b>${esc(name)}</b><br>${esc(address)}, ${esc(postal)} ${esc(city)}</p>
        <p><b>Structure</b><br>${esc(legal)}<br>SIRET ${esc(siret)}<br>${esc(cmail)} · ${esc(cphone)}</p>
        <p><b>Gérant</b><br>${esc(first)} ${esc(last)}<br>${esc(email)}${phone ? " · " + esc(phone) : ""}</p>
-       <p>${btn("valider", "Valider la salle", "#111")}${btn("refuser", "Refuser", "#888")}</p>`);
-  } catch (_) { /* la demande est enregistrée même si l'e-mail échoue */ }
+       <p>${btn("valider", "Valider la salle", "#111")}${btn("refuser", "Refuser", "#888")}</p>`));
+
 
   return json({ ok: true, club: { id: clubId, name: (club as any).name, slug: (club as any).public_slug }, member: { id: (member as any).id, name: first } });
 });
