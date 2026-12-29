@@ -20,7 +20,7 @@
 </div>
 
 <div class="bar hide" id="bar"><div class="in">
-  <span class="cnt" id="cnt">0<small> / 17</small></span>
+  <span class="cnt"><span id="cnt">0<small id="cntN"> / 17</small></span><small class="sv" id="svb"></small></span>
   <button class="btn" id="next" type="button">Commencer</button>
 </div></div>
 
@@ -44,7 +44,9 @@
   var STATES = [['ok','Conforme'],['fix','À corriger'],['ko','Non conforme']];
   var VERDICTS = [['ok','Label recommandé'],['fix','Corrections avant le label'],['ko','Label déconseillé']];
   var $ = function(id){ return document.getElementById(id); };
-  var REF = {}, KEYS = [], A = {}, verdict = null, auditor = '', club = {}, saveT = null, saving = false, dirty = false, sent = false;
+  var REF = {}, KEYS = [], A = {}, URLS = {}, verdict = null, auditor = '', club = {};
+  var PEND = [], seq = 0;                       // photos pas encore arrivées sur le serveur
+  var saveT = null, saving = false, dirty = false, sent = false, ready = false;
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function api(body){
@@ -57,34 +59,73 @@
     var s = d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
     return withTime ? s + ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }) : s;
   }
-  function local(v){ try{ if(v === undefined) return JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.setItem(KEY, JSON.stringify(v)); }catch(_){ return null; } }
+  function hhmm(){ return new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }); }
+
+  /* ---------- Copie sur le téléphone : tout l'audit, à chaque changement ---------- */
+  function store(){
+    if(sent) return;
+    try{ localStorage.setItem(KEY, JSON.stringify({ v:2, pending:dirty, answers:A, urls:URLS, verdict:verdict, auditor:auditor, club:club, ref:REF, at:Date.now() })); }catch(_){ }
+  }
+  function readLocal(){ try{ return JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(_){ return null; } }
+  function norm(x){ return { s:x.s, note:x.note || '', photos:(x.photos || []).slice() }; }
+  function same(a, b){ return JSON.stringify(norm(a)) === JSON.stringify(norm(b)); }
+
+  // Réponses du serveur + copie du téléphone : aucune réponse n'est perdue.
+  function mergeLocal(L){
+    var la = L.answers || {}, changed = false;
+    KEYS.forEach(function(k){
+      var l = la[k]; if(!l || !l.s) return;
+      var s = A[k];
+      if(!s || !s.s || (L.pending && !same(s, l))){ A[k] = norm(l); changed = true; }
+    });
+    var lc = (la._c && la._c.note) || '', sc = (A._c && A._c.note) || '';
+    if(lc !== sc && (L.pending || !sc)){ A._c = { note: lc }; changed = true; }
+    if(L.pending && L.auditor != null && L.auditor !== auditor){ auditor = L.auditor; changed = true; }
+    if(L.verdict && L.verdict !== verdict && (L.pending || !verdict)){ verdict = L.verdict; changed = true; }
+    if(L.urls) Object.keys(L.urls).forEach(function(p){ if(!URLS[p]) URLS[p] = L.urls[p]; });
+    return changed;
+  }
+  function invalid(){ fail('Lien invalide', 'Ce lien d\u2019audit n\u2019est pas valable.'); }
   function fail(t, m){ $('club').textContent = t; $('addr').textContent = m; $('bar').classList.add('hide'); }
 
-  if(!/^[a-f0-9]{64}$/.test(tk)){ fail('Lien invalide', 'Ce lien d\u2019audit n\u2019est pas valable.'); return; }
+  if(!/^[a-f0-9]{64}$/.test(tk)){ invalid(); return; }
+  var L0 = readLocal();
 
   api({ action:'get' }).then(function(r){
-    if(!r || !r.ok){ fail('Lien invalide', 'Ce lien d\u2019audit n\u2019est pas valable.'); return; }
+    if(!r || !r.ok){ if(r && (r.httpStatus === 404 || r.httpStatus === 400)){ invalid(); return; } throw new Error('server'); }
     REF = r.ref || {}; KEYS = Object.keys(REF).sort(); club = r.club || {};
+    A = {}; URLS = {};
+    var S = r.answers || {};
+    KEYS.forEach(function(k){ var x = S[k]; if(!x || !x.s) return; A[k] = norm(x); (x.photos || []).forEach(function(p, i){ if(x.urls && x.urls[i]) URLS[p] = x.urls[i]; }); });
+    if(S._c && S._c.note) A._c = { note: S._c.note };
+    auditor = r.auditor || ''; verdict = r.verdict || null;
+    if(r.submitted_at){ try{ localStorage.removeItem(KEY); }catch(_){ } done(r.submitted_at); return; }
+    if(L0 && L0.answers && mergeLocal(L0)) dirty = true;
+    start();
+    if(dirty){ store(); queue(0); } else { store(); status('ok', true); }
+  }).catch(function(){
+    // Pas de réseau ou serveur indisponible : on reprend la copie du téléphone.
+    if(L0 && L0.ref && L0.answers){
+      REF = L0.ref; KEYS = Object.keys(REF).sort(); club = L0.club || {};
+      A = L0.answers || {}; URLS = L0.urls || {}; verdict = L0.verdict || null; auditor = L0.auditor || '';
+      dirty = !!L0.pending;
+      start(); status('off'); queue(8000);
+      return;
+    }
+    fail('Connexion impossible', 'Vérifiez votre connexion puis rechargez la page.');
+  });
+
+  function start(){
     $('club').textContent = club.name || 'Salle';
     $('addr').textContent = [club.address, [club.postal, club.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     document.title = 'MatSafe · Audit · ' + (club.name || '');
-    A = r.answers || {}; auditor = r.auditor || ''; verdict = r.verdict || null;
-    if(r.submitted_at){ done(r.submitted_at); return; }
-    var L = local();
-    if(L && L.pending){ A = L.answers || A; auditor = L.auditor != null ? L.auditor : auditor; verdict = L.verdict || verdict; dirty = true; }
-    else if(L && L.verdict && !verdict){ verdict = L.verdict; }
-    build();
-    if(dirty) queue(0);
-  }).catch(function(){
-    var L = local();
-    fail('Connexion impossible', 'Vérifiez votre connexion puis rechargez la page.' + (L && L.pending ? ' Vos réponses sont enregistrées sur ce téléphone.' : ''));
-  });
+    build(); ready = true;
+  }
 
   /* ---------- Formulaire ---------- */
   function build(){
     $('wrap').classList.add('has-bar');
-    var h = $('head');
-    h.insertAdjacentHTML('beforeend',
+    $('head').insertAdjacentHTML('beforeend',
         '<p class="lead" style="margin-top:12px">Pour chaque exigence, indiquez Conforme, À corriger ou Non conforme. En cas d\u2019écart, ajoutez une remarque et, si utile, une photo. Tout est enregistré au fur et à mesure.</p>'
       + '<label class="field"><span>Auditeur</span><input class="inp" id="aud" autocomplete="name" placeholder="Prénom Nom" value="' + esc(auditor) + '"></label>'
       + '<p class="meta">Audit du ' + esc(frDate()) + '</p>'
@@ -118,17 +159,17 @@
     $('body').innerHTML = html;
 
     KEYS.forEach(function(k){
-      var el = $('i' + k), a = A[k] || {};
+      var el = $('i' + k);
       el.querySelectorAll('.chip').forEach(function(b){
         b.addEventListener('click', function(){
-          var s = b.getAttribute('data-s'); A[k] = A[k] || { photos:[], urls:[] };
+          var s = b.getAttribute('data-s'); A[k] = A[k] || { photos:[] };
           A[k].s = s; paintItem(k); changed();
           if(s !== 'ok'){ var t = el.querySelector('textarea'); if(!t.value) setTimeout(function(){ t.focus(); }, 60); }
         });
       });
       var ta = el.querySelector('textarea');
-      ta.value = a.note || '';
-      ta.addEventListener('input', function(){ A[k] = A[k] || { photos:[], urls:[] }; A[k].note = ta.value; changed(); });
+      ta.value = (A[k] && A[k].note) || '';
+      ta.addEventListener('input', function(){ A[k] = A[k] || { photos:[] }; A[k].note = ta.value; changed(); });
       var fi = el.querySelector('input[type=file]');
       el.querySelector('[data-photo]').addEventListener('click', function(){ fi.click(); });
       fi.addEventListener('change', function(){ var fs = Array.prototype.slice.call(fi.files || []); fi.value = ''; fs.forEach(function(f){ addPhoto(k, f); }); });
@@ -145,24 +186,30 @@
     $('sBack').addEventListener('click', function(){ $('sheet').classList.add('hide'); });
     $('sheet').addEventListener('click', function(e){ if(e.target === $('sheet')) $('sheet').classList.add('hide'); });
     $('sGo').addEventListener('click', submit);
-    window.addEventListener('online', function(){ if(dirty) queue(0); });
   }
 
   function paintItem(k){
     var el = $('i' + k), a = A[k] || {};
     el.querySelectorAll('.chip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-s') === a.s); });
     el.querySelector('.more').classList.toggle('hide', !a.s || a.s === 'ok');
-    var ph = el.querySelector('.ph'), urls = a.urls || [];
+    var ph = el.querySelector('.ph');
     ph.innerHTML = (a.photos || []).map(function(p, i){
-      var u = urls[i];
-      return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo"></a>' : '<span class="ni">Photo</span>')
+      var u = URLS[p];
+      return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo" onerror="this.parentNode.outerHTML=\'<span class=ni>Photo</span>\'"></a>' : '<span class="ni">Photo</span>')
         + '<button type="button" data-del="' + i + '" aria-label="Retirer la photo">\u2715</button></figure>';
+    }).join('') + PEND.filter(function(x){ return x.k === k; }).map(function(x){
+      return '<figure class="' + (x.state === 'wait' ? 'wait' : 'up') + '">' + (x.data ? '<img src="' + x.data + '" alt="">' : '<span class="ni"></span>')
+        + (x.state === 'wait' ? '<em>En attente</em>' : '') + '<button type="button" data-pend="' + x.id + '" aria-label="Retirer la photo">\u2715</button></figure>';
     }).join('');
     ph.querySelectorAll('[data-del]').forEach(function(b){
-      b.addEventListener('click', function(){ var i = +b.getAttribute('data-del'); A[k].photos.splice(i, 1); (A[k].urls || []).splice(i, 1); paintItem(k); changed(); });
+      b.addEventListener('click', function(){ A[k].photos.splice(+b.getAttribute('data-del'), 1); paintItem(k); changed(); });
     });
-    el.querySelector('[data-photo]').classList.toggle('hide', (a.photos || []).length >= 6);
+    ph.querySelectorAll('[data-pend]').forEach(function(b){
+      b.addEventListener('click', function(){ var id = +b.getAttribute('data-pend'); PEND = PEND.filter(function(x){ return x.id !== id; }); paintItem(k); });
+    });
+    el.querySelector('[data-photo]').classList.toggle('hide', photoCount(k) >= 6);
   }
+  function photoCount(k){ return ((A[k] && A[k].photos) || []).length + PEND.filter(function(x){ return x.k === k; }).length; }
   function paintVerdict(){ $('vopts').querySelectorAll('.opt').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === verdict); }); }
 
   function needsNote(k){ var a = A[k]; return a && a.s && a.s !== 'ok' && !(a.note || '').trim(); }
@@ -172,7 +219,8 @@
     var n = answered(), N = KEYS.length;
     $('pg').style.width = Math.round(n / N * 100) + '%';
     $('pgT').textContent = n + ' sur ' + N;
-    $('cnt').innerHTML = n + '<small> / ' + N + '</small>';
+    $('cnt').firstChild.nodeValue = n;
+    $('cntN').textContent = ' / ' + N;
     var gap = firstGap();
     $('next').textContent = gap ? (n === 0 ? 'Commencer' : (A[gap] && A[gap].s ? 'Compléter l\u2019exigence ' + gap : 'Exigence suivante')) : (verdict ? 'Envoyer le rapport' : 'Donner votre avis');
   }
@@ -188,38 +236,53 @@
     var c = { ok:0, fix:0, ko:0 }; KEYS.forEach(function(k){ c[A[k].s]++; });
     $('sStats').innerHTML = '<div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div>';
     $('sVerdict').innerHTML = 'Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(VERDICTS.filter(function(v){ return v[0] === verdict; })[0][1]) + '</b>';
-    $('sErr').textContent = ''; $('sGo').disabled = false;
+    $('sErr').textContent = ''; $('sGo').disabled = false; $('sGo').textContent = 'Envoyer le rapport';
     $('sheet').classList.remove('hide');
   }
 
-  /* ---------- Enregistrement ---------- */
+  /* ---------- Enregistrement sur le serveur ---------- */
   function payload(){
     var out = {};
     KEYS.forEach(function(k){ var a = A[k]; if(a && a.s) out[k] = { s:a.s, note:a.note || '', photos:a.photos || [] }; });
-    if(A._c && (A._c.note || '').trim()) out._c = { note: A._c.note };
+    out._c = { note: (A._c && A._c.note) || '' };
     return out;
   }
-  function status(t){ var s = $('saved'); if(s) s.textContent = t; }
-  function changed(){
-    dirty = true; progress();
-    local({ pending:true, answers:A, auditor:auditor, verdict:verdict, at:Date.now() });
-    status('Enregistrement…'); queue(1200);
+  // ok = tout est sur le serveur ; wait = envoi en cours ; off = gardé sur le téléphone, renvoyé dès que possible.
+  function status(s, quiet){
+    var t = s === 'ok' ? 'Enregistré à ' + hhmm() : s === 'wait' ? 'Enregistrement…' : 'Pas de connexion. Tout est gardé sur ce téléphone et sera envoyé dès le retour du réseau.';
+    if($('saved') && !(quiet && s === 'ok')) $('saved').textContent = t;
+    var b = $('svb'); if(b){ b.textContent = s === 'ok' ? '\u2713 Enregistré' : s === 'wait' ? 'Enregistrement…' : 'Hors ligne'; b.className = 'sv ' + s; }
   }
+  function changed(){ dirty = true; progress(); store(); status('wait'); queue(1200); }
   function queue(ms){ clearTimeout(saveT); saveT = setTimeout(save, ms); }
   function save(){
-    if(sent) return;
+    if(sent || !ready) return;
     if(saving){ queue(800); return; }
     saving = true; dirty = false;
-    api({ action:'save', answers:payload(), auditor:auditor }).then(function(r){
+    api({ action:'save', answers:payload(), auditor:auditor, verdict:verdict }).then(function(r){
       saving = false;
-      if(r && r.ok){
-        if(!dirty){ local({ pending:false, verdict:verdict, at:Date.now() }); status('Enregistré à ' + new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })); }
-      } else if(r && r.httpStatus === 409){ location.reload(); }
-      else { dirty = true; status('Pas de connexion. Réponses gardées sur ce téléphone.'); queue(6000); }
-    }).catch(function(){ saving = false; dirty = true; status('Pas de connexion. Réponses gardées sur ce téléphone.'); queue(6000); });
+      if(r && r.ok){ if(dirty){ queue(1200); } else { store(); status('ok'); } return; }
+      if(r && r.httpStatus === 409){ location.reload(); return; }
+      throw new Error('save');
+    }).catch(function(){ saving = false; dirty = true; store(); status('off'); queue(8000); });
   }
+  // Filet de sécurité : toutes les 30 secondes, tout ce qui n'est pas encore sur le serveur y repart.
+  setInterval(function(){ if(ready && !sent && dirty && !saving) save(); if(ready) retryPhotos(); }, 30000);
+  // Téléphone verrouillé, autre appli ouverte, onglet fermé : envoi immédiat.
+  function flush(){
+    if(!ready || sent || !dirty) return;
+    store();
+    try{
+      var body = JSON.stringify({ action:'save', t:tk, answers:payload(), auditor:auditor, verdict:verdict });
+      if(navigator.sendBeacon && navigator.sendBeacon(FN, new Blob([body], { type:'text/plain' }))) return;
+    }catch(_){ }
+    save();
+  }
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') flush(); else if(ready && dirty) queue(0); });
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('online', function(){ if(ready && dirty) queue(0); retryPhotos(); });
 
-  /* ---------- Photos ---------- */
+  /* ---------- Photos : réduites sur le téléphone, renvoyées tant qu'elles ne sont pas arrivées ---------- */
   function shrink(file){
     return new Promise(function(ok, ko){
       var u = URL.createObjectURL(file), im = new Image();
@@ -234,31 +297,46 @@
     });
   }
   function addPhoto(k, file){
-    var el = $('i' + k), ph = el.querySelector('.ph'), er = el.querySelector('.err');
-    if(((A[k] && A[k].photos) || []).length >= 6) return;
-    er.textContent = '';
-    var tmp = document.createElement('figure'); tmp.className = 'up';
-    var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(file); tmp.appendChild(im); ph.appendChild(tmp);
-    shrink(file).then(function(data){ return api({ action:'photo', item:k, data:data }); }).then(function(r){
-      if(!r || !r.ok) throw new Error('upload');
-      A[k] = A[k] || { photos:[], urls:[] }; A[k].photos = A[k].photos || []; A[k].urls = A[k].urls || [];
-      A[k].photos.push(r.path); A[k].urls.push(r.url);
-      paintItem(k); changed();
-    }).catch(function(){ if(tmp.parentNode) tmp.parentNode.removeChild(tmp); er.textContent = 'La photo n\u2019a pas pu être envoyée. Réessayez.'; });
+    if(photoCount(k) >= 6) return;
+    var el = $('i' + k); el.querySelector('.err').textContent = '';
+    var p = { id: ++seq, k: k, data: null, state: 'up' };
+    PEND.push(p); paintItem(k);
+    shrink(file).then(function(d){ p.data = d; paintItem(k); sendPhoto(p); })
+      .catch(function(){ PEND = PEND.filter(function(x){ return x !== p; }); paintItem(k); el.querySelector('.err').textContent = 'Cette image ne peut pas être lue. Choisissez-en une autre.'; });
   }
+  function sendPhoto(p){
+    if(p.busy || PEND.indexOf(p) < 0) return;
+    p.busy = true; p.state = 'up'; paintItem(p.k);
+    api({ action:'photo', item:p.k, data:p.data }).then(function(r){
+      p.busy = false;
+      if(r && r.ok){
+        var kept = PEND.indexOf(p) >= 0;             // la photo n'a pas été retirée pendant l'envoi
+        PEND = PEND.filter(function(x){ return x !== p; });
+        if(kept){ A[p.k] = A[p.k] || { s:'fix', photos:[] }; A[p.k].photos = (A[p.k].photos || []).concat(r.path); }
+        if(r.url) URLS[r.path] = r.url;
+        paintItem(p.k); changed(); return;
+      }
+      if(r && (r.httpStatus === 400 || r.httpStatus === 409)){ PEND = PEND.filter(function(x){ return x !== p; }); paintItem(p.k); $('i' + p.k).querySelector('.err').textContent = 'Cette photo n\u2019a pas été acceptée.'; return; }
+      throw new Error('upload');
+    }).catch(function(){ p.busy = false; p.state = 'wait'; paintItem(p.k); setTimeout(function(){ sendPhoto(p); }, 10000); });
+  }
+  function retryPhotos(){ PEND.forEach(function(p){ if(p.state === 'wait' && p.data) sendPhoto(p); }); }
 
-  /* ---------- Envoi ---------- */
+  /* ---------- Envoi du rapport ---------- */
   function submit(){
-    var b = $('sGo'); b.disabled = true; b.textContent = 'Envoi…'; $('sErr').textContent = '';
-    clearTimeout(saveT);
+    var b = $('sGo');
+    if(PEND.length){ retryPhotos(); $('sErr').textContent = PEND.length > 1 ? PEND.length + ' photos sont encore en cours d\u2019envoi. Réessayez dans un instant.' : 'Une photo est encore en cours d\u2019envoi. Réessayez dans un instant.'; return; }
+    b.disabled = true; b.textContent = 'Envoi…'; $('sErr').textContent = '';
+    clearTimeout(saveT); store();
     api({ action:'submit', answers:payload(), auditor:auditor, verdict:verdict }).then(function(r){
-      if(r && r.ok){ sent = true; local({ pending:false, sent:true }); $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
+      if(r && r.ok){ sent = true; try{ localStorage.removeItem(KEY); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
       if(r && r.error === 'already_submitted'){ location.reload(); return; }
       b.disabled = false; b.textContent = 'Envoyer le rapport';
-      $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : 'L\u2019envoi n\u2019a pas abouti. Vérifiez la connexion et réessayez.';
-    }).catch(function(){ b.disabled = false; b.textContent = 'Envoyer le rapport'; $('sErr').textContent = 'L\u2019envoi n\u2019a pas abouti. Vérifiez la connexion et réessayez.'; });
+      $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : 'L\u2019envoi n\u2019a pas abouti. Vos réponses restent enregistrées : réessayez dans un instant.';
+    }).catch(function(){ b.disabled = false; b.textContent = 'Envoyer le rapport'; $('sErr').textContent = 'Pas de connexion. Vos réponses restent enregistrées : réessayez dès le retour du réseau.'; });
   }
   function done(at){
+    sent = true;
     $('wrap').classList.remove('has-bar'); $('bar').classList.add('hide');
     var c = { ok:0, fix:0, ko:0 }; Object.keys(REF).forEach(function(k){ if(A[k] && c[A[k].s] != null) c[A[k].s]++; });
     var v = VERDICTS.filter(function(x){ return x[0] === verdict; })[0];
