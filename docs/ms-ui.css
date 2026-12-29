@@ -60,6 +60,9 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.45}
 .field{display:block;margin:14px 0 0}
 .field>span{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
 .more{margin:14px 0 0}
+.pbtn.nb{margin:12px 0 0}
+.phb .ph:empty+.pbtn{margin-top:12px}
+.list .nn{display:block;font-family:var(--font);text-transform:none;font-weight:400;font-size:13.5px;line-height:1.45;color:var(--ink2);margin-top:4px;letter-spacing:0;white-space:pre-wrap}
 /* Boutons */
 .btn{display:block;width:100%;border:0;border-radius:999px;background:var(--ink);color:#fff;font-family:inherit;font-weight:800;font-size:15px;line-height:1.2;padding:15px;cursor:pointer;box-shadow:0 14px 30px -18px rgba(22,23,24,.45);margin:16px 0 0;text-align:center;text-decoration:none}
 .btn.soft{background:var(--soft);color:var(--ink);box-shadow:none}

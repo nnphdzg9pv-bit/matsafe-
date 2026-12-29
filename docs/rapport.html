@@ -103,7 +103,8 @@
     if(oks.length){
       h += '<div class="sec">Conformes<b>' + oks.length + '</b></div>';
       h += '<div class="card"><ul class="list">' + oks.map(function(k){
-        return '<li><span class="n"><i class="dot ' + esc(REF[k][0]) + '"></i>' + esc(k) + '</span><span class="t">' + esc(REF[k][1]) + '</span></li>';
+        var nt = (A[k].note || '').trim();
+        return '<li><span class="n"><i class="dot ' + esc(REF[k][0]) + '"></i>' + esc(k) + '</span><span class="t">' + esc(REF[k][1]) + (nt ? '<span class="nn">' + esc(nt) + '</span>' : '') + '</span></li>';
       }).join('') + '</ul></div>';
     }
 

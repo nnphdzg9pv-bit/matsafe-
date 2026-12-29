@@ -44,7 +44,7 @@
   var STATES = [['ok','Conforme'],['fix','À corriger'],['ko','Non conforme']];
   var VERDICTS = [['ok','Label recommandé'],['fix','Corrections avant le label'],['ko','Label déconseillé']];
   var $ = function(id){ return document.getElementById(id); };
-  var REF = {}, KEYS = [], A = {}, URLS = {}, verdict = null, auditor = '', club = {};
+  var REF = {}, KEYS = [], A = {}, URLS = {}, OPEN = {}, verdict = null, auditor = '', club = {};
   var PEND = [], seq = 0;                       // photos pas encore arrivées sur le serveur
   var saveT = null, saving = false, dirty = false, sent = false, ready = false;
 
@@ -141,11 +141,14 @@
         + '<p class="it-t">' + esc(r[1]) + '</p>'
         + '<p class="it-d">' + esc(r[2]) + '</p>'
         + '<div class="seg">' + STATES.map(function(s){ return '<button class="chip" type="button" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>'
+        + '<button class="pbtn nb" type="button" data-addnote><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Ajouter une note</button>'
         + '<div class="more hide">'
-        +   '<textarea class="inp" rows="3" placeholder="Ce qui doit être corrigé (obligatoire)"></textarea>'
-        +   '<div class="ph"></div>'
-        +   '<button class="pbtn" type="button" data-photo><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Ajouter une photo</button>'
-        +   '<input type="file" accept="image/*" multiple hidden>'
+        +   '<textarea class="inp" rows="3"></textarea>'
+        +   '<div class="phb">'
+        +     '<div class="ph"></div>'
+        +     '<button class="pbtn" type="button" data-photo><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Ajouter une photo</button>'
+        +     '<input type="file" accept="image/*" multiple hidden>'
+        +   '</div>'
         +   '<p class="err"></p>'
         + '</div>'
         + '</div>';
@@ -169,7 +172,8 @@
       });
       var ta = el.querySelector('textarea');
       ta.value = (A[k] && A[k].note) || '';
-      ta.addEventListener('input', function(){ A[k] = A[k] || { photos:[] }; A[k].note = ta.value; changed(); });
+      ta.addEventListener('input', function(){ OPEN[k] = true; A[k] = A[k] || { photos:[] }; A[k].note = ta.value; changed(); });
+      el.querySelector('[data-addnote]').addEventListener('click', function(){ OPEN[k] = true; paintItem(k); setTimeout(function(){ ta.focus(); }, 60); });
       var fi = el.querySelector('input[type=file]');
       el.querySelector('[data-photo]').addEventListener('click', function(){ fi.click(); });
       fi.addEventListener('change', function(){ var fs = Array.prototype.slice.call(fi.files || []); fi.value = ''; fs.forEach(function(f){ addPhoto(k, f); }); });
@@ -191,7 +195,12 @@
   function paintItem(k){
     var el = $('i' + k), a = A[k] || {};
     el.querySelectorAll('.chip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-s') === a.s); });
-    el.querySelector('.more').classList.toggle('hide', !a.s || a.s === 'ok');
+    // Remarque obligatoire (et photos) en cas d'écart ; note facultative sinon, ouverte par « Ajouter une note ».
+    var gap = !!a.s && a.s !== 'ok', showNote = gap || !!(a.note || '').trim() || !!OPEN[k];
+    el.querySelector('.more').classList.toggle('hide', !showNote);
+    el.querySelector('[data-addnote]').classList.toggle('hide', showNote);
+    el.querySelector('.phb').classList.toggle('hide', !gap);
+    el.querySelector('textarea').placeholder = gap ? 'Ce qui doit être corrigé (obligatoire)' : 'Note (facultatif)';
     var ph = el.querySelector('.ph');
     ph.innerHTML = (a.photos || []).map(function(p, i){
       var u = URLS[p];
