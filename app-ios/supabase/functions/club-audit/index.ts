@@ -1,0 +1,214 @@
+// MatSafe — club-audit : audit d'une salle par lien e-mail, hors de l'app.
+//   POST { action:"send", t, email, name }       t = jeton de validation de la salle → lien d'audit envoyé à l'auditeur
+//   POST { action:"get", t }                     t = jeton d'audit → salle, référentiel, réponses (photos en liens temporaires)
+//   POST { action:"photo", t, item, data }       photo JPEG (base64) d'une exigence → stockage privé « audits »
+//   POST { action:"save", t, answers, auditor }  brouillon, enregistré au fil de l'eau
+//   POST { action:"submit", t, answers, verdict, auditor } → rapport figé, e-mail à MatSafe avec le lien de décision
+//   POST { action:"report", d }                  d = jeton de décision → rapport complet
+//   POST { action:"decide", d, a, confirm }      a = label | corrections | refus → statut de la salle, e-mail au gérant
+//   POST { action:"reaudit", d }                 nouvel audit de la même salle, envoyé au même auditeur
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.9.16";
+
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
+const later = (p: Promise<unknown>) => { const q = p.catch((e) => console.error("mail", String(e))); try { EdgeRuntime?.waitUntil(q); } catch (_) { /* local */ } };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const env = (n: string) => { const v = Deno.env.get(n); if (!v) throw new Error("missing " + n); return v; };
+const svc = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+const ADMIN_TO = Deno.env.get("MATSAFE_ADMIN_EMAIL") || "contact@matsafe.fr";
+const PAGES = "https://nnphdzg9pv-bit.github.io/matsafe-/docs";
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const HEX64 = /^[a-f0-9]{64}$/;
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const clean = (s: unknown, max = 160) => String(s ?? "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+const cap = (s: string) => { const x = s.toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+const REF: Record<string, [string, string, string]> = {"10": ["o", "ASSAINIR LE MATÉRIEL DE PRÊT DU CLUB", "Gants et protections nettoyés et mis à sécher après chaque usage. Sacs de frappe nettoyés régulièrement."], "11": ["o", "PRÉSERVER L'INTÉGRITÉ DU TATAMI", "Toute zone déchirée ou fissurée est réparée, recouverte ou mise hors d'usage."], "12": ["o", "AÉRER LA SALLE DE COMBAT", "L'air est renouvelé pendant et après les séances, et le tatami sèche après le nettoyage : la chaleur et l'humidité favorisent la prolifération des bactéries et des champignons."], "13": ["o", "DÉSIGNER UN RÉFÉRENT HYGIÈNE", "Une personne identifiée du club est responsable de l'application du protocole d'hygiène, du suivi des nettoyages et de la réponse aux signalements."], "14": ["o", "VALIDER LES NETTOYAGES DU TATAMI", "Enregistrer les nettoyages du tatami dans MatSafe Club, pour que les pratiquants les voient."], "15": ["o", "AFFICHER LES RÈGLES D'HYGIÈNE DES PRATIQUANTS", "Douche à l'eau et au savon avant et après chaque séance, serviette individuelle, textiles lavés à 60 °C, tenue propre et sèche, ongles courts, cheveux attachés, claquettes hors du tatami, effets personnels non partagés, signalement des lésions."], "16": ["o", "RÉPONDRE AUX SIGNALEMENTS", "Chaque signalement d'un pratiquant reçoit une réponse et, si nécessaire, une correction."], "17": ["g", "MAINTENIR LA PROPRETÉ DE L'ACCUEIL ET DES ESPACES COMMUNS", "Entrée et circulations propres, rangées et dégagées, poubelles vidées selon l'usage."], "01": ["r", "GARANTIR L'HYGIÈNE DES MAINS", "Points d'eau équipés de savon et d'un moyen de séchage, et gel hydroalcoolique disponible en permanence à plusieurs endroits du club. Les points de contact (poignées, interrupteurs, robinets) sont nettoyés fréquemment."], "02": ["r", "DÉSINFECTER LE TATAMI APRÈS CHAQUE SÉANCE", "La surface de combat est nettoyée puis désinfectée après chaque séance, et sans délai en cas de souillure."], "03": ["r", "TRAITER SANS DÉLAI TOUTE EXPOSITION AU SANG", "Arrêt du combat, isolement de la zone, retrait du sang, nettoyage puis désinfection : toujours les deux étapes, toujours dans cet ordre. Le pratiquant qui saigne arrête l'entraînement et ne reprend pas la séance."], "04": ["r", "UTILISER UN DÉSINFECTANT ADAPTÉ", "Un produit bactéricide, fongicide et virucide, utilisé à la bonne dilution et en respectant son temps de pause."], "05": ["r", "DÉDIER UN MATÉRIEL D'ENTRETIEN AU TATAMI", "Serpillière, raclette et seau réservés au tatami, identifiés et jamais utilisés ailleurs."], "06": ["r", "ÉCARTER TOUT PRATIQUANT À RISQUE INFECTIEUX", "En cas de plaie non cicatrisée, de lésion cutanée suspecte d'être de nature infectieuse, de fièvre ou de fatigue inhabituelle, le pratiquant ne s'entraîne pas et est orienté vers une consultation médicale. Reprise à la résolution des symptômes ou après avis médical. Le club ne pose aucun diagnostic."], "07": ["r", "FORMER LES COACHS À LA GESTION DU RISQUE INFECTIEUX", "Chaque coach sait réagir face au sang, à une lésion suspecte ou à une surface souillée."], "08": ["o", "ENTRETENIR LES DOUCHES ET SANITAIRES", "Nettoyage régulier, détartrage si nécessaire et séchage des zones humides."], "09": ["o", "MAINTENIR L'HYGIÈNE DES VESTIAIRES", "Sols, bancs et casiers nettoyés selon la fréquentation."]};
+const KEYS = Object.keys(REF).sort(); // "01" … "17" (les clés "10"–"17" passeraient sinon devant)
+const STATES: Record<string, string> = { ok: "Conforme", fix: "À corriger", ko: "Non conforme" };
+const VERDICTS: Record<string, string> = { ok: "Label recommandé", fix: "Corrections avant le label", ko: "Label déconseillé" };
+const COL: Record<string, string> = { r: "#D03828", o: "#E08818", g: "#2F7D4F" };
+
+async function sha256(s: string) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function randToken() { const a = new Uint8Array(32); crypto.getRandomValues(a); return Array.from(a).map((b) => b.toString(16).padStart(2, "0")).join(""); }
+async function sendMail(to: string, subject: string, html: string) {
+  const user = Deno.env.get("SMTP_USER") || "contact@matsafe.fr";
+  const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.zoho.eu", port: Number(Deno.env.get("SMTP_PORT") || 465), secure: true, auth: { user, pass: env("SMTP_PASS") } });
+  await tr.sendMail({ from: `MatSafe <${user}>`, to, subject, html });
+}
+
+// ---- E-mails dans la DA MatSafe : fond écru, logo centré, carte blanche, bouton noir arrondi ----
+const FONT = "'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif";
+function mail(inner: string) {
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#F2F0EC;font-family:${FONT};color:#161718">
+<div style="max-width:520px;margin:0 auto;padding:32px 18px 28px">
+<div style="text-align:center;margin:0 0 22px"><img src="${PAGES}/logo-matsafe.png" alt="MATSAFE" width="110" style="width:110px;height:auto;border:0"></div>
+<div style="background:#FFFFFF;border-radius:20px;padding:24px 22px">${inner}</div>
+<p style="text-align:center;color:#9A9D97;font-size:12px;margin:18px 0 0">MatSafe · contact@matsafe.fr</p>
+</div></body></html>`;
+}
+const h1 = (s: string) => `<p style="margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2;color:#161718">${s}</p>`;
+const eb = (s: string) => `<p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9A9D97">${s}</p>`;
+const p = (s: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#5C5F5B">${s}</p>`;
+const button = (href: string, label: string) => `<p style="margin:20px 0 4px"><a href="${href}" style="display:inline-block;background:#161718;color:#FFFFFF;text-decoration:none;padding:14px 22px;border-radius:999px;font-weight:700;font-size:15px">${label}</a></p>`;
+const addr = (c: any) => `${esc(c.address)}, ${esc(c.postal_code)} ${esc(c.city)}`;
+const br = (s: string) => esc(s).replace(/\n/g, "<br>");
+
+// Réponses nettoyées : 17 exigences (état, remarque, photos de cet audit uniquement) + commentaire général « _c ».
+function cleanAnswers(a: any, auditId: string) {
+  const out: Record<string, any> = {};
+  for (const k of KEYS) {
+    const x = a && a[k]; if (!x) continue;
+    const s = ["ok", "fix", "ko"].includes(x.s) ? x.s : null; if (!s) continue;
+    const photos = Array.isArray(x.photos) ? x.photos.filter((v: any) => typeof v === "string" && v.startsWith(auditId + "/") && /^[0-9a-f-]{36}\/\d{2}-[0-9a-f]{10}\.jpg$/.test(v)).slice(0, 6) : [];
+    out[k] = { s, note: s === "ok" ? "" : clean(x.note, 1000), photos: s === "ok" ? [] : photos };
+  }
+  const c = clean(a && a._c && a._c.note, 2000); if (c) out._c = { note: c };
+  return out;
+}
+async function withUrls(db: any, answers: any) {
+  const a = JSON.parse(JSON.stringify(answers || {}));
+  const all: string[] = []; KEYS.forEach((k) => (a[k]?.photos || []).forEach((v: string) => all.push(v)));
+  const map: Record<string, string> = {};
+  if (all.length) {
+    const { data } = await db.storage.from("audits").createSignedUrls(all, 3600);
+    (data || []).forEach((r: any) => { if (r.path && r.signedUrl) map[r.path] = r.signedUrl; });
+  }
+  KEYS.forEach((k) => { if (a[k]) a[k].urls = (a[k].photos || []).map((v: string) => map[v] || null); });
+  return a;
+}
+function counts(answers: any) {
+  const n: Record<string, number> = { ok: 0, fix: 0, ko: 0 };
+  KEYS.forEach((k) => { const s = answers?.[k]?.s; if (s && n[s] !== undefined) n[s]++; });
+  return n;
+}
+async function audByToken(db: any, t: string) {
+  if (!HEX64.test(t)) return null;
+  const { data } = await db.from("club_audits").select("*").eq("token_hash", await sha256(t)).maybeSingle();
+  return data;
+}
+async function newAudit(db: any, c: any, email: string, name: string) {
+  const tok = randToken();
+  const { error } = await db.from("club_audits").insert({ club_id: c.id, token_hash: await sha256(tok), auditor: name || null, auditor_email: email });
+  if (error) throw new Error("insert_failed");
+  const url = `${PAGES}/audit.html?t=${tok}`;
+  later(sendMail(email, `Audit MatSafe · ${c.name}`, mail(
+    eb("Audit MatSafe") + h1(esc(c.name)) + p(addr(c))
+    + p(`${name ? "Bonjour " + esc(name) + ",<br>" : ""}Ouvrez ce lien sur votre téléphone le jour de l'audit. Les 17 exigences du référentiel s'y trouvent ; vos réponses et vos photos sont enregistrées au fur et à mesure.`)
+    + button(url, "Ouvrir l'audit"))));
+  return url;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const db = svc();
+  let b: any; try { b = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
+
+  // ---- Envoi du lien d'audit, depuis la page de validation de la salle ----
+  if (b.action === "send") {
+    const t = String(b.t || ""); const email = clean(b.email).toLowerCase(); const name = clean(b.name, 80);
+    if (!HEX64.test(t)) return json({ error: "bad_link" }, 400);
+    if (!EMAIL_RE.test(email)) return json({ error: "bad_email" }, 400);
+    const { data: sg } = await db.from("club_signups").select("club_id, validated_at").eq("token_hash", await sha256(t)).maybeSingle();
+    if (!sg || !(sg as any).validated_at) return json({ error: "not_validated" }, 403);
+    const { data: club } = await db.from("clubs").select("id, name, address, postal_code, city").eq("id", (sg as any).club_id).maybeSingle();
+    if (!club) return json({ error: "bad_link" }, 404);
+    try { const url = await newAudit(db, club, email, name); return json({ ok: true, club: (club as any).name, url }); }
+    catch { return json({ error: "server" }, 500); }
+  }
+
+  // ---- Formulaire d'audit ----
+  if (["get", "photo", "save", "submit"].includes(b.action)) {
+    const au: any = await audByToken(db, String(b.t || ""));
+    if (!au) return json({ error: "bad_link" }, 404);
+    const { data: club0 } = await db.from("clubs").select("id, name, address, postal_code, city, status").eq("id", au.club_id).maybeSingle();
+    const c: any = club0 || {};
+    if (b.action === "get") {
+      return json({ ok: true, club: { name: c.name, address: c.address, postal: c.postal_code, city: c.city }, auditor: au.auditor,
+        answers: await withUrls(db, au.answers), verdict: au.verdict, created_at: au.created_at, submitted_at: au.submitted_at, ref: REF });
+    }
+    if (au.submitted_at) return json({ error: "already_submitted" }, 409);
+    if (b.action === "photo") {
+      const item = String(b.item || ""); if (!REF[item]) return json({ error: "bad_item" }, 400);
+      const raw = String(b.data || "").replace(/^data:image\/\w+;base64,/, "");
+      let bytes: Uint8Array; try { bytes = Uint8Array.from(atob(raw), (ch) => ch.charCodeAt(0)); } catch { return json({ error: "bad_photo" }, 400); }
+      if (bytes.length < 100 || bytes.length > 4_000_000 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) return json({ error: "bad_photo" }, 400);
+      const path = `${au.id}/${item}-${randToken().slice(0, 10)}.jpg`;
+      const { error } = await db.storage.from("audits").upload(path, bytes, { contentType: "image/jpeg" });
+      if (error) return json({ error: "upload_failed" }, 500);
+      const { data: s } = await db.storage.from("audits").createSignedUrl(path, 3600);
+      return json({ ok: true, path, url: s?.signedUrl || null });
+    }
+    const answers = cleanAnswers(b.answers, au.id); const auditor = clean(b.auditor, 80) || au.auditor;
+    if (b.action === "save") {
+      const { error } = await db.from("club_audits").update({ answers, auditor }).eq("id", au.id).is("submitted_at", null);
+      if (error) return json({ error: "server" }, 500);
+      return json({ ok: true, at: new Date().toISOString() });
+    }
+    const missing = KEYS.filter((k) => !answers[k]);
+    if (missing.length) return json({ error: "incomplete", missing }, 400);
+    const verdict = ["ok", "fix", "ko"].includes(b.verdict) ? b.verdict : null;
+    if (!verdict) return json({ error: "no_verdict" }, 400);
+    const dtok = randToken(); const now = new Date().toISOString();
+    const { data: upd, error } = await db.from("club_audits").update({ answers, auditor, verdict, submitted_at: now, decision_hash: await sha256(dtok) })
+      .eq("id", au.id).is("submitted_at", null).select("id");
+    if (error || !upd || !upd.length) return json({ error: "already_submitted" }, 409);
+    // Salle en attente de décision (une salle déjà labellisée garde son label).
+    await db.from("clubs").update({ status: "audited" }).eq("id", au.club_id).in("status", ["candidate", "preparation", "corrective_action"]);
+    const n = counts(answers);
+    const rows = KEYS.filter((k) => answers[k].s !== "ok").sort((x, y) => (answers[x].s === "ko" ? 0 : 1) - (answers[y].s === "ko" ? 0 : 1)).map((k) =>
+      `<tr><td style="padding:9px 10px 9px 0;border-top:1px solid #ECECE8;vertical-align:top;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COL[REF[k][0]]}"></span>&nbsp;<span style="font-size:12px;font-weight:700;color:#9A9D97">${k}</span></td>
+       <td style="padding:9px 0;border-top:1px solid #ECECE8;font-size:14px;line-height:1.45;color:#161718"><b>${esc(cap(REF[k][1]))}</b><br><span style="color:#5C5F5B">${STATES[answers[k].s]}${answers[k].note ? " · " + br(answers[k].note) : ""}</span></td></tr>`).join("");
+    later(sendMail(ADMIN_TO, `Rapport d'audit · ${c.name}`, mail(
+      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}`)
+      + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
+      + (answers._c ? p(br(answers._c.note)) : "")
+      + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
+      + button(`${PAGES}/rapport.html?d=${dtok}`, "Voir le rapport et décider"))));
+    return json({ ok: true, submitted_at: now });
+  }
+
+  // ---- Rapport et décision MatSafe ----
+  if (["report", "decide", "reaudit"].includes(b.action)) {
+    const d = String(b.d || ""); if (!HEX64.test(d)) return json({ error: "bad_link" }, 400);
+    const { data: au0 } = await db.from("club_audits").select("*").eq("decision_hash", await sha256(d)).maybeSingle();
+    const au: any = au0; if (!au) return json({ error: "bad_link" }, 404);
+    const { data: club } = await db.from("clubs").select("id, name, address, postal_code, city, status, contact_email").eq("id", au.club_id).maybeSingle();
+    const c: any = club || {};
+    if (b.action === "report") {
+      return json({ ok: true, club: { name: c.name, address: c.address, postal: c.postal_code, city: c.city, status: c.status }, auditor: au.auditor,
+        submitted_at: au.submitted_at, verdict: au.verdict, answers: await withUrls(db, au.answers), ref: REF, decision: au.decision, decided_at: au.decided_at });
+    }
+    if (b.action === "reaudit") {
+      if (!au.auditor_email) return json({ error: "no_auditor" }, 400);
+      try { const url = await newAudit(db, c, au.auditor_email, au.auditor || ""); return json({ ok: true, email: au.auditor_email, url }); }
+      catch { return json({ error: "server" }, 500); }
+    }
+    const a = String(b.a || ""); if (!["label", "corrections", "refus"].includes(a)) return json({ error: "bad_action" }, 400);
+    if (au.decision) return json({ ok: true, state: au.decision, decided_at: au.decided_at, club: c.name });
+    if (!b.confirm) return json({ ok: true, state: "pending", club: c.name });
+    const now = new Date().toISOString(), today = now.slice(0, 10);
+    const { data: done } = await db.from("club_audits").update({ decision: a, decided_at: now }).eq("id", au.id).is("decision", null).select("id");
+    if (!done || !done.length) return json({ ok: true, state: "already" });
+    const status = a === "label" ? "labelled" : a === "corrections" ? "corrective_action" : "suspended";
+    const upd: any = { status, last_control_on: today }; if (a === "label" && c.status !== "labelled") upd.joined_at = now;
+    await db.from("clubs").update(upd).eq("id", au.club_id);
+    const { data: sg } = await db.from("club_signups").select("email, first_name").eq("club_id", au.club_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const to = (sg as any)?.email || c.contact_email; const hi = (sg as any)?.first_name ? `Bonjour ${esc((sg as any).first_name)},` : "Bonjour,";
+    const fixes = KEYS.filter((k) => au.answers?.[k]?.s && au.answers[k].s !== "ok")
+      .map((k) => `<li style="margin:0 0 8px">${esc(cap(REF[k][1]))}${au.answers[k].note ? `<br><span style="color:#5C5F5B">${br(au.answers[k].note)}</span>` : ""}</li>`).join("");
+    const body = a === "label"
+      ? eb("Label MatSafe") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MatSafe est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + p("L'équipe MatSafe")
+      : a === "corrections"
+      ? eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label :`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "") + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MatSafe")
+      : eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MatSafe n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + p("L'équipe MatSafe");
+    if (to) later(sendMail(to, a === "label" ? `${c.name} est labellisée MatSafe` : `Audit MatSafe · ${c.name}`, mail(body)));
+    return json({ ok: true, state: a, decided_at: now, club: c.name, to: to || null });
+  }
+  return json({ error: "bad_action" }, 400);
+});
