@@ -135,30 +135,34 @@
     }
   }
   var pendingAfterAuth=null;
+  function accOpt(id, ic, t, sub){ return '<div class="card list" style="margin-top:12px"><button class="lrow" type="button" id="'+id+'" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding-top:18px;padding-bottom:18px"><span class="lic">'+ic+'</span><span class="lt"><b style="display:block;font-size:17px">'+t+'</b><span style="display:block;color:#6e675d;font-weight:400;font-size:14px;margin-top:3px">'+sub+'</span></span><span class="lch">'+ICH+'</span></button></div>'; }
   function openAccess(reason){
     var m=member(), on=enrolled();
-    var html = on
-      ? '<div class="fcard"><p class="flabel">Cet appareil</p><p class="g-note" style="margin:0"><b>Activé pour '+e(m&&m.name||'un membre du club')+'</b><br>Vous pouvez annuler des cours, fermer le club, gérer les zones et l\'équipe.</p></div>'
-        + '<button class="g-pbtn" type="button" id="gDeact">Désactiver cet appareil</button>'
-        + '<div class="card list" style="margin-top:14px"><button class="lrow" type="button" id="gNewSalle" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.building+'</span><span class="lt">Nouvelle salle ? Créer le compte de votre salle</span><span class="lch">'+ICH+'</span></button></div>'
-      : (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
-        + '<div class="fcard"><p class="flabel">Code d\'activation du club</p>'
-        + '<p class="g-note">Le code à 6 chiffres est fourni par MatSafe au responsable du club. Il relie ce téléphone au club, une seule fois.</p>'
-        + '<input class="g-inp" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 chiffres"></div>'
-        + '<div class="fcard"><p class="flabel">Votre prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
-        + '<div class="g-err" id="gAuthErr"></div>'
-        + '<div class="card list" style="margin-top:14px"><button class="lrow" type="button" id="gJoinInv" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.access+'</span><span class="lt">Vous avez reçu une invitation par e-mail ? Rejoindre le club</span><span class="lch">'+ICH+'</span></button></div>'
-        + '<div class="card list" style="margin-top:10px"><a class="lrow" href="gerant.html"><span class="lic">'+ICONS.access+'</span><span class="lt">Responsable du club ? Générer un code</span><span class="lch">'+ICH+'</span></a></div>'
-        + '<div class="card list" style="margin-top:10px"><button class="lrow" type="button" id="gNewSalle" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.building+'</span><span class="lt">Nouvelle salle ? Créer le compte de votre salle</span><span class="lch">'+ICH+'</span></button></div>'+'<div style="height:90px"></div>';
-    openPanel('Accès gérant', html, on ? '' : '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
     if(on){
+      openPanel('Accès gérant', '<div class="fcard"><p class="flabel">Cet appareil</p><p class="g-note" style="margin:0"><b>Activé pour '+e(m&&m.name||'un membre du club')+'</b><br>Vous pouvez annuler des cours, fermer le club, gérer les zones et l\'équipe.</p></div>'
+        + '<button class="g-pbtn" type="button" id="gDeact">Désactiver cet appareil</button>'
+        + '<div class="card list" style="margin-top:14px"><button class="lrow" type="button" id="gNewSalle" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.building+'</span><span class="lt">Nouvelle salle ? Créer le compte de votre salle</span><span class="lch">'+ICH+'</span></button></div>', '');
       var ns0=$('gNewSalle'); if(ns0) ns0.addEventListener('click', function(){ openSalle1(); });
       $('gDeact').addEventListener('click', function(){ twoTap(this, 'Confirmer la désactivation', function(){ try{ A.reset(); }catch(_){ } toast('Appareil désactivé'); refreshHub(); openAccess(); }); });
       return;
     }
+    openPanel('Accès gérant', (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
+      + '<p class="g-note" style="margin:4px 2px 6px;font-size:16px">Comment souhaitez-vous accéder à l\'espace gérant ?</p>'
+      + accOpt('gOptCode', ICONS.key, 'J\'ai un code d\'activation', 'Code à 6 chiffres fourni par MatSafe')
+      + accOpt('gOptInv', ICONS.mail, 'J\'ai reçu une invitation', 'Votre club vous a invité par e-mail')
+      + accOpt('gOptSalle', ICONS.building, 'Créer le compte de ma salle', 'Pour une salle qui rejoint MatSafe'), '');
+    $('gOptCode').addEventListener('click', function(){ openCode(reason); });
+    $('gOptInv').addEventListener('click', openJoin);
+    $('gOptSalle').addEventListener('click', function(){ openSalle1(); });
+  }
+  function openCode(reason){
+    openPanel('Code d\'activation', (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
+        + '<div class="fcard"><p class="flabel">Code d\'activation du club</p>'
+        + '<p class="g-note">Le code à 6 chiffres est fourni par MatSafe au responsable du club. Il relie ce téléphone au club, une seule fois.</p>'
+        + '<input class="g-inp" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 chiffres"></div>'
+        + '<div class="fcard"><p class="flabel">Votre prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
+        + '<div class="g-err" id="gAuthErr"></div>', '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
     var chosen=null;
-    var jb=$('gJoinInv'); if(jb) jb.addEventListener('click', openJoin);
-    var ns=$('gNewSalle'); if(ns) ns.addEventListener('click', function(){ openSalle1(); });
     if(!A){ $('gAuthErr').textContent='Module indisponible.'; return; }
     A.context().then(function(r){
       var host=$('gMembers'); if(!host) return;
@@ -642,6 +646,8 @@
      ==================================================================== */
   var ICONS={
     report:'<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></svg>',
+    key:'<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',
+    mail:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6 8.5-6"/></svg>',
     building:'<svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"/><path d="M15 9h4a1 1 0 0 1 1 1v11"/><path d="M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>',
     access:'<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
     cancel:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M9.5 13.5l5 5M14.5 13.5l-5 5"/></svg>',
