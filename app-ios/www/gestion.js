@@ -152,6 +152,7 @@
         + '<div class="card list" style="margin-top:10px"><button class="lrow" type="button" id="gNewSalle" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.building+'</span><span class="lt">Nouvelle salle ? Créer le compte de votre salle</span><span class="lch">'+ICH+'</span></button></div>';
     openPanel('Accès gérant', html, on ? '' : '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
     if(on){
+      var ns0=$('gNewSalle'); if(ns0) ns0.addEventListener('click', function(){ openSalle1(); });
       $('gDeact').addEventListener('click', function(){ twoTap(this, 'Confirmer la désactivation', function(){ try{ A.reset(); }catch(_){ } toast('Appareil désactivé'); refreshHub(); openAccess(); }); });
       return;
     }
