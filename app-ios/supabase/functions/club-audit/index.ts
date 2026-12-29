@@ -7,8 +7,12 @@
 //   POST { action:"report", d }                  d = jeton de décision → rapport complet
 //   POST { action:"decide", d, a, confirm }      a = label | corrections | refus → statut de la salle, e-mail au gérant
 //   POST { action:"reaudit", d }                 nouvel audit de la même salle, envoyé au même auditeur
+//   POST { action:"pdf", d }                     compte rendu PDF (A4, DA MatSafe) refait et renvoyé en lien temporaire
+//   Partout où « d » est accepté, « r » (empreinte du jeton, lue par le CRM) l'est aussi.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
+import { Buffer } from "node:buffer";
+import { buildAuditPdf, frDate } from "./pdf.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const later = (p: Promise<unknown>) => { const q = p.catch((e) => console.error("mail", String(e))); try { EdgeRuntime?.waitUntil(q); } catch (_) { /* local */ } };
@@ -34,10 +38,42 @@ async function sha256(s: string) {
   return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 function randToken() { const a = new Uint8Array(32); crypto.getRandomValues(a); return Array.from(a).map((b) => b.toString(16).padStart(2, "0")).join(""); }
-async function sendMail(to: string, subject: string, html: string) {
+async function sendMail(to: string, subject: string, html: string, attachments?: { filename: string; content: Uint8Array }[]) {
   const user = Deno.env.get("SMTP_USER") || "contact@matsafe.fr";
   const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.zoho.eu", port: Number(Deno.env.get("SMTP_PORT") || 465), secure: true, auth: { user, pass: env("SMTP_PASS") } });
-  await tr.sendMail({ from: `MatSafe <${user}>`, to, subject, html });
+  await tr.sendMail({ from: `MatSafe <${user}>`, to, subject, html,
+    attachments: (attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: "application/pdf" })) });
+}
+
+// ---- Compte rendu PDF : polices de l'app (Archivo, IBM Plex Sans) et logo, servis par les pages MatSafe ----
+let assetsP: Promise<any> | null = null;
+function pdfAssets() {
+  if (!assetsP) {
+    const get = (p: string) => fetch(`${PAGES}/${p}`).then((r) => { if (!r.ok) throw new Error("asset " + p); return r.arrayBuffer(); }).then((b) => new Uint8Array(b));
+    assetsP = Promise.all([get("fonts/pdf/IBMPlexSans-400.ttf"), get("fonts/pdf/IBMPlexSans-600.ttf"), get("fonts/pdf/IBMPlexSans-700.ttf"),
+      get("fonts/pdf/Archivo-800.ttf"), get("fonts/pdf/Archivo-900.ttf"), get("logo-matsafe.png")])
+      .then(([regular, semibold, bold, disp800, disp900, logo]) => ({ fonts: { regular, semibold, bold, disp800, disp900 }, logo }))
+      .catch((e) => { assetsP = null; throw e; });
+  }
+  return assetsP;
+}
+const pdfPath = (id: string) => `${id}/compte-rendu.pdf`;
+function pdfName(c: any, at?: string | null) {
+  const n = String(c?.name || "Salle").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  return `Compte rendu d'audit MatSafe - ${n} - ${String(at || new Date().toISOString()).slice(0, 10)}.pdf`;
+}
+async function makePdf(db: any, au: any, c: any) {
+  const base = await pdfAssets();
+  const photos: Record<string, Uint8Array> = {};
+  for (const k of KEYS) for (const p of (au.answers?.[k]?.photos || [])) {
+    try { const { data } = await db.storage.from("audits").download(p); if (data) photos[p] = new Uint8Array(await data.arrayBuffer()); } catch (_) { /* photo ignorée */ }
+  }
+  const bytes = await buildAuditPdf({
+    club: { name: c.name, address: nice(c.address), postal: c.postal_code, city: nice(c.city) }, auditor: au.auditor, submitted_at: au.submitted_at,
+    verdict: au.verdict, decision: au.decision, decided_at: au.decided_at, answers: au.answers || {}, ref: REF,
+  }, { ...base, photos });
+  await db.storage.from("audits").upload(pdfPath(au.id), bytes, { contentType: "application/pdf", upsert: true });
+  return bytes;
 }
 
 // ---- E-mails dans la DA MatSafe : fond écru, logo centré, carte blanche, bouton noir arrondi ----
@@ -55,7 +91,20 @@ const h1 = (s: string) => `<p style="margin:0 0 6px;font-size:22px;font-weight:8
 const eb = (s: string) => `<p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9A9D97">${s}</p>`;
 const p = (s: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#5C5F5B">${s}</p>`;
 const button = (href: string, label: string) => `<p style="margin:20px 0 4px"><a href="${href}" style="display:inline-block;background:#161718;color:#FFFFFF;text-decoration:none;padding:14px 22px;border-radius:999px;font-weight:700;font-size:15px">${label}</a></p>`;
-const addr = (c: any) => `${esc(c.address)}, ${esc(c.postal_code)} ${esc(c.city)}`;
+// Adresses du registre (tout en majuscules) remises en forme : « 21 BOULEVARD RICHARD LENOIR » → « 21 boulevard Richard Lenoir ».
+const LOWER = new Set(["de", "du", "des", "la", "le", "les", "et", "à", "a", "au", "aux", "sur", "sous", "en", "bis", "ter", "quater",
+  "rue", "boulevard", "bd", "avenue", "av", "place", "impasse", "allée", "allee", "chemin", "quai", "cours", "passage", "square", "route",
+  "villa", "cité", "cite", "sentier", "voie", "parvis", "promenade", "esplanade", "hameau", "zone", "za", "zi", "zac", "rond-point"]);
+function nice(s: unknown) {
+  const t = String(s ?? "").trim();
+  if (!/[A-ZÀ-Ý]/.test(t) || t !== t.toUpperCase()) return t;
+  return t.toLowerCase().split(/(\s+)/).map((w, i) => {
+    if (/^\s+$/.test(w) || /^\d/.test(w)) return w;
+    if (i > 0 && LOWER.has(w)) return w;
+    return w.replace(/(^|[-'’])([a-zà-ÿ])/g, (_m, a, b) => a + b.toUpperCase()).replace(/^(D|L)'/, (m) => m.toLowerCase());
+  }).join("");
+}
+const addr = (c: any) => `${esc(nice(c.address))}, ${esc(c.postal_code)} ${esc(nice(c.city))}`;
 const br = (s: string) => esc(s).replace(/\n/g, "<br>");
 
 // Réponses nettoyées : 17 exigences (état, remarque, photos de cet audit uniquement) + commentaire général « _c ».
@@ -138,7 +187,7 @@ Deno.serve(async (req) => {
     const { data: club0 } = await db.from("clubs").select("id, name, address, postal_code, city, status").eq("id", au.club_id).maybeSingle();
     const c: any = club0 || {};
     if (b.action === "get") {
-      return json({ ok: true, club: { name: c.name, address: c.address, postal: c.postal_code, city: c.city }, auditor: au.auditor,
+      return json({ ok: true, club: { name: c.name, address: nice(c.address), postal: c.postal_code, city: nice(c.city) }, auditor: au.auditor,
         answers: await withUrls(db, au.answers), verdict: au.verdict, created_at: au.created_at, submitted_at: au.submitted_at, ref: REF });
     }
     if (au.submitted_at) return json({ error: "already_submitted" }, 409);
@@ -174,25 +223,39 @@ Deno.serve(async (req) => {
     const rows = KEYS.filter((k) => answers[k].s !== "ok").sort((x, y) => (answers[x].s === "ko" ? 0 : 1) - (answers[y].s === "ko" ? 0 : 1)).map((k) =>
       `<tr><td style="padding:9px 10px 9px 0;border-top:1px solid #ECECE8;vertical-align:top;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COL[REF[k][0]]}"></span>&nbsp;<span style="font-size:12px;font-weight:700;color:#9A9D97">${k}</span></td>
        <td style="padding:9px 0;border-top:1px solid #ECECE8;font-size:14px;line-height:1.45;color:#161718"><b>${esc(cap(REF[k][1]))}</b><br><span style="color:#5C5F5B">${STATES[answers[k].s]}${answers[k].note ? " · " + br(answers[k].note) : ""}</span></td></tr>`).join("");
-    later(sendMail(ADMIN_TO, `Rapport d'audit · ${c.name}`, mail(
+    const html = mail(
       eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}`)
       + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
       + (answers._c ? p(br(answers._c.note)) : "")
       + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
-      + button(`${PAGES}/rapport.html?d=${dtok}`, "Voir le rapport et décider"))));
+      + p("Le compte rendu complet est joint en PDF.")
+      + button(`${PAGES}/rapport.html?d=${dtok}`, "Voir le rapport et décider"));
+    const au2 = { ...au, answers, auditor, verdict, submitted_at: now };
+    later((async () => {
+      let pdf: Uint8Array | null = null;
+      try { pdf = await makePdf(db, au2, c); } catch (e) { console.error("pdf", String(e)); }
+      await sendMail(ADMIN_TO, `Rapport d'audit · ${c.name}`, html, pdf ? [{ filename: pdfName(c, now), content: pdf }] : undefined);
+    })());
     return json({ ok: true, submitted_at: now });
   }
 
   // ---- Rapport et décision MatSafe ----
-  if (["report", "decide", "reaudit"].includes(b.action)) {
-    const d = String(b.d || ""); if (!HEX64.test(d)) return json({ error: "bad_link" }, 400);
-    const { data: au0 } = await db.from("club_audits").select("*").eq("decision_hash", await sha256(d)).maybeSingle();
+  if (["report", "decide", "reaudit", "pdf"].includes(b.action)) {
+    const d = String(b.d || ""), r = String(b.r || "");
+    const key = HEX64.test(d) ? await sha256(d) : HEX64.test(r) ? r : null;
+    if (!key) return json({ error: "bad_link" }, 400);
+    const { data: au0 } = await db.from("club_audits").select("*").eq("decision_hash", key).maybeSingle();
     const au: any = au0; if (!au) return json({ error: "bad_link" }, 404);
     const { data: club } = await db.from("clubs").select("id, name, address, postal_code, city, status, contact_email").eq("id", au.club_id).maybeSingle();
     const c: any = club || {};
     if (b.action === "report") {
-      return json({ ok: true, club: { name: c.name, address: c.address, postal: c.postal_code, city: c.city, status: c.status }, auditor: au.auditor,
+      return json({ ok: true, club: { name: c.name, address: nice(c.address), postal: c.postal_code, city: nice(c.city), status: c.status }, auditor: au.auditor,
         submitted_at: au.submitted_at, verdict: au.verdict, answers: await withUrls(db, au.answers), ref: REF, decision: au.decision, decided_at: au.decided_at });
+    }
+    if (b.action === "pdf") {
+      try { await makePdf(db, au, c); } catch (e) { console.error("pdf", String(e)); return json({ error: "pdf_failed" }, 500); }
+      const { data: s } = await db.storage.from("audits").createSignedUrl(pdfPath(au.id), 600, b.download ? { download: pdfName(c, au.submitted_at) } : undefined);
+      return s?.signedUrl ? json({ ok: true, url: s.signedUrl, name: pdfName(c, au.submitted_at) }) : json({ error: "pdf_failed" }, 500);
     }
     if (b.action === "reaudit") {
       if (!au.auditor_email) return json({ error: "no_auditor" }, 400);
@@ -218,6 +281,7 @@ Deno.serve(async (req) => {
       ? eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label :`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "") + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MatSafe")
       : eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MatSafe n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + p("L'équipe MatSafe");
     if (to) later(sendMail(to, a === "label" ? `${c.name} est labellisée MatSafe` : `Audit MatSafe · ${c.name}`, mail(body)));
+    later(makePdf(db, { ...au, decision: a, decided_at: now }, c).catch((e) => console.error("pdf", String(e))));
     return json({ ok: true, state: a, decided_at: now, club: c.name, to: to || null });
   }
   return json({ error: "bad_action" }, 400);
