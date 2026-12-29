@@ -472,41 +472,72 @@
     var c=String((x&&(x.code||x.message))||'').toLowerCase();
     if(c.indexOf('siret_exists')>=0) return 'Une salle avec ce SIRET existe déjà. Contactez MatSafe.';
     if(c.indexOf('pending_exists')>=0) return 'Une demande est déjà en cours pour cette adresse e-mail.';
-    if(c.indexOf('missing_fields')>=0) return 'Vérifiez les champs : tous sont obligatoires, le SIRET compte 14 chiffres.';
+    if(c.indexOf('missing_fields')>=0) return 'Vérifiez le SIRET, l\'adresse, votre nom et votre e-mail.';
     if(c.indexOf('email_not_verified')>=0 || c.indexOf('token')>=0) return 'Votre code a expiré. Recommencez depuis le début.';
     return joinErr(x);
   }
+  function titleCase(x){ return String(x||'').toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g, function(m,p,c){ return p+c.toUpperCase(); }); }
   function openSalle1(){
     var g=SAL.g, s=SAL.s;
-    openPanel('Créer le compte de votre salle', '<div class="fcard"><p class="flabel">Avant de commencer</p><p class="g-note" style="margin:0">Tous les champs sont sur cette page. Vous recevrez ensuite un code par e-mail pour confirmer votre adresse, puis la demande est envoyée à MatSafe.</p></div>'
-      +'<p class="eyebrow" style="margin:18px 2px 10px">Vous, gérant</p>'
-      +fld('gSFirst','Prénom','Prénom',g.first,'autocomplete="given-name" maxlength="60"')
-      +fld('gSLast','Nom','Nom',g.last,'autocomplete="family-name" maxlength="60"')
-      +fld('gSEmail','E-mail','prenom@exemple.fr',g.email,'type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="160"')
-      +fld('gSPhone','Téléphone (facultatif)','06 00 00 00 00',g.phone,'type="tel" inputmode="tel" autocomplete="tel" maxlength="30"')
-      +'<p class="eyebrow" style="margin:18px 2px 10px">Votre salle</p>'
-      +'<div class="fcard"><p class="g-note" style="margin:0">Ces informations restent attachées à la salle, même si le gérant change.</p></div>'
-      +fld('gSName','Nom de la salle','Nom',s.name,'maxlength="80"')
-      +fld('gSAddr','Adresse','Numéro et rue',s.address,'autocomplete="street-address" maxlength="160"')
-      +'<div style="display:flex;gap:10px"><div style="flex:1">'+fld('gSPostal','Code postal','75000',s.postal,'inputmode="numeric" autocomplete="postal-code" maxlength="5"')+'</div><div style="flex:2">'+fld('gSCity','Ville','Ville',s.city,'autocomplete="address-level2" maxlength="80"')+'</div></div>'
-      +fld('gSLegal','Raison sociale','Nom de la structure',s.legal,'maxlength="120"')
-      +fld('gSSiret','SIRET','14 chiffres',s.siret,'inputmode="numeric" maxlength="20"')
-      +fld('gSCMail','E-mail de la salle','contact@',s.email,'type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="160"')
-      +fld('gSCPhone','Téléphone de la salle','01 00 00 00 00',s.phone,'type="tel" inputmode="tel" maxlength="30"')
-      +'<div class="g-err" id="gSErr"></div><div style="height:90px"></div>',
-      '<button class="fsend" id="gSSend" type="button">Recevoir un code</button>');
-    $('gSSend').addEventListener('click', function(){
-      var btn=this;
-      g.first=v('gSFirst'); g.last=v('gSLast'); g.email=v('gSEmail').toLowerCase(); g.phone=v('gSPhone');
-      s.name=v('gSName'); s.address=v('gSAddr'); s.postal=v('gSPostal'); s.city=v('gSCity'); s.legal=v('gSLegal'); s.siret=v('gSSiret'); s.email=v('gSCMail').toLowerCase(); s.phone=v('gSCPhone');
+    var unlocked = !!(s.found || s.manual);
+    var foundCard = s.found
+      ? '<div class="fcard" style="border:1.5px solid #1E7A4B"><p class="flabel" style="color:#1E7A4B">Salle trouvée</p><p style="font-weight:700;font-size:17px;margin:2px 0 4px">'+e(s.legal||'')+'</p><p class="g-note" style="margin:0">'+e(s.address||'')+', '+e(s.postal||'')+' '+e(s.city||'')+'</p>'
+        +'<button class="g-pbtn" type="button" id="gSEditAddr" style="margin-top:10px">Modifier l\'adresse</button></div>'
+      : '';
+    var addrFields = s.manual
+      ? fld('gSAddr','Adresse de la salle','Numéro et rue',s.address,'autocomplete="street-address" maxlength="160"')
+        +'<div style="display:flex;gap:10px"><div style="flex:1">'+fld('gSPostal','Code postal','75000',s.postal,'inputmode="numeric" autocomplete="postal-code" maxlength="5"')+'</div><div style="flex:2">'+fld('gSCity','Ville','Ville',s.city,'autocomplete="address-level2" maxlength="80"')+'</div></div>'
+      : '';
+    var rest = unlocked
+      ? foundCard + addrFields
+        + fld('gSName','Nom affiché dans l\'app','Nom de la salle',s.name,'maxlength="80"')
+        + '<p class="eyebrow" style="margin:18px 2px 10px">Vous, gérant</p>'
+        + fld('gSFirst','Prénom','Prénom',g.first,'autocomplete="given-name" maxlength="60"')
+        + fld('gSLast','Nom','Nom',g.last,'autocomplete="family-name" maxlength="60"')
+        + fld('gSEmail','E-mail','prenom@exemple.fr',g.email,'type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="160"')
+      : '';
+    openPanel('Créer le compte de votre salle',
+      '<div class="fcard"><p class="flabel">Étape 1 · SIRET de la salle</p><p class="g-note">Commencez par le numéro SIRET : nous retrouvons automatiquement le nom et l\'adresse de votre salle dans le registre officiel des entreprises.</p>'
+      + '<input class="g-inp" id="gSSiret" inputmode="numeric" maxlength="20" placeholder="14 chiffres" value="'+e(s.siret||'')+'">'
+      + (unlocked ? '' : '<button class="g-pbtn" type="button" id="gSManual" style="margin-top:10px">Pas de SIRET ? Saisir l\'adresse à la main</button>')
+      + '</div>'
+      + '<div class="g-err" id="gSErr"></div>' + rest + '<div style="height:90px"></div>',
+      unlocked ? '<button class="fsend" id="gSSend" type="button">Recevoir un code</button>' : '<button class="fsend" id="gSFind" type="button">Rechercher ma salle</button>');
+    function keep(){ var x;
+      if((x=$('gSFirst'))) g.first=v('gSFirst'); if((x=$('gSLast'))) g.last=v('gSLast'); if((x=$('gSEmail'))) g.email=v('gSEmail').toLowerCase();
+      if((x=$('gSName'))) s.name=v('gSName'); if((x=$('gSAddr'))) s.address=v('gSAddr'); if((x=$('gSPostal'))) s.postal=v('gSPostal'); if((x=$('gSCity'))) s.city=v('gSCity');
+    }
+    function find(){
+      var sir=v('gSSiret').replace(/\D/g,''); s.siret=sir;
+      if(!/^\d{14}$/.test(sir)){ $('gSErr').textContent='Le SIRET compte 14 chiffres. Il figure sur vos factures ou sur annuaire-entreprises.data.gouv.fr.'; return; }
+      var bt=$('gSFind'); if(bt) bt.disabled=true; $('gSErr').textContent='Recherche…';
+      A.callFunction('club-signup',{ action:'siret', siret:sir }).then(function(r){
+        var d=r&&r.body;
+        if(!(r && r.ok && d && d.ok)) throw new Error('http');
+        if(!d.found){ if(bt) bt.disabled=false; $('gSErr').textContent='Ce SIRET n\'est pas dans le registre. Vérifiez-le, ou saisissez l\'adresse à la main.'; return; }
+        keep();
+        s.found=true; s.manual=false; s.legal=d.legal; s.address=d.address; s.postal=d.postal; s.city=d.city; s.inactive=!d.active;
+        if(!s.name) s.name=titleCase(d.sign||d.legal||'').replace(/\s+(Sas|Sasu|Sarl|Eurl|Sa|Sci)$/i,'');
+        openSalle1();
+        if(s.inactive) $('gSErr').textContent='Attention : le registre indique que cet établissement est fermé.';
+      }).catch(function(){ if(bt) bt.disabled=false; $('gSErr').textContent='Recherche impossible pour le moment. Réessayez, ou saisissez l\'adresse à la main.'; });
+    }
+    if($('gSFind')) $('gSFind').addEventListener('click', find);
+    $('gSSiret').addEventListener('input', function(){ if(!unlocked && v('gSSiret').replace(/\D/g,'').length===14) find(); });
+    if(unlocked) $('gSSiret').addEventListener('change', function(){ var sir=v('gSSiret').replace(/\D/g,''); if(sir!==s.siret){ keep(); s.found=false; s.manual=false; s.legal=''; s.address=''; s.postal=''; s.city=''; s.siret=sir; openSalle1(); } });
+    if($('gSManual')) $('gSManual').addEventListener('click', function(){ s.siret=v('gSSiret').replace(/\D/g,''); s.manual=true; openSalle1(); });
+    if($('gSEditAddr')) $('gSEditAddr').addEventListener('click', function(){ keep(); s.manual=true; s.found=false; openSalle1(); });
+    if($('gSSend')) $('gSSend').addEventListener('click', function(){
+      var btn=this; keep(); s.siret=v('gSSiret').replace(/\D/g,'');
       var err='';
-      if(!g.first || !g.last) err='Indiquez votre prénom et votre nom.';
-      else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email)) err='Indiquez votre adresse e-mail.';
-      else if(!s.name || !s.address || !s.city || !s.legal || !s.phone) err='Tous les champs de la salle sont obligatoires.';
-      else if(!/^\d{5}$/.test(s.postal)) err='Le code postal compte 5 chiffres.';
-      else if(!/^\d{14}$/.test(s.siret.replace(/\D/g,''))) err='Le SIRET compte 14 chiffres.';
-      else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email)) err='Indiquez l\'e-mail de la salle.';
+      if(!/^\d{14}$/.test(s.siret)) err='Le SIRET compte 14 chiffres.';
+      else if(!s.name) err='Indiquez le nom de la salle.';
+      else if(!s.address || !s.city) err='Indiquez l\'adresse de la salle.';
+      else if(!/^\d{5}$/.test(s.postal||'')) err='Le code postal compte 5 chiffres.';
+      else if(!g.first || !g.last) err='Indiquez votre prénom et votre nom.';
+      else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email||'')) err='Indiquez votre adresse e-mail.';
       if(err){ $('gSErr').textContent=err; $('gSErr').scrollIntoView({block:'center'}); return; }
+      s.email=g.email;
       btn.disabled=true; $('gSErr').textContent='Envoi…';
       A.callFunction('club-signup',{ action:'prepare', email:g.email }).then(function(r){
         if(!(r && r.ok && r.body && r.body.ok)) throw new Error((r&&r.body&&r.body.error)||'http');

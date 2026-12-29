@@ -32,6 +32,22 @@ async function sendMail(to: string, subject: string, html: string) {
     auth: { user, pass: env("SMTP_PASS") } });
   await tr.sendMail({ from: `MatSafe <${user}>`, to, subject, html });
 }
+async function lookupSiret(siret: string) {
+  try {
+    const r = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${siret}&per_page=1`, { headers: { "Accept": "application/json" } });
+    if (!r.ok) return null;
+    const j: any = await r.json();
+    const res = (j.results || [])[0]; if (!res) return null;
+    const et = (res.matching_etablissements || []).find((e: any) => e.siret === siret) || (res.siege && res.siege.siret === siret ? res.siege : null);
+    if (!et) return null;
+    const cp = String(et.code_postal || ""), city = String(et.libelle_commune || "");
+    let street = String(et.adresse || "");
+    const tail = `${cp} ${city}`.trim();
+    if (tail && street.toUpperCase().endsWith(tail.toUpperCase())) street = street.slice(0, street.length - tail.length).trim();
+    const ens = (et.liste_enseignes && et.liste_enseignes[0]) || et.nom_commercial || "";
+    return { legal: String(res.nom_raison_sociale || res.nom_complet || ""), sign: String(ens || ""), address: street, postal: cp, city, active: et.etat_administratif === "A" };
+  } catch (_) { return null; }
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = svc();
@@ -64,6 +80,15 @@ Deno.serve(async (req) => {
     return json({ ok: true, state: "refused", club: cname });
   }
 
+  // ---- Recherche SIRET (registre public des entreprises) ----
+  if (b.action === "siret") {
+    const siret = String(b.siret || "").replace(/\D/g, "");
+    if (!/^\d{14}$/.test(siret)) return json({ error: "bad_siret" }, 400);
+    const r = await lookupSiret(siret);
+    if (!r) return json({ ok: true, found: false });
+    return json({ ok: true, found: true, ...r });
+  }
+
   // ---- Étape 1 : préparer l'accès e-mail ----
   if (b.action === "prepare") {
     const email = clean(b.email).toLowerCase();
@@ -89,11 +114,14 @@ Deno.serve(async (req) => {
   const g = b.gerant || {}, s = b.salle || {};
   const first = clean(g.first, 60), last = clean(g.last, 60), phone = clean(g.phone, 30);
   const name = clean(s.name, 80), address = clean(s.address, 160), postal = clean(s.postal, 10), city = clean(s.city, 80);
-  const legal = clean(s.legal, 120), siret = String(s.siret || "").replace(/\D/g, ""), cmail = clean(s.email).toLowerCase(), cphone = clean(s.phone, 30);
+  const legal = clean(s.legal, 120), siret = String(s.siret || "").replace(/\D/g, ""), cmail = (clean(s.email).toLowerCase() || email), cphone = clean(s.phone, 30);
+  const reg = /^\d{14}$/.test(siret) ? await lookupSiret(siret) : null;
+  const addr2 = address || reg?.address || "", postal2 = postal || reg?.postal || "", city2 = city || reg?.city || "";
+  const legal2 = legal || reg?.legal || "";
   const missing = [];
-  if (!first) missing.push("first"); if (!last) missing.push("last"); if (!name) missing.push("name"); if (!address) missing.push("address");
-  if (!/^\d{5}$/.test(postal)) missing.push("postal"); if (!city) missing.push("city"); if (!legal) missing.push("legal");
-  if (!/^\d{14}$/.test(siret)) missing.push("siret"); if (!EMAIL_RE.test(cmail)) missing.push("email"); if (!cphone) missing.push("phone");
+  if (!first) missing.push("first"); if (!last) missing.push("last"); if (!name) missing.push("name"); if (!addr2) missing.push("address");
+  if (!/^\d{5}$/.test(postal2)) missing.push("postal"); if (!city2) missing.push("city");
+  if (!/^\d{14}$/.test(siret)) missing.push("siret");
   if (missing.length) return json({ error: "missing_fields", fields: missing }, 400);
 
   // Anti-doublon : une demande en cours par adresse e-mail, une salle par SIRET.
@@ -107,8 +135,8 @@ Deno.serve(async (req) => {
   for (let i = 2; i < 50; i++) { const { data: x } = await db.from("clubs").select("id").ilike("public_slug", slug).limit(1); if (!x || !x.length) break; slug = `${base}-${i}`; }
   const code = slug.toUpperCase();
 
-  const { data: club, error: cErr } = await db.from("clubs").insert({ matsafe_code: code, name, address, postal_code: postal, city, status: "candidate", active: true,
-    public_slug: slug, legal_name: legal, siret, contact_email: cmail, contact_phone: cphone }).select("id, name, public_slug").single();
+  const { data: club, error: cErr } = await db.from("clubs").insert({ matsafe_code: code, name, address: addr2, postal_code: postal2, city: city2, status: "candidate", active: true,
+    public_slug: slug, legal_name: legal2 || null, siret, contact_email: cmail, contact_phone: cphone || null }).select("id, name, public_slug").single();
   if (cErr || !club) return json({ error: "club_failed" }, 500);
   const clubId = (club as any).id;
   const { data: member, error: mErr } = await db.from("club_members").insert({ club_id: clubId, role_in_club: "club_direction", display_name: first, role_label: "Direction", active: true }).select("id").single();
@@ -123,8 +151,8 @@ Deno.serve(async (req) => {
   const link = `https://nnphdzg9pv-bit.github.io/matsafe-/docs/valider-salle.html?t=${token}`;
   const btn = (a: string, l: string, bg: string) => `<a href="${link}&a=${a}" style="display:inline-block;background:${bg};color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px;font-weight:600;margin-right:8px">${l}</a>`;
   later(sendMail(ADMIN_TO, `Nouvelle salle à valider : ${name}`,
-      `<p><b>${esc(name)}</b><br>${esc(address)}, ${esc(postal)} ${esc(city)}</p>
-       <p><b>Structure</b><br>${esc(legal)}<br>SIRET ${esc(siret)}<br>${esc(cmail)} · ${esc(cphone)}</p>
+      `<p><b>${esc(name)}</b><br>${esc(addr2)}, ${esc(postal2)} ${esc(city2)}</p>
+       <p><b>Structure</b><br>${esc(legal2 || "—")}<br>SIRET ${esc(siret)} · ${reg ? (reg.active ? "trouvé au registre, établissement actif" : "trouvé au registre, établissement FERMÉ") : "non trouvé au registre"}</p>
        <p><b>Gérant</b><br>${esc(first)} ${esc(last)}<br>${esc(email)}${phone ? " · " + esc(phone) : ""}</p>
        <p>${btn("valider", "Valider la salle", "#111")}${btn("refuser", "Refuser", "#888")}</p>`));
 
