@@ -4,19 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="fonts.css">
 <title>MatSafe · Nouvelle salle</title>
 <style>
-  :root{--bg:#ECE9E2;--panel:#fff;--ink:#1C1A17;--mut:#6E675D;--line:#DAD6CD;--brand:#C83F32;
-    --disp:'Barlow Condensed',system-ui,sans-serif;--body:'Barlow',system-ui,sans-serif}
+  @font-face{font-family:'Archivo';font-weight:700;src:url(fonts/archivo-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:'Archivo';font-weight:700;src:url(fonts/archivo-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+  @font-face{font-family:'Archivo';font-weight:800;src:url(fonts/archivo-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:'IBM Plex Sans';font-weight:400;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:'IBM Plex Sans';font-weight:500;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:'IBM Plex Sans';font-weight:600;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  :root{--bg:#F2F0EC;--panel:#fff;--ink:#111;--mut:#6E675D;--line:#E8E6E1;--brand:#C83F32}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);display:flex;justify-content:center}
-  .wrap{width:100%;max-width:430px;padding:72px 22px 40px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;display:flex;justify-content:center;-webkit-font-smoothing:antialiased}
+  .wrap{width:100%;max-width:430px;padding:72px 18px 40px}
   .brand{display:block;height:80px;width:auto;margin:8px auto 28px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
-  h1{font-family:var(--disp);font-weight:800;text-transform:uppercase;font-size:28px;line-height:1;margin:0 0 10px}
-  p{margin:0;color:var(--mut);font-size:16px;line-height:1.45}
-  button{margin-top:20px;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-family:var(--body);font-size:17px;font-weight:600;cursor:pointer}
+  .card{background:var(--panel);border-radius:22px;padding:22px 20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05)}
+  h1{font-family:'Archivo','Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
+  p{margin:0;color:var(--mut);font-size:16px;line-height:1.5}
+  button{margin-top:20px;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--ink);color:#fff;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:17px;font-weight:600;cursor:pointer}
   button.red{background:var(--brand)}
   button:disabled{opacity:.5}
   .hide{display:none}
