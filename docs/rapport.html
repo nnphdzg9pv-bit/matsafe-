@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F2F0EC">
+<title>MatSafe · Rapport d'audit</title>
+<link rel="stylesheet" href="ms-ui.css">
+</head>
+<body>
+<div class="wrap">
+  <img class="brand" src="logo-matsafe.png" alt="MATSAFE">
+  <div class="card" id="head">
+    <span class="eb">Rapport d'audit</span>
+    <h1 id="club">Chargement…</h1>
+    <p class="lead" id="addr"></p>
+  </div>
+  <div id="body"></div>
+</div>
+
+<div class="sheet hide" id="sheet"><div class="pn">
+  <span class="eb" id="sEb">Décision · <span id="sClub"></span></span>
+  <h2 id="sT"></h2>
+  <p class="lead" id="sM"></p>
+  <button class="btn" id="sGo" type="button"></button>
+  <button class="btn soft" id="sBack" type="button">Annuler</button>
+  <p class="err" id="sErr"></p>
+</div></div>
+
+<script>
+(function(){
+  'use strict';
+  var FN = 'https://enhyrejspgjywnqgmoth.supabase.co/functions/v1/club-audit';
+  var d = new URLSearchParams(location.search).get('d') || '';
+  var $ = function(id){ return document.getElementById(id); };
+  var STATES = { ok:'Conforme', fix:'À corriger', ko:'Non conforme' };
+  var VERDICTS = { ok:'Label recommandé', fix:'Corrections avant le label', ko:'Label déconseillé' };
+  var DONE = { label:'Label attribué', corrections:'Corrections demandées', refus:'Label refusé' };
+  var R = null, pick = null;
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function api(body){
+    body.d = d;
+    return fetch(FN, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
+  }
+  function frDate(iso, withTime){
+    var x = iso ? new Date(iso) : new Date();
+    var s = x.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
+    return withTime ? s + ' à ' + x.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }) : s;
+  }
+  function fail(t, m){ $('club').textContent = t; $('addr').textContent = m; }
+  var ICON_PDF = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+
+  if(!/^[a-f0-9]{64}$/.test(d)){ fail('Lien invalide', 'Ce lien n\u2019est pas valable.'); return; }
+  load();
+
+  function load(){
+    api({ action:'report' }).then(function(r){
+      if(!r || !r.ok){ fail('Lien invalide', 'Ce lien n\u2019est pas valable.'); return; }
+      R = r; render();
+    }).catch(function(){ fail('Connexion impossible', 'Vérifiez votre connexion puis rechargez la page.'); });
+  }
+
+  function render(){
+    var c = R.club || {}, A = R.answers || {}, REF = R.ref || {}, KEYS = Object.keys(REF).sort();
+    document.title = 'MatSafe · Rapport d\u2019audit · ' + (c.name || '');
+    var n = { ok:0, fix:0, ko:0 }; KEYS.forEach(function(k){ if(A[k] && n[A[k].s] != null) n[A[k].s]++; });
+    var gaps = KEYS.filter(function(k){ return A[k] && A[k].s && A[k].s !== 'ok'; })
+      .sort(function(x, y){ return (A[x].s === 'ko' ? 0 : 1) - (A[y].s === 'ko' ? 0 : 1) || (x < y ? -1 : 1); });
+    var oks = KEYS.filter(function(k){ return A[k] && A[k].s === 'ok'; });
+
+    $('head').innerHTML = '<span class="eb">Rapport d\u2019audit</span>'
+      + '<h1>' + esc(c.name || 'Salle') + '</h1>'
+      + '<p class="lead">' + esc([c.address, [c.postal, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')) + '</p>'
+      + '<p class="meta">' + (R.submitted_at ? 'Audit du ' + esc(frDate(R.submitted_at)) : 'Audit en cours') + (R.auditor ? ' · ' + esc(R.auditor) : '') + '</p>'
+      + '<div class="stats"><div class="stat"><b>' + n.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + n.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + n.ko + '</b><span>Non conformes</span></div></div>'
+      + '<button class="pbtn noprint" type="button" id="pdf" style="margin-top:16px">' + ICON_PDF + 'Enregistrer en PDF</button>';
+    $('pdf').onclick = function(){ window.print(); };
+
+    var h = '';
+    h += '<div class="card"><span class="eb">Avis de l\u2019auditeur</span>'
+      + '<h2>' + esc(VERDICTS[R.verdict] || '—') + '</h2>'
+      + (A._c && A._c.note ? '<p class="note" style="color:var(--ink2)">' + esc(A._c.note) + '</p>' : '')
+      + '</div>';
+
+    if(gaps.length){
+      h += '<div class="sec">Points à corriger<b>' + gaps.length + '</b></div>';
+      gaps.forEach(function(k){
+        var a = A[k], r = REF[k], urls = a.urls || [];
+        h += '<div class="card">'
+          + '<div class="it-n"><i class="dot ' + esc(r[0]) + '"></i>' + esc(k) + '<span class="tag' + (a.s === 'ko' ? ' ko' : '') + '">' + STATES[a.s] + '</span></div>'
+          + '<p class="it-t">' + esc(r[1]) + '</p>'
+          + (a.note ? '<p class="note">' + esc(a.note) + '</p>' : '<p class="note" style="color:var(--muted)">Pas de remarque.</p>')
+          + ((a.photos || []).length ? '<div class="ph" style="margin-bottom:0">' + a.photos.map(function(p, i){
+              var u = urls[i];
+              return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo"></a>' : '<span class="ni">Photo</span>') + '</figure>';
+            }).join('') + '</div>' : '')
+          + '</div>';
+      });
+    }
+    if(oks.length){
+      h += '<div class="sec">Conformes<b>' + oks.length + '</b></div>';
+      h += '<div class="card"><ul class="list">' + oks.map(function(k){
+        return '<li><span class="n"><i class="dot ' + esc(REF[k][0]) + '"></i>' + esc(k) + '</span><span class="t">' + esc(REF[k][1]) + '</span></li>';
+      }).join('') + '</ul></div>';
+    }
+
+    h += '<div class="sec">Décision</div><div class="card" id="dec"></div>';
+    $('body').innerHTML = h;
+    paintDecision();
+  }
+
+  function paintDecision(){
+    var el = $('dec'), c = R.club || {};
+    if(!R.submitted_at){
+      el.innerHTML = '<h2>Audit en cours</h2><p class="lead">Le rapport n\u2019a pas encore été envoyé par l\u2019auditeur.</p>';
+      return;
+    }
+    if(R.decision){
+      el.innerHTML = '<h2>' + esc(DONE[R.decision] || R.decision) + '</h2>'
+        + '<p class="lead">Le ' + esc(frDate(R.decided_at)) + '. Le gérant a été prévenu par e-mail.</p>'
+        + (R.decision === 'corrections'
+          ? '<div id="reBox" class="noprint"><p class="lead" style="margin-top:12px">Une fois les corrections faites, envoyez un nouvel audit' + (R.auditor ? ' à ' + esc(R.auditor) : '') + '.</p>'
+            + '<button class="btn soft" type="button" id="re">Envoyer un nouvel audit</button><p class="err" id="reErr"></p></div>'
+          : '');
+      var re = $('re');
+      if(re) re.onclick = function(){
+        re.disabled = true; re.textContent = 'Envoi…';
+        api({ action:'reaudit' }).then(function(r){
+          if(!r || !r.ok) throw new Error('x');
+          $('reBox').innerHTML = '<p class="lead" style="margin-top:12px"><b style="color:var(--ink)">Nouvel audit envoyé</b> à ' + esc(r.email) + '.</p>'
+            + '<a class="btn soft" href="' + esc(r.url) + '">Ouvrir l\u2019audit</a>';
+        }).catch(function(){ re.disabled = false; re.textContent = 'Envoyer un nouvel audit'; $('reErr').textContent = 'L\u2019envoi n\u2019a pas abouti. Réessayez.'; });
+      };
+      return;
+    }
+    el.innerHTML = '<p class="lead">Le gérant de la salle reçoit un e-mail dès que vous décidez.</p>'
+      + '<button class="btn noprint" type="button" data-a="label">Attribuer le label</button>'
+      + '<button class="btn soft noprint" type="button" data-a="corrections">Demander des corrections</button>'
+      + '<button class="btn line noprint" type="button" data-a="refus">Refuser le label</button>';
+    el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ ask(b.getAttribute('data-a')); }; });
+  }
+
+  function ask(a){
+    pick = a;
+    var c = R.club || {}, wasLabelled = c.status === 'labelled';
+    var T = { label:'Attribuer le label ?', corrections:'Demander des corrections ?', refus:'Refuser le label ?' };
+    var M = {
+      label: 'La salle apparaîtra dans l\u2019app MATSAFE et le suivi des nettoyages par QR code sera actif. Le gérant est prévenu par e-mail.',
+      corrections: 'Le gérant reçoit par e-mail la liste des points à corriger.' + (wasLabelled ? ' La salle n\u2019apparaîtra plus dans l\u2019app MATSAFE.' : ''),
+      refus: 'Le gérant est prévenu par e-mail.' + (wasLabelled ? ' La salle n\u2019apparaîtra plus dans l\u2019app MATSAFE.' : '')
+    };
+    var B = { label:'Attribuer le label', corrections:'Demander des corrections', refus:'Refuser le label' };
+    $('sClub').textContent = c.name || ''; $('sT').textContent = T[a]; $('sM').textContent = M[a]; $('sGo').textContent = B[a];
+    $('sGo').disabled = false; $('sErr').textContent = '';
+    $('sheet').classList.remove('hide');
+  }
+  $('sBack').onclick = function(){ $('sheet').classList.add('hide'); };
+  $('sheet').addEventListener('click', function(e){ if(e.target === $('sheet')) $('sheet').classList.add('hide'); });
+  $('sGo').onclick = function(){
+    var b = $('sGo'); b.disabled = true; b.textContent = 'Un instant…';
+    api({ action:'decide', a:pick, confirm:true }).then(function(r){
+      if(!r || !r.ok) throw new Error('x');
+      $('sheet').classList.add('hide');
+      if(r.state === 'already'){ load(); return; }
+      R.decision = r.state; R.decided_at = r.decided_at || new Date().toISOString();
+      paintDecision();
+      var el = $('dec'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    }).catch(function(){ b.disabled = false; b.textContent = 'Réessayer'; $('sErr').textContent = 'La décision n\u2019a pas été enregistrée. Vérifiez la connexion et réessayez.'; });
+  };
+})();
+</script>
+</body>
+</html>

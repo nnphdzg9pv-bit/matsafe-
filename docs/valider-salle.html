@@ -4,35 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#F2F0EC">
 <title>MatSafe · Nouvelle salle</title>
-<style>
-  @font-face{font-family:'Archivo';font-weight:700;src:url(fonts/archivo-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-  @font-face{font-family:'Archivo';font-weight:700;src:url(fonts/archivo-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-  @font-face{font-family:'Archivo';font-weight:800;src:url(fonts/archivo-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-  @font-face{font-family:'IBM Plex Sans';font-weight:400;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-  @font-face{font-family:'IBM Plex Sans';font-weight:500;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-  @font-face{font-family:'IBM Plex Sans';font-weight:600;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-  :root{--bg:#F2F0EC;--panel:#fff;--ink:#111;--mut:#6E675D;--line:#E8E6E1;--brand:#C83F32}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;display:flex;justify-content:center;-webkit-font-smoothing:antialiased}
-  .wrap{width:100%;max-width:430px;padding:72px 18px 40px}
-  .brand{display:block;height:80px;width:auto;margin:8px auto 28px}
-  .card{background:var(--panel);border-radius:22px;padding:22px 20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05)}
-  h1{font-family:'Archivo','Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
-  p{margin:0;color:var(--mut);font-size:16px;line-height:1.5}
-  button{margin-top:20px;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--ink);color:#fff;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:17px;font-weight:600;cursor:pointer}
-  button.red{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
-  button:disabled{opacity:.5}
-  .hide{display:none}
-</style>
+<link rel="stylesheet" href="ms-ui.css">
 </head>
 <body>
 <div class="wrap">
-  <img class="brand" src="logo-matsafe.png" alt="MatSafe">
+  <img class="brand" src="logo-matsafe.png" alt="MATSAFE">
   <div class="card">
     <h1 id="t">Chargement…</h1>
-    <p id="m"></p>
-    <button id="go" class="hide" type="button"></button>
+    <p class="lead" id="m"></p>
+    <button id="go" class="btn hide" type="button"></button>
+  </div>
+  <div class="card hide" id="aud">
+    <span class="eb">Audit</span>
+    <h2>Audit de la salle</h2>
+    <div id="audF">
+      <p class="lead">Envoyez le lien de l’audit à la personne qui se rend dans la salle. Elle remplit les 17 exigences du référentiel sur son téléphone, et vous recevez le rapport par e-mail.</p>
+      <label class="field"><span>Auditeur</span><input class="inp" id="aN" autocomplete="name" placeholder="Prénom Nom"></label>
+      <label class="field"><span>E-mail</span><input class="inp" id="aE" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="adresse@exemple.fr"></label>
+      <button class="btn" id="aGo" type="button">Envoyer le lien d’audit</button>
+      <p class="err" id="aErr"></p>
+    </div>
+    <div id="audOk" class="hide">
+      <p class="lead" id="audMsg"></p>
+      <a class="btn soft" id="audOpen" href="#">Ouvrir l’audit</a>
+      <button class="link" id="audAgain" type="button">Envoyer à une autre adresse</button>
+    </div>
   </div>
 </div>
 <script>
@@ -45,22 +43,44 @@
     return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'decide',t:tk,a:a,confirm:!!confirm})})
       .then(function(r){ return r.json(); });
   }
+  var FA='https://enhyrejspgjywnqgmoth.supabase.co/functions/v1/club-audit';
+  function $(id){ return document.getElementById(id); }
+  function mem(k,v){ try{ if(v===undefined) return localStorage.getItem('ms-'+k)||''; localStorage.setItem('ms-'+k,v); }catch(_){ return ''; } }
+  function audit(){
+    $('aud').classList.remove('hide');
+    $('aN').value=mem('auditor'); $('aE').value=mem('auditor-email');
+    $('aGo').onclick=function(){
+      var n=$('aN').value.trim(), e=$('aE').value.trim().toLowerCase(), b=$('aGo');
+      $('aErr').textContent='';
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ $('aErr').textContent='Indiquez une adresse e-mail valide.'; $('aE').focus(); return; }
+      b.disabled=true; b.textContent='Envoi…';
+      fetch(FA,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'send',t:tk,email:e,name:n})})
+        .then(function(r){ return r.json(); }).then(function(r){
+          b.disabled=false; b.textContent='Envoyer le lien d\u2019audit';
+          if(!r || !r.ok){ $('aErr').textContent='L\u2019envoi n\u2019a pas abouti. Réessayez.'; return; }
+          mem('auditor',n); mem('auditor-email',e);
+          $('audMsg').innerHTML='<b style="color:var(--ink)">Lien envoyé</b> à '+e.replace(/[&<>"']/g,'')+'. Le rapport vous arrivera par e-mail dès que l\u2019audit sera envoyé.';
+          $('audOpen').href=r.url; $('audF').classList.add('hide'); $('audOk').classList.remove('hide');
+        }).catch(function(){ b.disabled=false; b.textContent='Envoyer le lien d\u2019audit'; $('aErr').textContent='L\u2019envoi n\u2019a pas abouti. Réessayez.'; });
+    };
+    $('audAgain').onclick=function(){ $('audOk').classList.add('hide'); $('audF').classList.remove('hide'); };
+  }
   if(!/^[a-f0-9]{64}$/.test(tk) || (a!=='valider' && a!=='refuser')){ show('Lien invalide','Ce lien n\u2019est pas valable.'); return; }
   call(false).then(function(r){
     if(!r || !r.ok){ show('Lien invalide','Ce lien n\u2019est pas valable.'); return; }
-    if(r.state==='validated'){ show('Déjà validée', r.club+' a déjà été validée.'); return; }
+    if(r.state==='validated'){ show('Déjà validée', r.club+' a déjà été validée.'); audit(); return; }
     if(r.state==='refused'){ show('Déjà refusée','La demande de '+r.club+' a déjà été refusée.'); return; }
     show(a==='valider' ? 'Valider '+r.club+' ?' : 'Refuser '+r.club+' ?',
       a==='valider' ? 'Le gérant sera prévenu par e-mail. La salle restera invisible des adhérents jusqu\u2019au label.'
                     : 'La demande sera refusée et le compte de la salle désactivé.');
     B.textContent = a==='valider' ? 'Valider la salle' : 'Refuser la demande';
-    B.className = a==='refuser' ? 'red' : '';
+    B.className = a==='refuser' ? 'btn line' : 'btn';
     B.onclick=function(){
       B.disabled=true;
       call(true).then(function(r2){
         if(!r2 || !r2.ok){ B.disabled=false; show('Erreur','Réessayez dans un instant.'); return; }
-        B.className='hide';
-        if(r2.state==='validated') show('Salle validée', r2.club+' est validée. Le gérant a été prévenu par e-mail.');
+        B.className='btn hide';
+        if(r2.state==='validated'){ show('Salle validée', r2.club+' est validée. Le gérant a été prévenu par e-mail.'); audit(); }
         else show('Demande refusée','La demande de '+r2.club+' est refusée.');
       }).catch(function(){ B.disabled=false; show('Erreur','Réessayez dans un instant.'); });
     };

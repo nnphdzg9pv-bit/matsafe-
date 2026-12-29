@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F2F0EC">
+<title>MatSafe · Audit</title>
+<link rel="stylesheet" href="ms-ui.css">
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <img class="brand" src="logo-matsafe.png" alt="MATSAFE">
+  <div class="card" id="head">
+    <span class="eb">Audit MatSafe</span>
+    <h1 id="club">Chargement…</h1>
+    <p class="lead" id="addr"></p>
+  </div>
+  <div id="body"></div>
+</div>
+
+<div class="bar hide" id="bar"><div class="in">
+  <span class="cnt" id="cnt">0<small> / 17</small></span>
+  <button class="btn" id="next" type="button">Commencer</button>
+</div></div>
+
+<div class="sheet hide" id="sheet"><div class="pn">
+  <span class="eb">Audit MatSafe</span>
+  <h2>Envoyer le rapport ?</h2>
+  <div class="stats" id="sStats"></div>
+  <p class="meta" id="sVerdict"></p>
+  <p class="lead" style="margin-top:12px">Le rapport est envoyé à MatSafe. Il ne pourra plus être modifié.</p>
+  <button class="btn" id="sGo" type="button">Envoyer le rapport</button>
+  <button class="btn soft" id="sBack" type="button">Revenir à l'audit</button>
+  <p class="err" id="sErr"></p>
+</div></div>
+
+<script>
+(function(){
+  'use strict';
+  var FN = 'https://enhyrejspgjywnqgmoth.supabase.co/functions/v1/club-audit';
+  var tk = new URLSearchParams(location.search).get('t') || '';
+  var KEY = 'ms-audit-' + tk.slice(0, 16);
+  var STATES = [['ok','Conforme'],['fix','À corriger'],['ko','Non conforme']];
+  var VERDICTS = [['ok','Label recommandé'],['fix','Corrections avant le label'],['ko','Label déconseillé']];
+  var $ = function(id){ return document.getElementById(id); };
+  var REF = {}, KEYS = [], A = {}, verdict = null, auditor = '', club = {}, saveT = null, saving = false, dirty = false, sent = false;
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function api(body){
+    body.t = tk;
+    return fetch(FN, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j.httpStatus = r.status; return j; }); });
+  }
+  function frDate(iso, withTime){
+    var d = iso ? new Date(iso) : new Date();
+    var s = d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
+    return withTime ? s + ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }) : s;
+  }
+  function local(v){ try{ if(v === undefined) return JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.setItem(KEY, JSON.stringify(v)); }catch(_){ return null; } }
+  function fail(t, m){ $('club').textContent = t; $('addr').textContent = m; $('bar').classList.add('hide'); }
+
+  if(!/^[a-f0-9]{64}$/.test(tk)){ fail('Lien invalide', 'Ce lien d\u2019audit n\u2019est pas valable.'); return; }
+
+  api({ action:'get' }).then(function(r){
+    if(!r || !r.ok){ fail('Lien invalide', 'Ce lien d\u2019audit n\u2019est pas valable.'); return; }
+    REF = r.ref || {}; KEYS = Object.keys(REF).sort(); club = r.club || {};
+    $('club').textContent = club.name || 'Salle';
+    $('addr').textContent = [club.address, [club.postal, club.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    document.title = 'MatSafe · Audit · ' + (club.name || '');
+    A = r.answers || {}; auditor = r.auditor || ''; verdict = r.verdict || null;
+    if(r.submitted_at){ done(r.submitted_at); return; }
+    var L = local();
+    if(L && L.pending){ A = L.answers || A; auditor = L.auditor != null ? L.auditor : auditor; verdict = L.verdict || verdict; dirty = true; }
+    else if(L && L.verdict && !verdict){ verdict = L.verdict; }
+    build();
+    if(dirty) queue(0);
+  }).catch(function(){
+    var L = local();
+    fail('Connexion impossible', 'Vérifiez votre connexion puis rechargez la page.' + (L && L.pending ? ' Vos réponses sont enregistrées sur ce téléphone.' : ''));
+  });
+
+  /* ---------- Formulaire ---------- */
+  function build(){
+    $('wrap').classList.add('has-bar');
+    var h = $('head');
+    h.insertAdjacentHTML('beforeend',
+        '<p class="lead" style="margin-top:12px">Pour chaque exigence, indiquez Conforme, À corriger ou Non conforme. En cas d\u2019écart, ajoutez une remarque et, si utile, une photo. Tout est enregistré au fur et à mesure.</p>'
+      + '<label class="field"><span>Auditeur</span><input class="inp" id="aud" autocomplete="name" placeholder="Prénom Nom" value="' + esc(auditor) + '"></label>'
+      + '<p class="meta">Audit du ' + esc(frDate()) + '</p>'
+      + '<div class="prog"><div class="tr"><i id="pg"></i></div><span id="pgT"></span></div>'
+      + '<p class="saved" id="saved"></p>');
+    $('aud').addEventListener('input', function(){ auditor = this.value; changed(); });
+
+    var html = '';
+    KEYS.forEach(function(k){
+      var r = REF[k];
+      html += '<div class="card" id="i' + k + '" data-k="' + k + '">'
+        + '<div class="it-n"><i class="dot ' + esc(r[0]) + '"></i>' + esc(k) + '</div>'
+        + '<p class="it-t">' + esc(r[1]) + '</p>'
+        + '<p class="it-d">' + esc(r[2]) + '</p>'
+        + '<div class="seg">' + STATES.map(function(s){ return '<button class="chip" type="button" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>'
+        + '<div class="more hide">'
+        +   '<textarea class="inp" rows="3" placeholder="Ce qui doit être corrigé (obligatoire)"></textarea>'
+        +   '<div class="ph"></div>'
+        +   '<button class="pbtn" type="button" data-photo><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Ajouter une photo</button>'
+        +   '<input type="file" accept="image/*" multiple hidden>'
+        +   '<p class="err"></p>'
+        + '</div>'
+        + '</div>';
+    });
+    html += '<div class="card" id="vcard">'
+      + '<span class="eb">Avis de l\u2019auditeur</span>'
+      + '<h2>Votre conclusion</h2>'
+      + '<div class="opts" id="vopts">' + VERDICTS.map(function(v){ return '<button class="opt" type="button" data-v="' + v[0] + '"><i></i>' + v[1] + '</button>'; }).join('') + '</div>'
+      + '<label class="field"><span>Commentaire général</span><textarea class="inp" id="gc" rows="3" placeholder="Facultatif"></textarea></label>'
+      + '</div>';
+    $('body').innerHTML = html;
+
+    KEYS.forEach(function(k){
+      var el = $('i' + k), a = A[k] || {};
+      el.querySelectorAll('.chip').forEach(function(b){
+        b.addEventListener('click', function(){
+          var s = b.getAttribute('data-s'); A[k] = A[k] || { photos:[], urls:[] };
+          A[k].s = s; paintItem(k); changed();
+          if(s !== 'ok'){ var t = el.querySelector('textarea'); if(!t.value) setTimeout(function(){ t.focus(); }, 60); }
+        });
+      });
+      var ta = el.querySelector('textarea');
+      ta.value = a.note || '';
+      ta.addEventListener('input', function(){ A[k] = A[k] || { photos:[], urls:[] }; A[k].note = ta.value; changed(); });
+      var fi = el.querySelector('input[type=file]');
+      el.querySelector('[data-photo]').addEventListener('click', function(){ fi.click(); });
+      fi.addEventListener('change', function(){ var fs = Array.prototype.slice.call(fi.files || []); fi.value = ''; fs.forEach(function(f){ addPhoto(k, f); }); });
+      paintItem(k);
+    });
+    $('vopts').querySelectorAll('.opt').forEach(function(b){
+      b.addEventListener('click', function(){ verdict = b.getAttribute('data-v'); paintVerdict(); changed(); });
+    });
+    $('gc').value = (A._c && A._c.note) || '';
+    $('gc').addEventListener('input', function(){ A._c = { note: this.value }; changed(); });
+    paintVerdict(); progress();
+    $('bar').classList.remove('hide');
+    $('next').addEventListener('click', next);
+    $('sBack').addEventListener('click', function(){ $('sheet').classList.add('hide'); });
+    $('sheet').addEventListener('click', function(e){ if(e.target === $('sheet')) $('sheet').classList.add('hide'); });
+    $('sGo').addEventListener('click', submit);
+    window.addEventListener('online', function(){ if(dirty) queue(0); });
+  }
+
+  function paintItem(k){
+    var el = $('i' + k), a = A[k] || {};
+    el.querySelectorAll('.chip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-s') === a.s); });
+    el.querySelector('.more').classList.toggle('hide', !a.s || a.s === 'ok');
+    var ph = el.querySelector('.ph'), urls = a.urls || [];
+    ph.innerHTML = (a.photos || []).map(function(p, i){
+      var u = urls[i];
+      return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo"></a>' : '<span class="ni">Photo</span>')
+        + '<button type="button" data-del="' + i + '" aria-label="Retirer la photo">\u2715</button></figure>';
+    }).join('');
+    ph.querySelectorAll('[data-del]').forEach(function(b){
+      b.addEventListener('click', function(){ var i = +b.getAttribute('data-del'); A[k].photos.splice(i, 1); (A[k].urls || []).splice(i, 1); paintItem(k); changed(); });
+    });
+    el.querySelector('[data-photo]').classList.toggle('hide', (a.photos || []).length >= 6);
+  }
+  function paintVerdict(){ $('vopts').querySelectorAll('.opt').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === verdict); }); }
+
+  function needsNote(k){ var a = A[k]; return a && a.s && a.s !== 'ok' && !(a.note || '').trim(); }
+  function firstGap(){ for(var i = 0; i < KEYS.length; i++){ var k = KEYS[i]; if(!A[k] || !A[k].s || needsNote(k)) return k; } return null; }
+  function answered(){ return KEYS.filter(function(k){ return A[k] && A[k].s; }).length; }
+  function progress(){
+    var n = answered(), N = KEYS.length;
+    $('pg').style.width = Math.round(n / N * 100) + '%';
+    $('pgT').textContent = n + ' sur ' + N;
+    $('cnt').innerHTML = n + '<small> / ' + N + '</small>';
+    var gap = firstGap();
+    $('next').textContent = gap ? (n === 0 ? 'Commencer' : (A[gap] && A[gap].s ? 'Compléter l\u2019exigence ' + gap : 'Exigence suivante')) : (verdict ? 'Envoyer le rapport' : 'Donner votre avis');
+  }
+  function go(el){
+    var y = el.getBoundingClientRect().top + window.pageYOffset - 16;
+    window.scrollTo({ top: y, behavior: 'smooth' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+  function next(){
+    var gap = firstGap();
+    if(gap){ go($('i' + gap)); if(A[gap] && A[gap].s){ var t = $('i' + gap).querySelector('textarea'); setTimeout(function(){ t.focus(); }, 350); } return; }
+    if(!verdict){ go($('vcard')); return; }
+    var c = { ok:0, fix:0, ko:0 }; KEYS.forEach(function(k){ c[A[k].s]++; });
+    $('sStats').innerHTML = '<div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div>';
+    $('sVerdict').innerHTML = 'Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(VERDICTS.filter(function(v){ return v[0] === verdict; })[0][1]) + '</b>';
+    $('sErr').textContent = ''; $('sGo').disabled = false;
+    $('sheet').classList.remove('hide');
+  }
+
+  /* ---------- Enregistrement ---------- */
+  function payload(){
+    var out = {};
+    KEYS.forEach(function(k){ var a = A[k]; if(a && a.s) out[k] = { s:a.s, note:a.note || '', photos:a.photos || [] }; });
+    if(A._c && (A._c.note || '').trim()) out._c = { note: A._c.note };
+    return out;
+  }
+  function status(t){ var s = $('saved'); if(s) s.textContent = t; }
+  function changed(){
+    dirty = true; progress();
+    local({ pending:true, answers:A, auditor:auditor, verdict:verdict, at:Date.now() });
+    status('Enregistrement…'); queue(1200);
+  }
+  function queue(ms){ clearTimeout(saveT); saveT = setTimeout(save, ms); }
+  function save(){
+    if(sent) return;
+    if(saving){ queue(800); return; }
+    saving = true; dirty = false;
+    api({ action:'save', answers:payload(), auditor:auditor }).then(function(r){
+      saving = false;
+      if(r && r.ok){
+        if(!dirty){ local({ pending:false, verdict:verdict, at:Date.now() }); status('Enregistré à ' + new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })); }
+      } else if(r && r.httpStatus === 409){ location.reload(); }
+      else { dirty = true; status('Pas de connexion. Réponses gardées sur ce téléphone.'); queue(6000); }
+    }).catch(function(){ saving = false; dirty = true; status('Pas de connexion. Réponses gardées sur ce téléphone.'); queue(6000); });
+  }
+
+  /* ---------- Photos ---------- */
+  function shrink(file){
+    return new Promise(function(ok, ko){
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function(){
+        var M = 1600, w = im.naturalWidth, h = im.naturalHeight, s = Math.min(1, M / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        ok(c.toDataURL('image/jpeg', 0.82));
+      };
+      im.onerror = function(){ URL.revokeObjectURL(u); ko(new Error('image')); };
+      im.src = u;
+    });
+  }
+  function addPhoto(k, file){
+    var el = $('i' + k), ph = el.querySelector('.ph'), er = el.querySelector('.err');
+    if(((A[k] && A[k].photos) || []).length >= 6) return;
+    er.textContent = '';
+    var tmp = document.createElement('figure'); tmp.className = 'up';
+    var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(file); tmp.appendChild(im); ph.appendChild(tmp);
+    shrink(file).then(function(data){ return api({ action:'photo', item:k, data:data }); }).then(function(r){
+      if(!r || !r.ok) throw new Error('upload');
+      A[k] = A[k] || { photos:[], urls:[] }; A[k].photos = A[k].photos || []; A[k].urls = A[k].urls || [];
+      A[k].photos.push(r.path); A[k].urls.push(r.url);
+      paintItem(k); changed();
+    }).catch(function(){ if(tmp.parentNode) tmp.parentNode.removeChild(tmp); er.textContent = 'La photo n\u2019a pas pu être envoyée. Réessayez.'; });
+  }
+
+  /* ---------- Envoi ---------- */
+  function submit(){
+    var b = $('sGo'); b.disabled = true; b.textContent = 'Envoi…'; $('sErr').textContent = '';
+    clearTimeout(saveT);
+    api({ action:'submit', answers:payload(), auditor:auditor, verdict:verdict }).then(function(r){
+      if(r && r.ok){ sent = true; local({ pending:false, sent:true }); $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
+      if(r && r.error === 'already_submitted'){ location.reload(); return; }
+      b.disabled = false; b.textContent = 'Envoyer le rapport';
+      $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : 'L\u2019envoi n\u2019a pas abouti. Vérifiez la connexion et réessayez.';
+    }).catch(function(){ b.disabled = false; b.textContent = 'Envoyer le rapport'; $('sErr').textContent = 'L\u2019envoi n\u2019a pas abouti. Vérifiez la connexion et réessayez.'; });
+  }
+  function done(at){
+    $('wrap').classList.remove('has-bar'); $('bar').classList.add('hide');
+    var c = { ok:0, fix:0, ko:0 }; Object.keys(REF).forEach(function(k){ if(A[k] && c[A[k].s] != null) c[A[k].s]++; });
+    var v = VERDICTS.filter(function(x){ return x[0] === verdict; })[0];
+    $('head').innerHTML = '<span class="eb">Audit MatSafe · ' + esc(club.name || '') + '</span><h1>Rapport envoyé</h1>'
+      + '<p class="lead">Merci. MatSafe a bien reçu votre rapport.</p>'
+      + '<div class="stats"><div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div></div>'
+      + (v ? '<p class="meta">Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(v[1]) + '</b></p>' : '')
+      + '<p class="meta">Envoyé le ' + esc(frDate(at, true)) + '</p>';
+    $('body').innerHTML = '';
+  }
+})();
+</script>
+</body>
+</html>
