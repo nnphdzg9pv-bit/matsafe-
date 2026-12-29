@@ -147,7 +147,8 @@
         + '<div class="fcard"><p class="flabel">Votre prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
         + '<div class="g-err" id="gAuthErr"></div>'
         + '<div class="card list" style="margin-top:14px"><button class="lrow" type="button" id="gJoinInv" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.access+'</span><span class="lt">Vous avez reçu une invitation par e-mail ? Rejoindre le club</span><span class="lch">'+ICH+'</span></button></div>'
-        + '<div class="card list" style="margin-top:10px"><a class="lrow" href="gerant.html"><span class="lic">'+ICONS.access+'</span><span class="lt">Responsable du club ? Générer un code</span><span class="lch">'+ICH+'</span></a></div>';
+        + '<div class="card list" style="margin-top:10px"><a class="lrow" href="gerant.html"><span class="lic">'+ICONS.access+'</span><span class="lt">Responsable du club ? Générer un code</span><span class="lch">'+ICH+'</span></a></div>'
+        + '<div class="card list" style="margin-top:10px"><button class="lrow" type="button" id="gNewSalle" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="lic">'+ICONS.building+'</span><span class="lt">Nouvelle salle ? Créer le compte de votre salle</span><span class="lch">'+ICH+'</span></button></div>';
     openPanel('Accès gérant', html, on ? '' : '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
     if(on){
       $('gDeact').addEventListener('click', function(){ twoTap(this, 'Confirmer la désactivation', function(){ try{ A.reset(); }catch(_){ } toast('Appareil désactivé'); refreshHub(); openAccess(); }); });
@@ -155,6 +156,7 @@
     }
     var chosen=null;
     var jb=$('gJoinInv'); if(jb) jb.addEventListener('click', openJoin);
+    var ns=$('gNewSalle'); if(ns) ns.addEventListener('click', function(){ openSalle1(); });
     if(!A){ $('gAuthErr').textContent='Module indisponible.'; return; }
     A.context().then(function(r){
       var host=$('gMembers'); if(!host) return;
@@ -456,6 +458,92 @@
     });
   }
 
+  /* Compte salle : un gérant crée le compte de sa salle (en attente de validation MatSafe). */
+  var SAL={ g:{}, s:{}, emailAt:null };
+  function fld(id, label, ph, val, attrs){ return '<div class="fcard"><p class="flabel">'+label+'</p><input class="g-inp" id="'+id+'" placeholder="'+e(ph)+'" value="'+e(val||'')+'" '+(attrs||'')+'></div>'; }
+  function v(id){ return ((($(id)||{}).value)||'').trim(); }
+  function salleErr(x){
+    var c=String((x&&(x.code||x.message))||'').toLowerCase();
+    if(c.indexOf('siret_exists')>=0) return 'Une salle avec ce SIRET existe déjà. Contactez MatSafe.';
+    if(c.indexOf('pending_exists')>=0) return 'Une demande est déjà en cours pour cette adresse e-mail.';
+    if(c.indexOf('missing_fields')>=0) return 'Vérifiez les champs : tous sont obligatoires, le SIRET compte 14 chiffres.';
+    if(c.indexOf('email_not_verified')>=0 || c.indexOf('token')>=0) return 'Votre code a expiré. Recommencez depuis le début.';
+    return joinErr(x);
+  }
+  function openSalle1(){
+    var g=SAL.g;
+    openPanel('Créer le compte de votre salle', '<div class="fcard"><p class="flabel">Étape 1 sur 2 · Votre accès</p><p class="g-note" style="margin:0">Vous serez le gérant de la salle. Nous vous envoyons un code par e-mail pour confirmer votre adresse.</p></div>'
+      +fld('gSFirst','Prénom','Prénom',g.first,'autocomplete="given-name" maxlength="60"')
+      +fld('gSLast','Nom','Nom',g.last,'autocomplete="family-name" maxlength="60"')
+      +fld('gSEmail','E-mail','prenom@exemple.fr',g.email,'type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="160"')
+      +fld('gSPhone','Téléphone (facultatif)','06 00 00 00 00',g.phone,'type="tel" inputmode="tel" autocomplete="tel" maxlength="30"')
+      +'<div class="g-err" id="gSErr"></div>',
+      '<button class="fsend" id="gSSend" type="button">Recevoir un code</button>');
+    $('gSSend').addEventListener('click', function(){
+      var btn=this; g.first=v('gSFirst'); g.last=v('gSLast'); g.email=v('gSEmail').toLowerCase(); g.phone=v('gSPhone');
+      if(!g.first || !g.last){ $('gSErr').textContent='Indiquez votre prénom et votre nom.'; return; }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email)){ $('gSErr').textContent='Indiquez une adresse e-mail valide.'; return; }
+      btn.disabled=true; $('gSErr').textContent='Envoi…';
+      A.callFunction('club-signup',{ action:'prepare', email:g.email }).then(function(r){
+        if(!(r && r.ok && r.body && r.body.ok)) throw new Error((r&&r.body&&r.body.error)||'http');
+        return authApi('/otp',{ email:g.email, create_user:false });
+      }).then(function(){ openSalleCode(); }).catch(function(x){ btn.disabled=false; $('gSErr').textContent=salleErr(x); });
+    });
+  }
+  function openSalleCode(){
+    var em=SAL.g.email;
+    openPanel('Créer le compte de votre salle', '<div class="fcard"><p class="flabel">Code reçu par e-mail</p><p class="g-note">Nous venons d\'envoyer un code à '+e(em)+'.</p>'
+      +'<input class="g-inp" id="gSCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" style="letter-spacing:.3em;text-align:center;font-size:20px"></div>'
+      +'<div class="g-err" id="gSErr"></div><button class="g-pbtn" type="button" id="gSAgain" style="margin-top:6px">Renvoyer un code</button>',
+      '<button class="fsend" id="gSGo" type="button">Continuer</button>');
+    $('gSAgain').addEventListener('click', function(){ var b=this; b.disabled=true; authApi('/otp',{ email:em, create_user:false }).then(function(){ toast('Nouveau code envoyé'); setTimeout(function(){ b.disabled=false; }, 60000); }).catch(function(x){ b.disabled=false; $('gSErr').textContent=joinErr(x); }); });
+    $('gSGo').addEventListener('click', function(){
+      var btn=this, code=v('gSCode').replace(/\s+/g,'');
+      if(!code){ $('gSErr').textContent='Entrez le code reçu par e-mail.'; return; }
+      btn.disabled=true; $('gSErr').textContent='Vérification…';
+      authApi('/verify',{ type:'email', email:em, token:code }).then(function(j){
+        SAL.emailAt=j&&j.access_token; if(!SAL.emailAt) throw new Error('token');
+        openSalle2();
+      }).catch(function(x){ btn.disabled=false; $('gSErr').textContent=joinErr(x); });
+    });
+  }
+  function openSalle2(){
+    var s=SAL.s;
+    openPanel('Créer le compte de votre salle', '<div class="fcard"><p class="flabel">Étape 2 sur 2 · Votre salle</p><p class="g-note" style="margin:0">Ces informations restent attachées à la salle, même si le gérant change.</p></div>'
+      +fld('gSName','Nom de la salle','Nom',s.name,'maxlength="80"')
+      +fld('gSAddr','Adresse','Numéro et rue',s.address,'autocomplete="street-address" maxlength="160"')
+      +'<div style="display:flex;gap:10px"><div style="flex:1">'+fld('gSPostal','Code postal','75000',s.postal,'inputmode="numeric" autocomplete="postal-code" maxlength="5"')+'</div><div style="flex:2">'+fld('gSCity','Ville','Ville',s.city,'autocomplete="address-level2" maxlength="80"')+'</div></div>'
+      +fld('gSLegal','Raison sociale','Nom de la structure',s.legal,'maxlength="120"')
+      +fld('gSSiret','SIRET','14 chiffres',s.siret,'inputmode="numeric" maxlength="20"')
+      +fld('gSCMail','E-mail de la salle','contact@',s.email,'type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="160"')
+      +fld('gSCPhone','Téléphone de la salle','01 00 00 00 00',s.phone,'type="tel" inputmode="tel" maxlength="30"')
+      +'<div class="g-err" id="gSErr"></div>',
+      '<button class="fsend" id="gSCreate" type="button">Envoyer pour validation</button>');
+    $('gSCreate').addEventListener('click', function(){
+      var btn=this;
+      s.name=v('gSName'); s.address=v('gSAddr'); s.postal=v('gSPostal'); s.city=v('gSCity'); s.legal=v('gSLegal'); s.siret=v('gSSiret'); s.email=v('gSCMail').toLowerCase(); s.phone=v('gSCPhone');
+      if(!s.name || !s.address || !s.city || !s.legal || !s.phone){ $('gSErr').textContent='Tous les champs sont obligatoires.'; return; }
+      if(!/^\d{5}$/.test(s.postal)){ $('gSErr').textContent='Le code postal compte 5 chiffres.'; return; }
+      if(!/^\d{14}$/.test(s.siret.replace(/\D/g,''))){ $('gSErr').textContent='Le SIRET compte 14 chiffres.'; return; }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email)){ $('gSErr').textContent='Indiquez l\'e-mail de la salle.'; return; }
+      btn.disabled=true; $('gSErr').textContent='Envoi…';
+      var at=SAL.emailAt;
+      A.callFunction('club-signup',{ action:'create', emailToken:at, gerant:SAL.g, salle:s }).then(function(r){
+        try{ fetch(A.config.url+'/auth/v1/logout',{ method:'POST', headers:{ 'apikey':A.config.publishableKey, 'Authorization':'Bearer '+at } }).catch(function(){}); }catch(_){ }
+        if(!(r && r.ok && r.body && r.body.ok)){ var er=new Error((r&&r.body&&r.body.error)||'http'); er.code=er.message; throw er; }
+        var c=r.body.club||{};
+        try{ if(c.slug) localStorage.setItem('matsafe_club_slug', c.slug); if(c.name) localStorage.setItem('matsafe_club_name', c.name); localStorage.setItem('matsafe_club_chosen','1'); }catch(_){ }
+        SAL={ g:{}, s:{}, emailAt:null };
+        openPanel('Créer le compte de votre salle', '<div class="fcard" style="text-align:center;padding:26px 18px"><div style="width:56px;height:56px;border-radius:50%;background:#111;margin:0 auto 14px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg></div>'
+          +'<p style="font-weight:700;font-size:19px;margin:0 0 6px">Demande envoyée</p><p class="g-note" style="margin:0">MatSafe vérifie les informations de '+e(c.name||'votre salle')+'. Vous recevrez un e-mail dès que la salle est validée.</p></div>'
+          +'<div class="fcard"><p class="flabel">En attendant</p><p class="g-note" style="margin:0">Vous pouvez déjà ajouter vos zones de tapis et inviter vos coachs depuis l\'onglet Équipe. La salle sera visible des adhérents une fois labellisée.</p></div>',
+          '<button class="fsend" id="gSDone" type="button">Accéder à ma salle</button>');
+        onClose=function(){ location.reload(); };
+        $('gSDone').addEventListener('click', function(){ location.reload(); });
+      }).catch(function(x){ btn.disabled=false; $('gSErr').textContent=salleErr(x); });
+    });
+  }
+
   /* Traçabilité : dans Hygiène, « par Prénom » sur chaque validation (appareil activé). */
   var WHO={};
   window.gWhoCleaned=function(isoDay, t){ return WHO[isoDay+'|'+String(t||'').slice(0,5)] || null; };
@@ -551,6 +639,7 @@
      ==================================================================== */
   var ICONS={
     report:'<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></svg>',
+    building:'<svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"/><path d="M15 9h4a1 1 0 0 1 1 1v11"/><path d="M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>',
     access:'<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
     cancel:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M9.5 13.5l5 5M14.5 13.5l-5 5"/></svg>',
     closure:'<svg viewBox="0 0 24 24"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M3 21h18"/></svg>',
