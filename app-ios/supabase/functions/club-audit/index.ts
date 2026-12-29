@@ -70,6 +70,15 @@ function cleanAnswers(a: any, auditId: string) {
   const c = clean(a && a._c && a._c.note, 2000); if (c) out._c = { note: c };
   return out;
 }
+// Une réponse déjà enregistrée n'est jamais effacée par un envoi incomplet (bug, ancien onglet, réseau coupé) :
+// les exigences absentes de l'envoi gardent leur réponse ; le commentaire général n'est remplacé que s'il est envoyé.
+function mergeAnswers(stored: any, incoming: Record<string, any>, raw: any) {
+  const out: Record<string, any> = { ...incoming };
+  for (const k of KEYS) if (!out[k] && stored?.[k]?.s) out[k] = stored[k];
+  const sentC = raw && typeof raw === "object" && Object.prototype.hasOwnProperty.call(raw, "_c");
+  if (!sentC && stored?._c) out._c = stored._c;
+  return out;
+}
 async function withUrls(db: any, answers: any) {
   const a = JSON.parse(JSON.stringify(answers || {}));
   const all: string[] = []; KEYS.forEach((k) => (a[k]?.photos || []).forEach((v: string) => all.push(v)));
@@ -144,9 +153,10 @@ Deno.serve(async (req) => {
       const { data: s } = await db.storage.from("audits").createSignedUrl(path, 3600);
       return json({ ok: true, path, url: s?.signedUrl || null });
     }
-    const answers = cleanAnswers(b.answers, au.id); const auditor = clean(b.auditor, 80) || au.auditor;
+    const answers = mergeAnswers(au.answers, cleanAnswers(b.answers, au.id), b.answers); const auditor = clean(b.auditor, 80) || au.auditor;
     if (b.action === "save") {
-      const { error } = await db.from("club_audits").update({ answers, auditor }).eq("id", au.id).is("submitted_at", null);
+      const verdict0 = ["ok", "fix", "ko"].includes(b.verdict) ? b.verdict : au.verdict;
+      const { error } = await db.from("club_audits").update({ answers, auditor, verdict: verdict0 }).eq("id", au.id).is("submitted_at", null);
       if (error) return json({ error: "server" }, 500);
       return json({ ok: true, at: new Date().toISOString() });
     }
