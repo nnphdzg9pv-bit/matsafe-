@@ -10,8 +10,8 @@
 // MatSafe) : la sécurité repose sur la signature Stripe.
 //
 // Secrets Supabase :
-//   STRIPE_WEBHOOK_SECRET       « secret de signature » du webhook en mode réel (whsec_…)
-//   STRIPE_TEST_WEBHOOK_SECRET  « secret de signature » du webhook en mode test (Salle de démo)
+//   STRIPE_WEBHOOK_SECRET       « secret de signature » du webhook en mode test (whsec_…)
+//   STRIPE_LIVE_WEBHOOK_SECRET  « secret de signature » du webhook en mode réel (matsafe-boutique-live)
 // Fournis automatiquement : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 //
 // Notifications à cocher dans Stripe :
@@ -114,11 +114,11 @@ Deno.serve(async (req) => {
   const rawBody = await req.text();
   const sigHeader = req.headers.get("Stripe-Signature") ?? "";
   const secret = env("STRIPE_WEBHOOK_SECRET").trim();
-  // Deux webhooks possibles : mode réel (STRIPE_WEBHOOK_SECRET) et mode test de la
-  // Salle de démo (STRIPE_TEST_WEBHOOK_SECRET). La notification doit être signée par l'un des deux.
-  const testSecret = env("STRIPE_TEST_WEBHOOK_SECRET").trim();
+  // Deux webhooks : mode test (STRIPE_WEBHOOK_SECRET, déjà en place) et mode réel
+  // (STRIPE_LIVE_WEBHOOK_SECRET). La notification doit être signée par l'un des deux.
+  const liveSecret = env("STRIPE_LIVE_WEBHOOK_SECRET").trim();
   const valid = (await verifyStripeSignature(rawBody, sigHeader, secret)) ||
-    (testSecret.length > 0 && await verifyStripeSignature(rawBody, sigHeader, testSecret));
+    (liveSecret.length > 0 && await verifyStripeSignature(rawBody, sigHeader, liveSecret));
   if (!valid) {
     // Diagnostic sans jamais écrire le secret : présence, longueur, préfixe, forme de l'en-tête.
     const t = Number(sigHeader.split(",").map((p) => p.trim().split("=")).find(([k]) => k === "t")?.[1] ?? "0");

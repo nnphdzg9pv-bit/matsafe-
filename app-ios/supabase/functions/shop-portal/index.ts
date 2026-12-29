@@ -21,12 +21,14 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 
-// Mode test réservé à la Salle de démo (club utilisé par les testeurs, dont Apple) :
-// elle utilise STRIPE_TEST_SECRET_KEY si ce secret existe ; tous les autres clubs
-// utilisent STRIPE_SECRET_KEY (clé du mode réel).
+// Mode réel / mode test :
+//   - la Salle de démo (club des testeurs, dont Apple) reste TOUJOURS en mode test,
+//     avec STRIPE_SECRET_KEY (clé de test déjà en place) ;
+//   - les autres clubs utilisent STRIPE_LIVE_SECRET_KEY (clé du mode réel) dès que
+//     ce secret existe, sinon STRIPE_SECRET_KEY.
 const DEMO_CLUB_ID = "dbb78756-06aa-4908-b7fc-0f50bc04cdd2";
 const stripeKey = (clubId: string) =>
-  (clubId === DEMO_CLUB_ID && Deno.env.get("STRIPE_TEST_SECRET_KEY")) || Deno.env.get("STRIPE_SECRET_KEY") || "";
+  (clubId !== DEMO_CLUB_ID && Deno.env.get("STRIPE_LIVE_SECRET_KEY")) || Deno.env.get("STRIPE_SECRET_KEY") || "";
 // L'appli iPhone MATSAFE (Capacitor) s'identifie comme capacitor://localhost : autorisée en plus de la liste.
 const APP_ORIGINS = ["capacitor://localhost"];
 const allowedOrigins = [
