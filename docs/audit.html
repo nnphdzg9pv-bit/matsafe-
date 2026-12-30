@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2F0EC">
 <title>MATSAFE · Audit</title>
-<link rel="stylesheet" href="ms-ui.css?v=20261230d">
+<link rel="stylesheet" href="ms-ui.css?v=20261230e">
 </head>
 <body>
 <div class="wrap" id="wrap">
@@ -49,7 +49,12 @@
   var $ = function(id){ return document.getElementById(id); };
   var REF = {}, KEYS = [], A = {}, URLS = {}, OPEN = {}, verdict = null, auditor = '', club = {};
   var PEND = [], seq = 0;                       // photos pas encore arrivées sur le serveur
-  var saveT = null, saving = false, dirty = false, sent = false, ready = false;
+  var saveT = null, saving = false, dirty = false, sent = false, ready = false, sending = false;
+  // Rapport validé sans réseau : il part tout seul dès que le réseau revient.
+  var SENDK = KEY + '-send';
+  function wantSend(on){ try{ if(on) localStorage.setItem(SENDK, '1'); else localStorage.removeItem(SENDK); }catch(_){ } }
+  function wantsSend(){ try{ return localStorage.getItem(SENDK) === '1'; }catch(_){ return false; } }
+  var WAIT_MSG = 'Pas de connexion. Rien n\u2019est perdu : le rapport est prêt et partira tout seul dès le retour du réseau. Si vous fermez la page, rouvrez simplement le lien une fois le réseau revenu.';
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function api(body){
@@ -94,6 +99,8 @@
   function fail(t, m){ $('club').textContent = t; $('addr').textContent = m; $('bar').classList.add('hide'); }
 
   if(!/^[a-f0-9]{64}$/.test(tk)){ invalid(); return; }
+  // Page gardée dans le téléphone : le lien s'ouvre même sans réseau (après une première ouverture).
+  try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('audit-sw.js', { scope: './audit' }).catch(function(){ }); }catch(_){ }
   var L0 = readLocal();
 
   api({ action:'get' }).then(function(r){
@@ -105,7 +112,7 @@
     if(S._c && S._c.note) A._c = { note: S._c.note };
     auditor = r.auditor || ''; verdict = r.verdict || null; DATA = r.data || null;
     if(S._p && S._p.note) A._p = { note: S._p.note };
-    if(r.submitted_at){ try{ localStorage.removeItem(KEY); }catch(_){ } dropAllPhotos(); done(r.submitted_at); return; }
+    if(r.submitted_at){ try{ localStorage.removeItem(KEY); }catch(_){ } wantSend(false); dropAllPhotos(); done(r.submitted_at); return; }
     if(L0 && L0.answers && mergeLocal(L0)) dirty = true;
     start();
     if(dirty){ store(); queue(0); } else { store(); status('ok', true); }
@@ -125,7 +132,7 @@
     $('club').textContent = club.name || 'Salle';
     $('addr').textContent = [club.address, [club.postal, club.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     document.title = 'MATSAFE · Audit · ' + (club.name || '');
-    build(); ready = true; restorePhotos();
+    build(); ready = true; restorePhotos(); setTimeout(resumeSend, 400);
   }
 
   /* ---------- Formulaire ---------- */
@@ -338,7 +345,7 @@
     }).catch(function(){ saving = false; dirty = true; store(); status('off'); queue(8000); });
   }
   // Filet de sécurité : toutes les 30 secondes, tout ce qui n'est pas encore sur le serveur y repart.
-  setInterval(function(){ if(ready && !sent && dirty && !saving) save(); if(ready) retryPhotos(); }, 30000);
+  setInterval(function(){ if(ready && !sent && dirty && !saving) save(); if(ready) retryPhotos(); trySend(); }, 30000);
   // Téléphone verrouillé, autre appli ouverte, onglet fermé : envoi immédiat.
   function flush(){
     if(!ready || sent || !dirty) return;
@@ -359,7 +366,7 @@
   document.addEventListener('focusin', function(){ clearTimeout(typingT); typingT = setTimeout(syncTyping, 300); });
   document.addEventListener('focusout', function(){ clearTimeout(typingT); typingT = setTimeout(syncTyping, 150); });
   if(window.visualViewport) window.visualViewport.addEventListener('resize', syncTyping);
-  window.addEventListener('online', function(){ if(ready && dirty) queue(0); retryPhotos(); });
+  window.addEventListener('online', function(){ if(ready && dirty) queue(0); retryPhotos(); setTimeout(trySend, 1500); });
 
   /* ---------- Photos : réduites sur le téléphone, renvoyées tant qu'elles ne sont pas arrivées ---------- */
   function shrink(file){
@@ -393,7 +400,7 @@
         PEND = PEND.filter(function(x){ return x !== p; }); dropPhoto(p);
         if(kept){ A[p.k] = A[p.k] || { s:'fix', photos:[] }; if((A[p.k].photos || []).indexOf(r.path) < 0) A[p.k].photos = (A[p.k].photos || []).concat(r.path); }
         if(r.url) URLS[r.path] = r.url;
-        paintItem(p.k); changed(); return;
+        paintItem(p.k); changed(); if(!PEND.length) setTimeout(trySend, 1500); return;
       }
       if(r && (r.httpStatus === 400 || r.httpStatus === 409)){ PEND = PEND.filter(function(x){ return x !== p; }); dropPhoto(p); paintItem(p.k); $('i' + p.k).querySelector('.err').textContent = 'Cette photo n\u2019a pas été acceptée.'; return; }
       throw new Error('upload');
@@ -480,15 +487,24 @@
   /* ---------- Envoi du rapport ---------- */
   function submit(){
     var b = $('sGo');
-    if(PEND.length){ retryPhotos(); $('sErr').textContent = PEND.length > 1 ? PEND.length + ' photos sont encore en cours d\u2019envoi. Réessayez dans un instant.' : 'Une photo est encore en cours d\u2019envoi. Réessayez dans un instant.'; return; }
-    b.disabled = true; b.textContent = 'Envoi…'; $('sErr').textContent = '';
+    if(sent || sending) return;
+    if(PEND.length){ wantSend(true); retryPhotos(); b.textContent = 'Envoi en attente'; $('sErr').textContent = (PEND.length > 1 ? PEND.length + ' photos ne sont pas encore arrivées.' : 'Une photo n\u2019est pas encore arrivée.') + ' Le rapport partira tout seul juste après, dès que le réseau le permet.'; return; }
+    sending = true; b.disabled = true; b.textContent = 'Envoi…'; $('sErr').textContent = '';
     clearTimeout(saveT); store();
     api({ action:'submit', answers:payload(), auditor:auditor, verdict:verdict, sign: SIG.data ? { name: SIG.name, data: SIG.data } : null, signA: SIGA.data ? { data: SIGA.data } : null }).then(function(r){
-      if(r && r.ok){ sent = true; dropAllPhotos(); try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-sig'); localStorage.removeItem(KEY + '-siga'); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
+      sending = false;
+      if(r && r.ok){ sent = true; wantSend(false); dropAllPhotos(); try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-sig'); localStorage.removeItem(KEY + '-siga'); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
       if(r && r.error === 'already_submitted'){ location.reload(); return; }
       b.disabled = false; b.textContent = 'Envoyer le rapport';
+      if(r && (r.error === 'incomplete' || r.error === 'unsigned')) wantSend(false);
       $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : r && r.error === 'unsigned' ? 'Il manque une signature (gérant ou auditeur).' : 'L\u2019envoi n\u2019a pas abouti. Vos réponses restent enregistrées : réessayez dans un instant.';
-    }).catch(function(){ b.disabled = false; b.textContent = 'Envoyer le rapport'; $('sErr').textContent = 'Pas de connexion. Vos réponses restent enregistrées : réessayez dès le retour du réseau.'; });
+    }).catch(function(){ sending = false; wantSend(true); b.disabled = false; b.textContent = 'Envoi en attente'; $('sErr').textContent = WAIT_MSG; });
+  }
+  function trySend(){ if(ready && !sent && !sending && wantsSend()) submit(); }
+  // À la réouverture du lien : le rapport en attente est montré et renvoyé.
+  function resumeSend(){
+    if(!wantsSend() || firstGap() || !verdict || !signed()) return;
+    next(); $('sGo').textContent = 'Envoi en attente'; $('sErr').textContent = WAIT_MSG; trySend();
   }
   function done(at){
     sent = true;
