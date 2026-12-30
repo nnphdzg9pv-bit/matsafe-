@@ -301,10 +301,10 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   if (obs.length) { heading("Observations", 80); for (const k of obs) await item(k, A[k].s === "na"); y -= 4; }
 
   // ---- Signatures ----
-  const S = A._s;
-  let sig: PDFImage | null = null;
-  if (S?.path && a.photos[S.path]) { try { sig = await pdf.embedPng(a.photos[S.path]); } catch (_) { sig = null; } }
-  heading("Signatures", sig ? 110 : 60);
+  const S = A._s, SA = A._sa;
+  async function sigImg(o: any) { if (!o?.path || !a.photos[o.path]) return null; try { return await pdf.embedPng(a.photos[o.path]); } catch (_) { return null; } }
+  const sig = await sigImg(S), sigA = await sigImg(SA);
+  heading("Signatures", sig || sigA ? 110 : 60);
   const colW = (CW - 30) / 2, top = y;
   const col = (x: number, label: string, nameT: string, lines: string[], im?: PDFImage | null) => {
     let yy = top;
@@ -314,8 +314,8 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     if (im) { const sh = 46, sw = Math.min(sh * im.width / im.height, colW), h2 = Math.min(sw * im.height / im.width, sh); page.drawImage(im, { x: x - 4, y: yy - h2 - 2, width: sw, height: h2 }); yy -= h2 + 6; }
     return yy;
   };
-  const y1 = col(ML, "Auditeur", doc.auditor || "—", [doc.submitted_at ? `Transmis le ${frDate(doc.submitted_at)} à ${hm(doc.submitted_at)}` : ""]);
-  const y2 = col(ML + colW + 30, "Gérant ou personne rencontrée", sig ? (S.name || "—") : "Non signé", sig ? [S.at ? `Signé le ${frDate(S.at)} à ${hm(S.at)}, atteste avoir assisté à l'audit.` : ""] : [], sig);
+  const y1 = col(ML, "Auditeur", doc.auditor || "—", [sigA && SA?.at ? `Prestation signée le ${frDate(SA.at)} à ${hm(SA.at)}` : doc.submitted_at ? `Transmis le ${frDate(doc.submitted_at)} à ${hm(doc.submitted_at)}` : ""], sigA);
+  const y2 = col(ML + colW + 30, "Gérant ou personne rencontrée", sig ? (S.name || "—") : "Non signé", sig ? [S.at ? `Audit attesté le ${frDate(S.at)} à ${hm(S.at)}` : ""] : [], sig);
   y = Math.min(y1, y2) - 10;
 
   // ---- Numéros de page (seul élément répété) ----

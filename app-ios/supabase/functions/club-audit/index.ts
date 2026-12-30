@@ -67,7 +67,7 @@ function pdfName(c: any, at?: string | null) {
 async function loadPhotos(db: any, answers: any) {
   const photos: Record<string, Uint8Array> = {};
   const all: string[] = []; for (const k of KEYS) for (const p of (answers?.[k]?.photos || [])) all.push(p);
-  if (answers?._s?.path) all.push(answers._s.path);
+  for (const f of ["_s", "_sa"]) if (answers?.[f]?.path) all.push(answers[f].path);
   for (const p of all) {
     try { const { data } = await db.storage.from("audits").download(p); if (data) photos[p] = new Uint8Array(await data.arrayBuffer()); } catch (_) { /* photo ignorée */ }
   }
@@ -139,7 +139,7 @@ function mergeAnswers(stored: any, incoming: Record<string, any>, raw: any) {
     if (!sent && stored?.[f]) out[f] = stored[f];
   }
   if (stored?._data && !out._data) out._data = stored._data;
-  for (const f of ["_s", "_d"]) if (stored?.[f]) out[f] = stored[f];
+  for (const f of ["_s", "_sa", "_d"]) if (stored?.[f]) out[f] = stored[f];
   // Début de l'audit : première réponse (heure du téléphone si plausible), jamais modifié ensuite.
   if (stored?._t?.start) out._t = stored._t;
   else if (KEYS.some((k) => out[k])) {
@@ -157,7 +157,7 @@ async function withUrls(db: any, answers: any) {
     (data || []).forEach((r: any) => { if (r.path && r.signedUrl) map[r.path] = r.signedUrl; });
   }
   KEYS.forEach((k) => { if (a[k]) a[k].urls = (a[k].photos || []).map((v: string) => map[v] || null); });
-  if (a._s?.path) { const { data: s } = await db.storage.from("audits").createSignedUrl(a._s.path, 3600); a._s.url = s?.signedUrl || null; }
+  for (const f of ["_s", "_sa"]) if (a[f]?.path) { const { data: s } = await db.storage.from("audits").createSignedUrl(a[f].path, 3600); a[f].url = s?.signedUrl || null; }
   return a;
 }
 function counts(answers: any) {
@@ -204,7 +204,7 @@ function mailAudit(c: any, tok: string, email: string, name: string) {
 }
 
 // E-mail du rapport à MATSAFE : résumé, compte rendu PDF et toutes les photos en pièces jointes.
-function sendReport(db: any, au: any, c: any, link: string) {
+function sendReport(db: any, au: any, c: any, link: string, opts: { dupTo?: string; hi?: string } = {}) {
   const answers = au.answers || {}, auditor = au.auditor, verdict = au.verdict, now = au.submitted_at;
   const n = counts(answers);
   const rank: Record<string, number> = { ko: 0, fix: 1, na: 2, ok: 3 };
@@ -213,7 +213,7 @@ function sendReport(db: any, au: any, c: any, link: string) {
        <td style="padding:9px 0;border-top:1px solid #ECECE8;font-size:14px;line-height:1.45;color:#161718"><b>${esc(cap(REF[k][1]))}</b><br><span style="color:#5C5F5B">${STATES[answers[k].s]}${answers[k].note ? " · " + br(answers[k].note) : ""}</span></td></tr>`).join("");
   const nPh = KEYS.reduce((t, k) => t + ((answers[k]?.photos || []).length), 0);
   const html = mail(
-      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${answers._t?.start && hm(answers._t.start) !== hm(now) ? "<br>Audit de " + hm(answers._t.start) + " à " + hm(now) : ""}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}${answers._p ? "<br>Personne rencontrée : " + esc(answers._p.note) : ""}${answers._s ? "<br>Signé par " + esc(answers._s.name || "le gérant") : "<br>Sans signature du gérant"}`)
+      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${answers._t?.start && hm(answers._t.start) !== hm(now) ? "<br>Audit de " + hm(answers._t.start) + " à " + hm(now) : ""}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}${answers._p ? "<br>Personne rencontrée : " + esc(answers._p.note) : ""}${answers._s ? "<br>Signé par " + esc(answers._s.name || "le gérant") + (answers._sa ? " et par " + esc(answers._sa.name || "l'auditeur") : "") : "<br>Sans signature du gérant"}${opts.dupTo ? "<br>Duplicata envoyé au gérant : " + esc(opts.dupTo) : ""}`)
       + p(`<b style="color:#161718">${n.ok} conforme${n.ok > 1 ? "s" : ""} · ${n.fix} à corriger · ${n.ko} non conforme${n.ko > 1 ? "s" : ""}${n.na ? " · " + n.na + " non applicable" + (n.na > 1 ? "s" : "") : ""}</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
       + (answers._c ? p(br(answers._c.note)) : "")
       + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
@@ -231,6 +231,14 @@ function sendReport(db: any, au: any, c: any, link: string) {
         size += b.length; att.push({ filename: `Exigence ${k} - photo ${i + 1}.jpg`, content: b, type: "image/jpeg" });
       });
       await sendMail(ADMIN_TO, `Rapport d'audit · ${c.name} · ${VERDICTS[verdict] || ""}`, html, att.length ? att : undefined);
+      // Duplicata au gérant de la salle auditée : le compte rendu signé, avant la décision de MATSAFE.
+      if (opts.dupTo) {
+        const dup = mail(eb("Audit MATSAFE") + h1(esc(c.name))
+          + p(`${opts.hi || "Bonjour,"}<br>Votre établissement a été audité le ${frDate(now)}${auditor ? " par " + esc(auditor) : ""}. Vous trouverez ci-joint le compte rendu de l'audit, signé sur place par la personne rencontrée et par l'auditeur.`)
+          + p("MATSAFE vous communiquera sa décision sur la labellisation après examen du rapport.")
+          + p("L'équipe MATSAFE"));
+        await sendMail(opts.dupTo, `Compte rendu d'audit MATSAFE · ${c.name}`, dup, pdf ? [{ filename: pdfName(c, now), content: pdf }] : undefined);
+      }
   })());
 }
 
@@ -271,7 +279,7 @@ Deno.serve(async (req) => {
   if (["get", "photo", "save", "submit"].includes(b.action)) {
     const au: any = await audByToken(db, String(b.t || ""));
     if (!au) return json({ error: "bad_link" }, 404);
-    const { data: club0 } = await db.from("clubs").select("id, name, address, postal_code, city, status").eq("id", au.club_id).maybeSingle();
+    const { data: club0 } = await db.from("clubs").select("id, name, address, postal_code, city, status, contact_email").eq("id", au.club_id).maybeSingle();
     const c: any = club0 || {};
     if (b.action === "get") {
       let data = null; try { data = au.submitted_at ? au.answers?._data || null : await clubData(db, au.club_id); } catch (_) { /* chiffres facultatifs */ }
@@ -307,25 +315,34 @@ Deno.serve(async (req) => {
     const verdict = ["ok", "fix", "ko"].includes(b.verdict) ? b.verdict : null;
     if (!verdict) return json({ error: "no_verdict" }, 400);
     try { answers._data = await clubData(db, au.club_id); } catch (_) { /* chiffres facultatifs */ }
-    // Signature du gérant (facultative) : image dessinée au doigt sur le téléphone de l'auditrice.
-    const sg0 = b.sign && typeof b.sign === "object" ? b.sign : null;
-    if (sg0 && typeof sg0.data === "string") {
+    // Deux signatures obligatoires, dessinées au doigt sur le téléphone de l'auditrice :
+    // le gérant (ou la personne rencontrée) atteste l'audit, l'auditeur signe la prestation.
+    const png = (o: any) => {
+      if (!o || typeof o.data !== "string") return null;
       try {
-        const bytes = Uint8Array.from(atob(sg0.data.replace(/^data:image\/png;base64,/, "")), (ch) => ch.charCodeAt(0));
-        if (bytes.length > 200 && bytes.length < 400_000 && bytes[0] === 0x89 && bytes[1] === 0x50) {
-          const spath = `${au.id}/signature.png`;
-          const { error: se } = await db.storage.from("audits").upload(spath, bytes, { contentType: "image/png", upsert: true });
-          if (!se) answers._s = { name: clean(sg0.name, 80) || answers._p?.note || "", path: spath, at: new Date().toISOString() };
-        }
-      } catch (_) { /* signature ignorée */ }
+        const bytes = Uint8Array.from(atob(o.data.replace(/^data:image\/png;base64,/, "")), (ch) => ch.charCodeAt(0));
+        return bytes.length > 200 && bytes.length < 400_000 && bytes[0] === 0x89 && bytes[1] === 0x50 ? bytes : null;
+      } catch (_) { return null; }
+    };
+    const sigG = png(b.sign), sigA = png(b.signA);
+    if (!sigG || !sigA) return json({ error: "unsigned", missing: [sigG ? null : "gerant", sigA ? null : "auditeur"].filter(Boolean) }, 400);
+    const sAt = new Date().toISOString();
+    for (const [bytes, file] of [[sigG, "signature.png"], [sigA, "signature-auditeur.png"]] as [Uint8Array, string][]) {
+      const { error: se } = await db.storage.from("audits").upload(`${au.id}/${file}`, bytes, { contentType: "image/png", upsert: true });
+      if (se) return json({ error: "server" }, 500);
     }
+    answers._s = { name: clean(b.sign?.name, 80) || answers._p?.note || "", path: `${au.id}/signature.png`, at: sAt };
+    answers._sa = { name: auditor || "", path: `${au.id}/signature-auditeur.png`, at: sAt };
     const dtok = randToken(); const now = new Date().toISOString();
     const { data: upd, error } = await db.from("club_audits").update({ answers, auditor, verdict, submitted_at: now, decision_hash: await sha256(dtok) })
       .eq("id", au.id).is("submitted_at", null).select("id");
     if (error || !upd || !upd.length) return json({ error: "already_submitted" }, 409);
     // Salle en attente de décision (une salle déjà labellisée garde son label).
     await db.from("clubs").update({ status: "audited" }).eq("id", au.club_id).in("status", ["candidate", "preparation", "corrective_action"]);
-    sendReport(db, { ...au, answers, auditor, verdict, submitted_at: now }, c, `${PAGES}/rapport.html?d=${dtok}`);
+    const { data: sgD } = await db.from("club_signups").select("email, first_name").eq("club_id", au.club_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const dupTo = clean((sgD as any)?.email || (c as any).contact_email || "").toLowerCase();
+    sendReport(db, { ...au, answers, auditor, verdict, submitted_at: now }, c, `${PAGES}/rapport.html?d=${dtok}`,
+      { dupTo: EMAIL_RE.test(dupTo) ? dupTo : undefined, hi: (sgD as any)?.first_name ? `Bonjour ${esc((sgD as any).first_name)},` : "Bonjour," });
     return json({ ok: true, submitted_at: now });
   }
 
