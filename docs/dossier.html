@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F2F0EC">
+<title>MATSAFE · Préparer votre audit</title>
+<link rel="stylesheet" href="ms-ui.css?v=20261230e">
+<style>
+.drow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.drow:first-child{border-top:0;padding-top:2px}
+.drow b{font-size:15px;font-weight:600;color:var(--ink)}
+.drow small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.dadd{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 16px;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.dok{flex:none;font-size:14px;font-weight:700;color:#2F7D4F}
+.dadd[disabled]{opacity:.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="brand" src="logo-matsafe.png" alt="MATSAFE">
+  <div class="card">
+    <span class="eb">Audit MATSAFE</span>
+    <h1 id="club">Chargement…</h1>
+    <p class="lead" id="hello"></p>
+  </div>
+  <div id="body" class="hide">
+    <div class="card">
+      <span class="eb">1 · Date de l'audit</span>
+      <div class="opts" id="slots"></div>
+      <p class="meta" id="slotMsg"></p>
+    </div>
+    <div class="card">
+      <span class="eb">2 · Vos documents</span>
+      <div id="docs"></div>
+      <p class="err" id="docErr"></p>
+    </div>
+    <div class="card" id="convCard">
+      <span class="eb">3 · Convention</span>
+      <a class="btn line" id="convBtn" target="_blank" rel="noopener">Signer la convention</a>
+    </div>
+    <p class="meta" style="text-align:center">MATSAFE · contact@matsafe.fr</p>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var FN = 'https://enhyrejspgjywnqgmoth.supabase.co/functions/v1/club-prep';
+  var tk = new URLSearchParams(location.search).get('t') || '';
+  var $ = function(id){ return document.getElementById(id); };
+  var D = null;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function api(body){
+    body.t = tk;
+    return fetch(FN, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j.httpStatus = r.status; return j; }); });
+  }
+  function slotTxt(iso){
+    var d = new Date(iso); if(isNaN(d)) return '';
+    var day = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', timeZone:'Europe/Paris' });
+    var hm = d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', timeZone:'Europe/Paris' }).split(':');
+    return day.charAt(0).toUpperCase() + day.slice(1) + ' à ' + Number(hm[0]) + ' h' + (hm[1] !== '00' ? ' ' + hm[1] : '');
+  }
+  function fail(t){ $('club').textContent = t; $('hello').textContent = 'Écrivez-nous à contact@matsafe.fr.'; }
+  if(!/^[a-f0-9]{64}$/.test(tk)){ fail('Lien invalide'); return; }
+
+  function paintSlots(){
+    var s = D.slots || [];
+    if(!s.length){ $('slots').innerHTML = ''; $('slotMsg').textContent = 'MATSAFE vous contacte pour fixer la date.'; return; }
+    $('slots').innerHTML = s.map(function(x, i){ var on = D.chosen && Date.parse(D.chosen) === Date.parse(x);
+      return '<button type="button" class="opt' + (on ? ' on' : '') + '" data-i="' + i + '"><i></i>' + esc(slotTxt(x)) + '</button>'; }).join('');
+    $('slotMsg').textContent = D.chosen ? 'Date enregistrée. MATSAFE est prévenu.' : 'Touchez la date qui vous convient.';
+    $('slots').querySelectorAll('[data-i]').forEach(function(b){
+      b.onclick = function(){
+        var x = s[+b.getAttribute('data-i')]; $('slotMsg').textContent = 'Enregistrement…';
+        api({ action:'choose', slot:x }).then(function(r){
+          if(r && r.ok){ D.chosen = r.chosen; paintSlots(); return; }
+          $('slotMsg').textContent = 'La date n\u2019a pas pu être enregistrée. Réessayez.';
+        }).catch(function(){ $('slotMsg').textContent = 'Pas de connexion. Réessayez.'; });
+      };
+    });
+  }
+  function paintDocs(){
+    var K = D.kinds || {}, got = {};
+    (D.docs || []).forEach(function(d){ got[d.kind] = (got[d.kind] || 0) + 1; });
+    $('docs').innerHTML = Object.keys(K).map(function(k){
+      return '<div class="drow"><div><b>' + esc(K[k]) + (got[k] ? ' <span class="dok">\u2713</span>' : '') + '</b>' + (got[k] ? '<small>' + got[k] + ' fichier' + (got[k] > 1 ? 's' : '') + ' reçu' + (got[k] > 1 ? 's' : '') + '</small>' : '') + '</div>'
+        + '<button type="button" class="dadd" data-k="' + k + '">' + (got[k] ? 'Ajouter' : 'Déposer') + '</button>'
+        + '<input type="file" hidden accept="application/pdf,image/*" ' + (k === 'photos' || k === 'produits' ? 'multiple ' : '') + 'data-f="' + k + '"></div>';
+    }).join('');
+    $('docs').querySelectorAll('[data-k]').forEach(function(b){
+      var inp = $('docs').querySelector('[data-f="' + b.getAttribute('data-k') + '"]');
+      b.onclick = function(){ inp.click(); };
+      inp.onchange = function(){ var files = [].slice.call(inp.files || []); if(files.length) upload(b.getAttribute('data-k'), files, b); };
+    });
+  }
+  // Photos réduites sur le téléphone (envoi plus rapide) ; PDF envoyés tels quels, 8 Mo au plus.
+  function prepare(f){
+    return new Promise(function(ok, ko){
+      if(f.type === 'application/pdf'){
+        if(f.size > 8 * 1048576) return ko(new Error('big'));
+        var r = new FileReader(); r.onload = function(){ ok({ data:r.result, type:'application/pdf', name:f.name }); }; r.onerror = ko; r.readAsDataURL(f); return;
+      }
+      var u = URL.createObjectURL(f), im = new Image();
+      im.onload = function(){
+        var M = 2000, s = Math.min(1, M / Math.max(im.naturalWidth, im.naturalHeight));
+        var c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        ok({ data:c.toDataURL('image/jpeg', 0.85), type:'image/jpeg', name:(f.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg' });
+      };
+      im.onerror = function(){ URL.revokeObjectURL(u); ko(new Error('image')); };
+      im.src = u;
+    });
+  }
+  function upload(k, files, b){
+    $('docErr').textContent = ''; b.disabled = true; b.textContent = 'Envoi…';
+    var chain = Promise.resolve(), errs = 0;
+    files.forEach(function(f){
+      chain = chain.then(function(){ return prepare(f); }).then(function(x){ return api({ action:'upload', kind:k, name:x.name, type:x.type, data:x.data }); })
+        .then(function(r){ if(r && r.ok){ D.docs = r.docs; } else errs++; })
+        .catch(function(e){ errs++; if(e && e.message === 'big') $('docErr').textContent = 'Ce PDF dépasse 8 Mo : envoyez-le à contact@matsafe.fr.'; });
+    });
+    chain.then(function(){ paintDocs(); if(errs && !$('docErr').textContent) $('docErr').textContent = errs > 1 ? errs + ' fichiers n\u2019ont pas pu être envoyés. Réessayez.' : 'Un fichier n\u2019a pas pu être envoyé. Réessayez.'; });
+  }
+
+  api({ action:'get' }).then(function(r){
+    if(!r || !r.ok){ fail(r && r.httpStatus === 404 ? 'Lien expiré' : 'Connexion impossible'); return; }
+    D = r;
+    $('club').textContent = r.club || 'Votre salle';
+    $('hello').textContent = (r.contact ? 'Bonjour ' + r.contact + '. ' : '') + 'Choisissez la date de l\u2019audit et déposez vos documents.';
+    document.title = 'MATSAFE · Préparer votre audit · ' + (r.club || '');
+    paintSlots(); paintDocs();
+    if(r.convention && /^https:\/\//.test(r.convention)){ $('convBtn').href = r.convention; }
+    else $('convCard').classList.add('hide');
+    $('body').classList.remove('hide');
+  }).catch(function(){ fail('Connexion impossible'); });
+})();
+</script>
+</body>
+</html>
