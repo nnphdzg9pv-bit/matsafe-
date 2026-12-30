@@ -15,15 +15,16 @@
 
   var css=document.createElement('style'); css.textContent=
    '#pcPanel{background:#F2F0EC;overflow:auto}'
-  +'#pcPanel .pc-top{padding:calc(env(safe-area-inset-top) + 14px) 20px 0}'
+  +'#pcPanel .pc-top{padding:calc(env(safe-area-inset-top) + 14px) 20px 0;display:flex;justify-content:space-between;align-items:center}'
   +'#pcPanel .pc-x{width:40px;height:40px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center}'
   +'#pcPanel .pc-x svg{width:18px;height:18px;fill:none;stroke:#0A0A0A;stroke-width:2.2;stroke-linecap:round}'
   +'#pcPanel .pc-b{padding:14px 20px 44px}'
-  +'#pcPanel h1{font-family:Archivo,sans-serif;font-weight:900;font-size:34px;line-height:1.02;letter-spacing:-.02em;margin:0}'
-  +'#pcPanel .pc-lead{margin:10px 0 20px;color:#6B6B6B;font-size:15px;line-height:1.4}'
-  +'#pcPanel .pc-sum{background:#0A0A0A;color:#fff;border-radius:22px;padding:18px 20px;display:flex;gap:18px}'
-  +'#pcPanel .pc-sum div{flex:1}#pcPanel .pc-sum b{display:block;font:900 34px/1 Archivo,sans-serif;letter-spacing:-.02em}'
-  +'#pcPanel .pc-sum span{display:block;margin-top:6px;font-size:13px;color:rgba(255,255,255,.66);line-height:1.3}'
+  +'#pcPanel h1{font-family:\'IBM Plex Sans\',sans-serif;font-weight:800;font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}'
+  +'#pcPanel .pc-lead{margin:8px 0 18px;color:#5C5F5B;font-size:15px;line-height:1.4}'
+  +'#pcPanel .pc-sum{background:#fff;color:#161718;border-radius:20px;padding:16px 18px;display:flex;gap:18px;box-shadow:0 10px 26px -22px rgba(20,25,20,.35)}'
+  +'#pcPanel .pc-sum div{flex:1}#pcPanel .pc-sum div+div{border-left:1px solid #EEECE8;padding-left:18px}'
+  +'#pcPanel .pc-sum b{display:block;font:800 28px/1 \'IBM Plex Sans\',sans-serif;letter-spacing:-.02em}'
+  +'#pcPanel .pc-sum span{display:block;margin-top:6px;font-size:13px;color:#5C5F5B;line-height:1.3}'
   +'#pcPanel .pc-list{position:relative;margin-top:22px;padding-left:22px}'
   +'#pcPanel .pc-list:before{content:"";position:absolute;left:6px;top:10px;bottom:24px;width:2px;background:#DCD9D3}'
   +'#pcPanel .pc-it{position:relative;background:#fff;border-radius:20px;padding:15px 18px 16px;margin-bottom:12px}'
@@ -31,14 +32,14 @@
   +'#pcPanel .pc-it.now:before{background:#0A0A0A}'
   +'#pcPanel .pc-when{font-size:12.5px;color:#6B6B6B;display:flex;justify-content:space-between;gap:8px}'
   +'#pcPanel .pc-now{font-weight:700;color:#0A0A0A}'
-  +'#pcPanel .pc-name{font:800 20px/1.15 Archivo,sans-serif;margin-top:6px;letter-spacing:-.01em}'
+  +'#pcPanel .pc-name{font:700 19px/1.2 \'IBM Plex Sans\',sans-serif;margin-top:6px;letter-spacing:-.01em}'
+  +'#pcPanel .pc-list.one{padding-left:0;margin-top:12px}#pcPanel .pc-list.one:before,#pcPanel .pc-list.one .pc-it:before{display:none}'
   +'#pcPanel .pc-city{font-size:13.5px;color:#6B6B6B;margin-top:2px}'
   +'#pcPanel .pc-lb{display:flex;align-items:center;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid #E8E6E1;font-size:13.5px;font-weight:600}'
   +'#pcPanel .pc-lb svg{width:18px;height:18px;fill:none;stroke:#C83E31;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}'
   +'#pcPanel .pc-lb.no{color:#6B6B6B;font-weight:500}#pcPanel .pc-lb.no svg{stroke:#B5B2AC}'
-  +'#pcPanel .pc-go{margin-top:10px;width:100%;height:54px;border-radius:999px;border:0;background:#0A0A0A;color:#fff;font:800 16px Archivo,sans-serif;display:flex;align-items:center;justify-content:center;gap:9px}'
-  +'#pcPanel .pc-go svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
-  +'#pcPanel .pc-note{text-align:center;margin:18px 8px 0;font-size:11.5px;color:#8A8781;line-height:1.45}'
+  +'#pcPanel .pc-sh svg{width:19px;height:19px;fill:none;stroke:#0A0A0A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
+  +'#pcPanel .pc-note{text-align:center;margin:18px 8px 0;font-size:12px;color:#9A9D97;line-height:1.45}'
   +'#pcPanel .pc-empty{background:#fff;border-radius:22px;padding:22px 20px;font-size:15px;line-height:1.45;color:#3A3A3A}';
   document.head.appendChild(css);
 
@@ -59,11 +60,11 @@
       return '<div class="pc-it'+(now?' now':'')+'"><div class="pc-when"><span>'+md(c.from)+' — '+(now?'aujourd\u2019hui':md(c.to))+'</span>'+(now?'<span class="pc-now">Club actuel</span>':'<span>'+dur(months(c.from,c.to))+'</span>')+'</div>'
         +'<div class="pc-name">'+esc(c.name)+'</div>'+(c.city?'<div class="pc-city">'+esc(c.city)+'</div>':'')+lb+'</div>';
     }).join('');
-    P.innerHTML='<div class="pc-top"><button class="pc-x" type="button" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>'
+    P.innerHTML='<div class="pc-top"><button class="pc-x" type="button" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>'
+      +(clubs?'<button class="pc-x pc-sh" type="button" id="pcShare" aria-label="Partager mon parcours"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>':'')+'</div>'
       +'<div class="pc-b"><h1>Mon parcours</h1><p class="pc-lead">Les clubs où vous vous êtes entraîné, et leur engagement pour votre hygiène.</p>'
       +(clubs ? '<div class="pc-sum"><div><b>'+clubs+'</b><span>club'+(clubs>1?'s':'')+'</span></div><div><b>'+(lbM?(lbM<24?lbM+' mois':Math.floor(lbM/12)+' ans'):(list.some(function(c){ return c.labelSince; })?'1er mois':'—'))+'</b><span>dans des clubs labellisés</span></div></div>'
-               +'<div class="pc-list">'+items+'</div>'
-               +'<button class="pc-go" type="button" id="pcShare"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Partager mon parcours</button>'
+               +'<div class="pc-list'+(clubs===1?' one':'')+'">'+items+'</div>'
               : '<div class="pc-empty">'+(loading?'Chargement de votre parcours…':'Votre parcours commence dès que vous choisissez votre club dans l\u2019app.')+'</div>')
       +'<p class="pc-note">Votre parcours est lié à votre compte. Il vous suit si vous changez de club ou de téléphone. Votre club ne le voit pas.</p></div>';
     P.classList.add('on'); P.setAttribute('aria-hidden','false');
