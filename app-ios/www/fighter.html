@@ -9,6 +9,26 @@
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="skin-ms.css">
 <style>
+  /* Mes retours : grande carte « Faire un retour », onglets en pilule, cartes lisibles */
+  .rt-new{display:flex;align-items:center;gap:13px;width:100%;border:0;background:#161718;color:#fff;border-radius:20px;padding:15px 16px;margin:4px 0 16px;text-align:left;font-family:inherit;cursor:pointer}
+  .rt-new-ic{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+  .rt-new-ic svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+  .rt-new-t{flex:1;min-width:0}.rt-new-t b{display:block;font-size:16px;font-weight:700}.rt-new-t span{display:block;font-size:13px;color:rgba(255,255,255,.7);margin-top:1px}
+  .rt-new-ch{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;flex:none}
+  .rt-seg{display:flex;background:rgba(22,23,24,.06);border-radius:999px;padding:4px;margin:0 0 10px}
+  .rt-seg .hy-st{flex:1;padding:9px;border-radius:999px;font-size:14px;font-weight:600;color:#5C5F5B;text-align:center}
+  .rt-seg .hy-st.on{background:#fff;color:#161718;box-shadow:0 2px 8px -4px rgba(0,0,0,.25)}
+  .rt-seg .hy-st.on{border-bottom:0}
+  .rt-flt{display:inline-flex;align-items:center;gap:6px;border:0;background:none;font-family:inherit;font-size:13.5px;font-weight:600;color:#5C5F5B;padding:4px 4px 12px;cursor:pointer}
+  .rt-flt svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .rt2{border-radius:20px;padding:15px 16px;margin:0 0 12px}
+  .rt2-r{display:flex;align-items:center;gap:10px}
+  .rt2-dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .rt2-t{flex:1;min-width:0;font-size:16px;font-weight:700;color:var(--ink)}
+  .rt2-m{font-size:14.5px;line-height:1.45;color:#3A3C39;margin:7px 0 0 20px}
+  .rt2-rep{margin:12px 0 0 20px;background:#F2F0EC;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4;color:var(--ink)}
+  .rt2-rep b{display:block;font-size:12px;color:#5C5F5B;margin-bottom:2px}
+  .rt2-d{font-size:12.5px;color:#9A9D97;margin:8px 0 0 20px}
   /* Boutons d'en-tête par onglet — espace Adhérent (pas de panier : l'adhérent n'achète rien) */
   body[data-view="retours"] .r-bell,
   body[data-view="sante"] .r-bell,
@@ -104,14 +124,12 @@
 
     <!-- MES RETOURS (point 3 — modèle « Réservations ») -->
     <section class="view" data-view="retours">
-      <div class="hy-subtabs">
+      <button class="rt-new" id="rtNew" type="button"><span class="rt-new-ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="rt-new-t"><b>Faire un retour</b><span>Anonyme pour le club</span></span><svg class="rt-new-ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="rt-seg">
         <button class="hy-st on" type="button" data-rstatus="encours">En cours</button>
         <button class="hy-st" type="button" data-rstatus="traites">Traités</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px">
-        <button class="hy-filter" id="rtFilter" type="button" style="margin:0"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg> <span id="rtFilterLabel">Tous types</span></button>
-        <button id="rtNew" type="button" style="border:0;border-radius:999px;background:var(--ink);color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;padding:10px 15px;cursor:pointer">＋ Retour</button>
-      </div>
+      <button class="rt-flt" id="rtFilter" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg><span id="rtFilterLabel">Tous les types</span></button>
       <div id="rtList"></div>
     </section>
 
@@ -354,9 +372,13 @@
   function catLabel(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i].t; return 'Autre'; }
   function fmtDate(ts){ try{ return new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(_){ return ''; } }
 
-  var rtStatus='encours', rtTypeI=0, RT_TYPES=[{id:'',t:'Tous types'}].concat(CATS);
+  var rtStatus='encours', rtTypeI=0, RT_TYPES=[{id:'',t:'Tous les types'}].concat(CATS);
+  function agoFr(ts){ var d=new Date(ts); if(isNaN(d)) return ''; var n=Math.floor((Date.now()-d.getTime())/864e5);
+    return n<=0?'Aujourd\u2019hui':n===1?'Hier':n<30?'Il y a '+n+' jours':fmtDate(ts); }
   function renderRetours(){
     var host=document.getElementById('rtList'); if(!host) return;
+    var all=allRetours(), nE=all.filter(function(r){ return r.status!=='done'; }).length, nT=all.length-nE;
+    document.querySelectorAll('.rt-seg .hy-st').forEach(function(b){ var t=b.getAttribute('data-rstatus')==='traites'; b.textContent=(t?'Traités':'En cours')+((t?nT:nE)?' \u00b7 '+(t?nT:nE):''); });
     var rows=allRetours().filter(function(r){
       var inTab = rtStatus==='traites' ? r.status==='done' : r.status!=='done';
       var typ=RT_TYPES[rtTypeI].id; return inTab && (!typ || r.cat===typ);
@@ -366,10 +388,11 @@
       var en=document.getElementById('rtEmptyNew'); if(en) en.addEventListener('click', openRetour); return;
     }
     host.innerHTML=rows.map(function(r){ var st=RET_STATUSES[r.status]||RET_STATUSES.transmis;
-      return '<div class="rt-card"><div class="rt-top"><span class="rt-date">'+fmtDate(r.ts)+'</span><span class="rt-pill '+st.k+'">'+st.t+'</span></div>'
-        +'<div class="rt-type">'+esc(catLabel(r.cat).toUpperCase())+'</div><div class="rt-msg">'+esc(r.description||'')+'</div>'
-        +(r.reply?'<div class="rt-msg" style="margin-top:8px;color:var(--ink)"><b>Réponse du club :</b> '+esc(r.reply)+'</div>':'')
-        +'</div>';
+      var fc=({clean:'#2F7D4F',ok:'#C9972B',improve:'#C83F32'})[r.feeling]||'#B5B2AC';
+      return '<div class="rt-card rt2"><div class="rt2-r"><span class="rt2-dot" style="background:'+fc+'"></span><span class="rt2-t">'+esc(catLabel(r.cat))+'</span><span class="rt-pill '+st.k+'">'+st.t+'</span></div>'
+        +(r.description?'<div class="rt2-m">'+esc(r.description)+'</div>':'')
+        +(r.reply?'<div class="rt2-rep"><b>Réponse du club</b>'+esc(r.reply)+'</div>':'')
+        +'<div class="rt2-d">'+agoFr(r.ts)+'</div></div>';
     }).join('');
   }
   document.querySelectorAll('.hy-st[data-rstatus]').forEach(function(b){ b.addEventListener('click', function(){ document.querySelectorAll('.hy-st[data-rstatus]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); rtStatus=b.getAttribute('data-rstatus'); renderRetours(); }); });
