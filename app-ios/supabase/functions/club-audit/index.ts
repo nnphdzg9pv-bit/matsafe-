@@ -345,7 +345,7 @@ Deno.serve(async (req) => {
     const body = a === "label"
       ? eb("Label MatSafe") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MatSafe est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + p("L'équipe MatSafe")
       : a === "corrections"
-      ? eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label :`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "") + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MatSafe")
+      ? eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label${fixes ? " :" : "."}`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "") + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MatSafe")
       : eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MatSafe n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + p("L'équipe MatSafe");
     if (to) later(sendMail(to, a === "label" ? `${c.name} est labellisée MatSafe` : `Audit MatSafe · ${c.name}`, mail(body)));
     later(makePdf(db, { ...au, decision: a, decided_at: now }, c).catch((e) => console.error("pdf", String(e))));
