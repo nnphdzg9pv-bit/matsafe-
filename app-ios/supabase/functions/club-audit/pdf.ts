@@ -64,6 +64,14 @@ export function photoAt(path: string) {
 }
 export const photoCaption = (path: string) => { const t = photoAt(path); return t ? `Photo du ${dm(t)} à ${hm(t)}` : ""; };
 
+// Phrase de conclusion de la décision MATSAFE (compte rendu et e-mail du gérant).
+export function conclusion(decision: string, due?: string | null, subject = "L'établissement") {
+  if (decision === "label") return `${subject} est éligible à la labellisation MATSAFE. Le label lui est attribué.`;
+  if (decision === "corrections") return `${subject} n'est pas éligible à la labellisation en l'état. Les corrections listées sont à réaliser ${due ? `avant le ${frDate(due + "T12:00:00Z")}` : "avant un nouveau contrôle"}.`;
+  if (decision === "refus") return `${subject} n'est pas éligible à la labellisation MATSAFE.`;
+  return "";
+}
+
 export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -188,6 +196,13 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     vl.forEach((l, i) => { if (i) { y -= 14; ensure(14); } text(l, i ? ML : ML + lw2 + 5, y, F.reg, 9.4, TXT); });
     y -= 14;
   };
+  if (doc.decision && DECISIONS[doc.decision]) {
+    const ct = wrap(clean(conclusion(doc.decision, Dd.due)), F.bold, 10.5, CW - 14);
+    ensure(ct.length * 15 + 16);
+    page.drawRectangle({ x: ML, y: y - (ct.length - 1) * 15 - 5, width: 2.4, height: ct.length * 15 + 4, color: doc.decision === "label" ? DOT.g : RED });
+    ct.forEach((l, i) => text(l, ML + 12, y - i * 15, F.bold, 10.5, INK));
+    y -= ct.length * 15 + 12;
+  }
   const resParts = [`${n.ok} conforme${n.ok > 1 ? "s" : ""}`, `${n.fix} à corriger`, `${n.ko} non conforme${n.ko > 1 ? "s" : ""}`].concat(n.na ? [`${n.na} non applicable${n.na > 1 ? "s" : ""}`] : []);
   kv("Résultat :", `${resParts.join(", ")} sur ${KEYS.length} exigences.`);
   y -= 4;

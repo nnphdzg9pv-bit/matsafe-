@@ -12,7 +12,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
 import { Buffer } from "node:buffer";
-import { buildAuditPdf, frDate, hm } from "./pdf.ts";
+import { buildAuditPdf, frDate, hm, conclusion } from "./pdf.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const later = (p: Promise<unknown>) => { const q = p.catch((e) => console.error("mail", String(e))); try { EdgeRuntime?.waitUntil(q); } catch (_) { /* local */ } };
@@ -375,12 +375,15 @@ Deno.serve(async (req) => {
     const fixes = KEYS.filter((k) => ["fix", "ko"].includes(au.answers?.[k]?.s))
       .map((k) => `<li style="margin:0 0 8px">${esc(cap(REF[k][1]))}${au.answers[k].note ? `<br><span style="color:#5C5F5B">${br(au.answers[k].note)}</span>` : ""}</li>`).join("");
     const msgBox = msg ? `<div style="background:#F2F0EC;border-radius:14px;padding:14px 16px;margin:0 0 14px"><p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9A9D97">Message de MATSAFE</p><p style="margin:0;font-size:15px;line-height:1.55;color:#161718">${br(msg)}</p></div>` : "";
+    // Conclusion explicite, positive ou négative, reprise à l'identique dans le compte rendu PDF.
+    const concl = (t: string) => `<div style="border-left:3px solid ${a === "label" ? "#2F7D4F" : "#C83E31"};padding:2px 0 2px 12px;margin:0 0 16px"><p style="margin:0;font-size:15px;line-height:1.5;font-weight:700;color:#161718">${t}</p></div>`;
+    const conclTxt = conclusion(a, dd.due, "Votre établissement");
     const body = a === "label"
-      ? eb("Label MATSAFE") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MATSAFE est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + msgBox + "__CR__" + p("L'équipe MATSAFE")
+      ? eb("Label MATSAFE") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MATSAFE est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + concl(esc(conclTxt)) + msgBox + "__CR__" + p("L'équipe MATSAFE")
       : a === "corrections"
       ? eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label${fixes ? " :" : "."}`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "")
-        + (dd.due ? p(`<b style="color:#161718">Corrections à faire avant le ${frDate(dd.due + "T12:00:00Z")}.</b>`) : "") + msgBox + "__CR__" + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MATSAFE")
-      : eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MATSAFE n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + msgBox + "__CR__" + p("L'équipe MATSAFE");
+        + concl(esc(conclTxt)) + msgBox + "__CR__" + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MATSAFE")
+      : eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MATSAFE n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + concl(esc(conclTxt)) + msgBox + "__CR__" + p("L'équipe MATSAFE");
     const bodyPdf = body.replace("__CR__", p("Le compte rendu d'audit est joint en PDF."));
     // Compte rendu final (avec la décision et le message) refait, puis joint à l'e-mail du gérant.
     later((async () => {
