@@ -76,6 +76,7 @@ async function makePdf(db: any, au: any, c: any, preloaded?: Record<string, Uint
   const base = await pdfAssets();
   const photos = preloaded || await loadPhotos(db, au.answers);
   const bytes = await buildAuditPdf({
+    id: au.id,
     club: { name: c.name, address: nice(c.address), postal: c.postal_code, city: nice(c.city) }, auditor: au.auditor, submitted_at: au.submitted_at,
     verdict: au.verdict, decision: au.decision, decided_at: au.decided_at, answers: au.answers || {}, ref: REF,
   }, { ...base, photos });

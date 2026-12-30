@@ -7,6 +7,7 @@ import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
 
 export type Ref = Record<string, [string, string, string]>;
 export interface AuditDoc {
+  id?: string;
   club: { name?: string; address?: string; postal?: string; city?: string };
   auditor?: string | null;
   submitted_at?: string | null;
@@ -69,10 +70,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   pdf.registerFontkit(fontkit);
   const name = doc.club?.name || "Salle";
   pdf.setTitle(`Compte rendu d'audit MATSAFE · ${name}`);
-  pdf.setAuthor("MATSAFE");
-  pdf.setCreator("MATSAFE");
-  pdf.setProducer("MATSAFE");
-  pdf.setLanguage("fr-FR");
+  pdf.setAuthor("MATSAFE"); pdf.setCreator("MATSAFE"); pdf.setProducer("MATSAFE"); pdf.setLanguage("fr-FR");
 
   const F = {
     reg: await pdf.embedFont(a.fonts.regular, { subset: true }),
@@ -86,10 +84,11 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   const clean = (s: unknown, set = charset) => Array.from(String(s ?? "").replace(/\r/g, "").replace(/\t/g, " "))
     .map((c) => (c === "\n" || set.has(c.codePointAt(0)!) ? c : /\s/.test(c) ? " " : "")).join("");
 
-  const W = 595.28, H = 841.89, ML = 52, MR = 52, MT = 46, MB = 58, CW = W - ML - MR;
+  // Mise en page d'un document d'audit classique : en-tête une seule fois, sections numérotées,
+  // tableau des 17 exigences, écarts détaillés, signatures. Peu d'encadrés, des filets fins.
+  const W = 595.28, H = 841.89, ML = 56, MR = 56, MT = 50, MB = 60, CW = W - ML - MR;
   let page: PDFPage = pdf.addPage([W, H]);
   let y = H - MT;
-
   const width = (t: string, f: PDFFont, s: number, sp = 0) => f.widthOfTextAtSize(t, s) + Math.max(0, t.length - 1) * sp;
   function text(t: string, x: number, yy: number, f: PDFFont, s: number, color = INK, sp = 0) {
     if (!t) return;
@@ -104,107 +103,124 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
       if (!words.length) { out.push(""); continue; }
       let line = "";
       for (let w of words) {
-        while (width(w, f, s) > max) { // mot trop long : coupé
-          let i = w.length - 1; while (i > 1 && width(w.slice(0, i), f, s) > max) i--;
-          if (line) { out.push(line); line = ""; }
-          out.push(w.slice(0, i)); w = w.slice(i);
-        }
-        const tryLine = line ? line + " " + w : w;
-        if (width(tryLine, f, s) <= max) line = tryLine; else { out.push(line); line = w; }
+        while (width(w, f, s) > max) { let i = w.length - 1; while (i > 1 && width(w.slice(0, i), f, s) > max) i--; if (line) { out.push(line); line = ""; } out.push(w.slice(0, i)); w = w.slice(i); }
+        const tl = line ? line + " " + w : w;
+        if (width(tl, f, s) <= max) line = tl; else { out.push(line); line = w; }
       }
       out.push(line);
     }
     return out;
   }
+  const rule = (yy: number, x0 = ML, x1 = W - MR, c = LINE, t = 0.6) => page.drawLine({ start: { x: x0, y: yy }, end: { x: x1, y: yy }, thickness: t, color: c });
   function newPage() { page = pdf.addPage([W, H]); y = H - MT; }
   function ensure(h: number) { if (y - h < MB) newPage(); }
-  function roundRect(x: number, yy: number, w: number, h: number, r: number, color: ReturnType<typeof rgb>, border?: ReturnType<typeof rgb>) {
-    const k = 0.5523 * r;
-    const p = `M ${x + r} ${yy} L ${x + w - r} ${yy} C ${x + w - r + k} ${yy} ${x + w} ${yy + r - k} ${x + w} ${yy + r} L ${x + w} ${yy + h - r} C ${x + w} ${yy + h - r + k} ${x + w - r + k} ${yy + h} ${x + w - r} ${yy + h} L ${x + r} ${yy + h} C ${x + r - k} ${yy + h} ${x} ${yy + h - r + k} ${x} ${yy + h - r} L ${x} ${yy + r} C ${x} ${yy + r - k} ${x + r - k} ${yy} ${x + r} ${yy} Z`;
-    // drawSvgPath mesure y vers le bas depuis le point d'origine : on place l'origine en haut à gauche de la page.
-    page.drawSvgPath(p.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_m, px, py) => `${px} ${(H - Number(py)).toFixed(2)}`), {
-      x: 0, y: H, color, borderColor: border, borderWidth: border ? 0.8 : 0,
-    });
+  function para(t: string, f = F.reg, s = 10, color = INK, x = ML, max = CW, lh = 14.5) {
+    for (const l of wrap(clean(t), f, s, max)) { ensure(lh); text(l, x, y, f, s, color); y -= lh; }
   }
-  function eyebrow(t: string, x: number, yy: number, color = MUTED) { text(clean(t, dispSet).toUpperCase(), x, yy, F.d8, 8.5, color, 0.7); }
-  function center(t: string, f: PDFFont, s: number, yy: number, color = INK, sp = 0) { text(t, (W - width(t, f, s, sp)) / 2, yy, f, s, color, sp); }
+  let secN = 0;
+  function heading(t: string, minNext = 40) {
+    ensure(34 + minNext);
+    secN++;
+    text(`${secN}.`, ML, y, F.d8, 12.5, INK);
+    text(clean(t, dispSet), ML + 22, y, F.d8, 12.5, INK, -0.1);
+    y -= 10; rule(y, ML, W - MR, INK, 0.8); y -= 20;
+  }
 
-  // Chiffres de l'app MATSAFE figés à l'envoi du rapport (exigences 14 et 16).
-  const D = (doc.answers || {})._data || null;
+  const REF = doc.ref || {};
+  const KEYS = Object.keys(REF).sort();
+  const A = doc.answers || {};
+  const n = { ok: 0, fix: 0, ko: 0, na: 0 } as Record<string, number>;
+  KEYS.forEach((k) => { const s = A[k]?.s; if (s && n[s] !== undefined) n[s]++; });
+  const D = A._data || null;
   const dataLine = (k: string) => {
     if (!D) return "";
     if (k === "14") return `Dans l'app MATSAFE, 30 derniers jours : ${D.cleanings30} nettoyage${D.cleanings30 > 1 ? "s" : ""} validé${D.cleanings30 > 1 ? "s" : ""}${D.lastCleaning ? `, dernier le ${frDate(D.lastCleaning)}` : ""}.`;
     if (k === "16") return `Dans l'app MATSAFE, 30 derniers jours : ${D.sig30} signalement${D.sig30 > 1 ? "s" : ""} reçu${D.sig30 > 1 ? "s" : ""}, ${D.sigResolved} traité${D.sigResolved > 1 ? "s" : ""}.`;
     return "";
   };
-  const REF = doc.ref || {};
-  const KEYS = Object.keys(REF).sort();
-  const A = doc.answers || {};
-  const n = { ok: 0, fix: 0, ko: 0, na: 0 } as Record<string, number>;
-  KEYS.forEach((k) => { const s = A[k]?.s; if (s && n[s] !== undefined) n[s]++; });
 
   // ---- En-tête (une seule fois) ----
   const logo: PDFImage = await pdf.embedPng(a.logo);
-  const lw = 150, lh = lw * logo.height / logo.width;
+  const lw = 140, lh = lw * logo.height / logo.width;
   page.drawImage(logo, { x: (W - lw) / 2, y: y - lh, width: lw, height: lh });
-  y -= lh + 30;
-  const eb = "COMPTE RENDU D'AUDIT";
-  text(eb, (W - width(eb, F.d8, 9, 1.2)) / 2, y, F.d8, 9, MUTED, 1.2);
+  y -= lh + 34;
+  const center = (t: string, f: PDFFont, s: number, color = INK, sp = 0) => text(t, (W - width(t, f, s, sp)) / 2, y, f, s, color, sp);
+  for (const l of wrap(clean(name, dispSet), F.d9, 26, CW)) { center(l, F.d9, 26, INK, -0.4); y -= 29; }
+  y += 4;
+  center(clean(`Compte rendu d'audit${doc.submitted_at ? ` du ${frDate(doc.submitted_at)}` : ""}`), F.reg, 11, INK2);
   y -= 30;
-  for (const l of wrap(clean(name, dispSet), F.d9, 28, CW)) { center(l, F.d9, 28, y, INK, -0.4); y -= 31; }
-  y += 6;
-  const addr = clean([doc.club?.address, [doc.club?.postal, doc.club?.city].filter(Boolean).join(" ")].filter(Boolean).join(", "));
-  if (addr) { for (const l of wrap(addr, F.reg, 10.5, CW)) { center(l, F.reg, 10.5, y, INK2); y -= 15; } }
+
+  // Fiche d'identification : libellé / valeur, filets fins.
   const start = (A._t && A._t.start) || null;
-  const when = doc.submitted_at ? `Audit du ${frDate(doc.submitted_at)}${start && hm(start) && hm(start) !== hm(doc.submitted_at) ? `, de ${hm(start)} à ${hm(doc.submitted_at)}` : ""}` : "";
-  const meta = clean([when, doc.auditor ? `Auditeur : ${doc.auditor}` : ""].filter(Boolean).join("  ·  "));
-  if (meta) { center(meta, F.reg, 10, y, INK2); y -= 15; }
-  const met = clean(A._p?.note || "");
-  if (met) { center(`Personne rencontrée : ${met}`, F.reg, 10, y, INK2); y -= 15; }
-  y -= 16;
-
-  // ---- Chiffres clés ----
-  const gap = 10, bw = (CW - 2 * gap) / 3, bh = 66;
-  [["ok", "Conformes"], ["fix", "À corriger"], ["ko", "Non conformes"]].forEach(([k, l], i) => {
-    const x = ML + i * (bw + gap);
-    roundRect(x, y - bh, bw, bh, 12, ECRU);
-    text(String(n[k]), x + 14, y - 36, F.d9, 27, INK, -0.5);
-    text(l, x + 14, y - 54, F.semi, 9.5, INK2);
-  });
-  y -= bh + 22;
-  if (n.na) { const t = `${n.na} exigence${n.na > 1 ? "s" : ""} non applicable${n.na > 1 ? "s" : ""}`; center(t, F.reg, 9.5, y + 6, INK2); y -= 16; }
-
-  // ---- Avis de l'auditeur et décision MATSAFE ----
-  function block(label: string, title: string, body?: string) {
-    const lines = body ? wrap(clean(body), F.reg, 10, CW - 36) : [];
-    const h = 18 + 12 + 20 + (lines.length ? 6 + lines.length * 14 : 0) + 12;
-    ensure(h + 10);
-    roundRect(ML, y - h, CW, h, 14, WHITE, LINE);
-    let yy = y - 24;
-    eyebrow(label, ML + 18, yy);
-    yy -= 22;
-    text(clean(title, dispSet), ML + 18, yy, F.d8, 15, INK, -0.2);
-    yy -= 8;
-    for (const l of lines) { yy -= 14; text(l, ML + 18, yy, F.reg, 10, INK2); }
-    y -= h + 10;
+  // Référence unique du rapport : date de l'audit (Paris) + début de l'identifiant de l'audit.
+  const ymd = (() => { try { return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(doc.submitted_at || Date.now())).replace(/-/g, ""); } catch (_) { return String(doc.submitted_at || "").slice(0, 10).replace(/-/g, ""); } })();
+  const ref = `MS-AUD-${ymd}-${String(doc.id || "").replace(/-/g, "").slice(0, 4).toUpperCase() || "0000"}`;
+  const nPh = KEYS.reduce((t, k) => t + ((A[k]?.photos || []).length), 0);
+  const rows: [string, string][] = [
+    ["Référence", ref],
+    ["Salle", name],
+    ["Adresse", [doc.club?.address, [doc.club?.postal, doc.club?.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")],
+    ["Date", doc.submitted_at ? frDate(doc.submitted_at) + (start && hm(start) && hm(start) !== hm(doc.submitted_at) ? `, de ${hm(start)} à ${hm(doc.submitted_at)}` : "") : "Audit en cours"],
+    ["Auditeur", doc.auditor || "—"],
+    ["Personne rencontrée", A._p?.note || "—"],
+    ["Référentiel", `Référentiel MATSAFE, ${KEYS.length} exigences`],
+    ["Photos", nPh ? `${nPh} photo${nPh > 1 ? "s" : ""} prise${nPh > 1 ? "s" : ""} sur place par l'auditeur, avec date et heure` : "Aucune photo"],
+  ];
+  const LW = 132;
+  let top0 = y; rule(top0);
+  for (const [k, v] of rows) {
+    const vl = wrap(clean(v), F.reg, 10, CW - LW);
+    text(k, ML, top0 - 16, F.semi, 9.6, INK2);
+    vl.forEach((l, i) => text(l, ML + LW, top0 - 16 - i * 14, F.reg, 10, INK));
+    top0 -= 10 + vl.length * 14; rule(top0);
   }
-  block("Avis de l'auditeur", VERDICTS[doc.verdict || ""] || "—", A._c?.note || "");
+  y = top0 - 30;
+
+  // ---- 1. Synthèse ----
+  heading("Synthèse", 60);
+  const parts = [`${n.ok} conforme${n.ok > 1 ? "s" : ""}`, `${n.fix} à corriger`, `${n.ko} non conforme${n.ko > 1 ? "s" : ""}`].concat(n.na ? [`${n.na} non applicable${n.na > 1 ? "s" : ""}`] : []);
+  para(`Sur ${KEYS.length} exigences : ${parts.join(", ")}.`);
+  y -= 6;
+  const kv = (label: string, value: string) => {
+    ensure(16); const lw2 = width(label, F.semi, 10);
+    text(label, ML, y, F.semi, 10, INK); const vl = wrap(clean(value), F.reg, 10, CW - lw2 - 4);
+    vl.forEach((l, i) => { if (i) { y -= 14.5; ensure(14.5); } text(l, i ? ML : ML + lw2 + 4, y, F.reg, 10, INK); });
+    y -= 14.5;
+  };
+  kv("Avis de l'auditeur :", VERDICTS[doc.verdict || ""] || "—");
+  if (A._c?.note) { y -= 2; para(A._c.note, F.reg, 10, INK2); }
   if (doc.decision && DECISIONS[doc.decision]) {
+    y -= 8;
     const Dd = A._d || {};
-    const body = [Dd.due && doc.decision === "corrections" ? `Corrections à faire avant le ${frDate(Dd.due + "T12:00:00Z")}.` : "", Dd.msg || ""].filter(Boolean).join("\n");
-    block("Décision MATSAFE", `${DECISIONS[doc.decision]}${doc.decided_at ? ` le ${frDate(doc.decided_at)}` : ""}`, body);
+    kv("Décision MATSAFE :", `${DECISIONS[doc.decision]}${doc.decided_at ? ` le ${frDate(doc.decided_at)}` : ""}${Dd.due && doc.decision === "corrections" ? `, à réaliser avant le ${frDate(Dd.due + "T12:00:00Z")}` : ""}.`);
+    if (Dd.msg) { y -= 2; para(Dd.msg, F.reg, 10, INK2); }
   }
-  y -= 10;
+  y -= 18;
 
-  // ---- Points à corriger ----
-  const gaps = KEYS.filter((k) => A[k]?.s === "fix" || A[k]?.s === "ko").sort((x, z) => (A[x].s === "ko" ? 0 : 1) - (A[z].s === "ko" ? 0 : 1) || (x < z ? -1 : 1));
-  function section(label: string, count: number, minNext: number) {
-    ensure(30 + minNext);
-    eyebrow(label, ML, y, INK2);
-    if (count >= 0) { const c = String(count); text(c, W - MR - width(c, F.d8, 8.5), y, F.d8, 8.5, MUTED); }
-    y -= 9; page.drawLine({ start: { x: ML, y }, end: { x: W - MR, y }, thickness: 0.8, color: LINE }); y -= 20;
+  // ---- 2. Résultats par exigence (tableau) ----
+  heading("Résultats par exigence", 60);
+  const cN = ML, cT = ML + 40, cR = W - MR - 92, rowPad = 6;
+
+  page.drawRectangle({ x: ML, y: y - 6, width: CW, height: 20, color: ECRU });
+  text("N°", cN + 8, y, F.semi, 8.8, INK2); text("Exigence", cT, y, F.semi, 8.8, INK2); text("Résultat", cR, y, F.semi, 8.8, INK2);
+  y -= 20;
+  for (const k of KEYS) {
+    const r = REF[k], s = A[k]?.s;
+    const tl = wrap(clean(r[1], dispSet), F.d8, 8.8, cR - cT - 12);
+    const h = tl.length * 11.5 + rowPad * 2 - 2;
+    if (y - h < MB) { newPage(); }
+    const top = y;
+    page.drawCircle({ x: cN + 3.5, y: top + 3, size: 3, color: DOT[r[0]] || MUTED });
+    text(k, cN + 11, top, F.d8, 8.8, INK);
+    tl.forEach((l, i) => text(l, cT, top - i * 11.5, F.d8, 8.8, INK, 0.1));
+    const res = s ? STATES[s] : "Non renseignée";
+    text(res, cR, top, s === "ko" || s === "fix" ? F.bold : F.reg, 9.2, s === "ko" ? INK : s ? INK2 : MUTED);
+    y = top - tl.length * 11.5 - rowPad + 4;
+    rule(y + 2); y -= rowPad + 4;
   }
-  // Mise en page des photos : rangées de hauteur fixe, largeur selon le format.
+  y -= 14;
+
+  // Photos : rangées de hauteur fixe, légende (heure de prise) sous chaque photo.
   const imgCache: Record<string, PDFImage | null> = {};
   async function img(path: string) {
     if (path in imgCache) return imgCache[path];
@@ -212,139 +228,86 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     try { imgCache[path] = b ? await pdf.embedJpg(b) : null; } catch (_) { imgCache[path] = null; }
     return imgCache[path];
   }
-  async function photoRows(paths: string[], maxW: number) {
-    const PH = 104, G = 8, rows: { im: PDFImage; w: number; cap: string }[][] = [];
-    let row: { im: PDFImage; w: number; cap: string }[] = [], rw = 0;
+  async function photos(paths: string[], x: number, maxW: number, PH: number) {
+    const G = 10, rowsP: { im: PDFImage; w: number; cap: string }[][] = []; let row: { im: PDFImage; w: number; cap: string }[] = [], rw = 0;
     for (const p of paths) {
       const im = await img(p); if (!im) continue;
       const w = Math.min(PH * im.width / im.height, maxW);
-      if (row.length && rw + G + w > maxW) { rows.push(row); row = []; rw = 0; }
+      if (row.length && rw + G + w > maxW) { rowsP.push(row); row = []; rw = 0; }
       row.push({ im, w, cap: clean(photoCaption(p)) }); rw += (row.length > 1 ? G : 0) + w;
     }
-    if (row.length) rows.push(row);
-    return { rows, PH, G, CAP: rows.some((r) => r.some((it) => it.cap)) ? 12 : 0 };
-  }
-  const tx = ML + 46, tw = CW - 46;
-  async function measure(k: string) {
-    const r = REF[k], x = A[k];
-    const tLines = wrap(clean(r[1], dispSet), F.d8, 11, tw - 96);
-    const dLines = wrap(clean(r[2]), F.reg, 8.8, tw);
-    const nLines = wrap(clean(x.note || "Pas de remarque."), F.reg, 10.2, tw - 60);
-    const mLines = dataLine(k) ? wrap(clean(dataLine(k)), F.reg, 9.2, tw) : [];
-    const pr = await photoRows(x.photos || [], tw);
-    const hText = tLines.length * 14 + 6 + dLines.length * 11.5 + 10 + nLines.length * 14.5 + (mLines.length ? 6 + mLines.length * 12 : 0);
-    const hPhotos = pr.rows.length ? 10 + pr.rows.length * (pr.PH + pr.CAP + pr.G) : 0;
-    // hHead : texte + première rangée de photos. Les rangées suivantes passent d'elles-mêmes à la page suivante,
-    // donc une exigence commence sur la page en cours dès que ce début y tient (pas de grand blanc en bas de page).
-    const hHead = hText + 18 + (pr.rows.length ? 10 + pr.PH + pr.CAP + pr.G : 0);
-    return { r, x, tLines, dLines, nLines, mLines, pr, h: Math.min(hText + hPhotos + 18, H - MT - MB - 40), hHead: Math.min(hHead, H - MT - MB - 40) };
-  }
-  if (gaps.length) {
-    section("Points à corriger", gaps.length, (await measure(gaps[0])).hHead);
-    for (const k of gaps) {
-      const { r, x, tLines, dLines, nLines, mLines, pr, hHead } = await measure(k);
-      ensure(hHead);
-      const top = y;
-      // numéro + pastille
-      page.drawCircle({ x: ML + 5, y: top - 4, size: 3.6, color: DOT[r[0]] || MUTED });
-      text(k, ML + 14, top - 8, F.d8, 10.5, INK);
-      // étiquette d'état
-      const tag = STATES[x.s], ts = 8.6, tgw = width(tag, F.bold, ts) + 18;
-      roundRect(W - MR - tgw, top - 13, tgw, 17, 8.5, x.s === "ko" ? INK : ECRU);
-      text(tag, W - MR - tgw + 9, top - 7.6, F.bold, ts, x.s === "ko" ? WHITE : INK);
-      let yy = top - 8;
-      for (const l of tLines) { text(l, tx, yy, F.d8, 11, INK, 0.1); yy -= 14; }
-      yy -= 2;
-      for (const l of dLines) { text(l, tx, yy, F.reg, 8.8, INK2); yy -= 11.5; }
-      yy -= 8;
-      text("Constat", tx, yy, F.semi, 10.2, INK);
-      nLines.forEach((l, i) => { text(l, tx + 60, yy, F.reg, 10.2, INK); if (i < nLines.length - 1) yy -= 14.5; });
-      yy -= 6;
-      if (mLines.length) { yy -= 8; for (const l of mLines) { text(l, tx, yy, F.reg, 9.2, INK2); yy -= 12; } yy += 6; }
-      if (pr.rows.length) {
-        yy -= 4;
-        for (const row of pr.rows) {
-          if (yy - pr.PH - pr.CAP < MB) { newPage(); yy = y; }
-          let px = tx;
-          for (const it of row) {
-            const ih = it.w * it.im.height / it.im.width > pr.PH ? pr.PH : it.w * it.im.height / it.im.width;
-            const iw = ih * it.im.width / it.im.height;
-            page.drawImage(it.im, { x: px, y: yy - ih, width: iw, height: ih });
-            if (it.cap) text(it.cap, px, yy - pr.PH - 9, F.reg, 7.4, MUTED);
-            px += iw + pr.G;
-          }
-          yy -= pr.PH + pr.CAP + pr.G;
-        }
+    if (row.length) rowsP.push(row);
+    for (const r of rowsP) {
+      const cap = r.some((it) => it.cap) ? 12 : 0;
+      ensure(PH + cap + 6);
+      let px = x;
+      for (const it of r) {
+        const ih = Math.min(PH, it.w * it.im.height / it.im.width), iw = ih * it.im.width / it.im.height;
+        page.drawImage(it.im, { x: px, y: y - ih, width: iw, height: ih });
+        if (it.cap) text(it.cap, px, y - PH - 9, F.reg, 7.4, MUTED);
+        px += Math.max(iw, it.cap ? width(it.cap, F.reg, 7.4) : 0) + G;
       }
-      y = yy - 10;
-      page.drawLine({ start: { x: ML, y: y + 2 }, end: { x: W - MR, y: y + 2 }, thickness: 0.6, color: LINE });
-      y -= 18;
-    }
-    y -= 4;
-  }
-
-  // ---- Exigences conformes ----
-  async function compactList(keys: string[]) {
-    for (const k of keys) {
-      const r = REF[k];
-      const lines = wrap(clean(r[1], dispSet), F.d8, 9.6, CW - 46);
-      const note = String(A[k].note || "").trim();
-      const nLines = note ? wrap(clean(note), F.reg, 9.2, CW - 46) : [];
-      const mLines = dataLine(k) ? wrap(clean(dataLine(k)), F.reg, 9.2, CW - 46) : [];
-      const pr = await photoRows(A[k].photos || [], CW - 46);
-      const PHs = 70, hPh = pr.rows.length ? 6 + pr.rows.length * (PHs + pr.CAP + pr.G) : 0;
-      const h = lines.length * 12.5 + (nLines.length ? 2 + nLines.length * 12 : 0) + (mLines.length ? 2 + mLines.length * 12 : 0) + hPh + 9;
-      const hHead = h - hPh + (pr.rows.length ? 6 + PHs + pr.CAP + pr.G : 0);
-      ensure(Math.min(hHead, H - MT - MB - 40));
-      page.drawCircle({ x: ML + 5, y: y + 3.2, size: 3.4, color: DOT[r[0]] || MUTED });
-      text(k, ML + 14, y, F.d8, 9.6, INK);
-      let yy = y;
-      for (const l of lines) { text(l, ML + 46, yy, F.d8, 9.6, INK, 0.1); yy -= 12.5; }
-      if (nLines.length) { yy -= 1; for (const l of nLines) { text(l, ML + 46, yy, F.reg, 9.2, INK2); yy -= 12; } }
-      if (mLines.length) { yy -= 1; for (const l of mLines) { text(l, ML + 46, yy, F.reg, 9.2, INK2); yy -= 12; } }
-      if (pr.rows.length) {
-        yy -= 2;
-        for (const row of pr.rows) {
-          if (yy - PHs - pr.CAP < MB) { newPage(); yy = y; }
-          let px = ML + 46;
-          for (const it of row) {
-            const iw = PHs * it.im.width / it.im.height; page.drawImage(it.im, { x: px, y: yy - PHs, width: iw, height: PHs });
-            if (it.cap) text(it.cap, px, yy - PHs - 9, F.reg, 7.4, MUTED);
-            px += Math.max(iw, it.cap ? width(it.cap, F.reg, 7.4) : 0) + pr.G;
-          }
-          yy -= PHs + pr.CAP + pr.G;
-        }
-        yy += 4;
-      }
-      y = yy - 9;
+      y -= PH + cap + G;
     }
   }
-  const oks = KEYS.filter((k) => A[k]?.s === "ok");
-  if (oks.length) { section("Exigences conformes", oks.length, 60); await compactList(oks); }
-  const nas = KEYS.filter((k) => A[k]?.s === "na");
-  if (nas.length) { y -= 10; section("Non applicables", nas.length, 40); await compactList(nas); }
-  const unanswered = KEYS.filter((k) => !A[k]?.s);
-  if (unanswered.length) {
-    section("Exigences non renseignées", unanswered.length, 20);
-    for (const k of unanswered) { ensure(22); text(`${k}  ${clean(REF[k][1], dispSet)}`, ML, y, F.d8, 9.6, MUTED); y -= 21; }
+  const textH = (k: string) => {
+    const r = REF[k], x = A[k] || {};
+    return wrap(clean(r[1], dispSet), F.d8, 10.5, CW - 110).length * 13.5 + wrap(clean(r[2]), F.reg, 8.8, CW - 40).length * 11.5 + wrap(clean(x.note || ""), F.reg, 10, CW - 104).length * 14.5 + 40;
+  };
+  async function item(k: string, withTag: boolean) {
+    const r = REF[k], x = A[k] || {};
+    const firstPh = (x.photos || []).length ? 104 + 22 : 0;
+    ensure(Math.min(textH(k) + firstPh, H - MT - MB - 40));
+    page.drawCircle({ x: ML + 3.5, y: y + 3.4, size: 3.2, color: DOT[r[0]] || MUTED });
+    text(k, ML + 11, y, F.d8, 10.5, INK);
+    const tl = wrap(clean(r[1], dispSet), F.d8, 10.5, CW - 40 - (withTag ? 100 : 0));
+    if (withTag) { const t = STATES[x.s] || ""; text(t, W - MR - width(t, F.bold, 9.2), y, F.bold, 9.2, INK); }
+    tl.forEach((l, i) => text(l, ML + 40, y - i * 13.5, F.d8, 10.5, INK, 0.1));
+    y -= tl.length * 13.5;
+    for (const l of wrap(clean(r[2]), F.reg, 8.8, CW - 40)) { text(l, ML + 40, y, F.reg, 8.8, MUTED); y -= 11.5; }
+    y -= 6;
+    if (x.note) {
+      const lab = x.s === "na" ? "Motif" : withTag ? "Constat" : "Note";
+      const nl = wrap(clean(x.note), F.reg, 10, CW - 104);
+      ensure(14.5); text(lab, ML + 40, y, F.semi, 10, INK);
+      nl.forEach((l, i) => { if (i) { y -= 14.5; ensure(14.5); } text(l, ML + 104, y, F.reg, 10, INK); });
+      y -= 16;
+    }
+    const dl = dataLine(k);
+    if (dl) { for (const l of wrap(clean(dl), F.reg, 9.2, CW - 40)) { ensure(12); text(l, ML + 40, y, F.reg, 9.2, INK2); y -= 12; } y -= 4; }
+    if ((x.photos || []).length) { y -= 2; await photos(x.photos, ML + 40, CW - 40, withTag ? 104 : 78); }
+    y -= 6; rule(y + 4); y -= 18;
   }
 
-  // ---- Signature du gérant (attestation de passage) ----
-  const S = A._s;
-  if (S && S.path && a.photos[S.path]) {
-    let sig: PDFImage | null = null; try { sig = await pdf.embedPng(a.photos[S.path]); } catch (_) { sig = null; }
+  // ---- 3. Écarts constatés ----
+  const gaps = KEYS.filter((k) => A[k]?.s === "fix" || A[k]?.s === "ko").sort((x, z) => (A[x].s === "ko" ? 0 : 1) - (A[z].s === "ko" ? 0 : 1) || (x < z ? -1 : 1));
+  if (gaps.length) { heading("Écarts constatés", Math.min(textH(gaps[0]) + 126, 300)); for (const k of gaps) await item(k, true); y -= 4; }
+
+  // ---- 4. Observations (exigences conformes ou non applicables avec une note, une photo ou un chiffre de l'app) ----
+  const obs = KEYS.filter((k) => (A[k]?.s === "ok" || A[k]?.s === "na") && ((A[k].note || "").trim() || (A[k].photos || []).length || dataLine(k)));
+  if (obs.length) { heading("Observations", 80); for (const k of obs) await item(k, A[k].s === "na"); y -= 4; }
+
+  // ---- Signatures ----
+  heading("Signatures", 122);
+  const colW = (CW - 20) / 2, boxH = 112, top = y;
+  const box = (x: number, title: string, lines: string[], sig?: PDFImage | null) => {
+    page.drawRectangle({ x, y: top - boxH, width: colW, height: boxH, borderColor: LINE, borderWidth: 0.8 });
+    let yy = top - 20;
+    text(title, x + 14, yy, F.semi, 9.6, INK2); yy -= 18;
+    for (const l0 of lines) for (const l of wrap(clean(l0), F.reg, 9.6, colW - 28)) { text(l, x + 14, yy, F.reg, 9.6, INK); yy -= 13.5; }
     if (sig) {
-      const sh = 64, sw = Math.min(sh * sig.width / sig.height, 240);
-      const nm = clean(S.name || "Le gérant");
-      const att = `${nm} atteste avoir assisté à l'audit.`;
-      y -= 10; section("Signature du gérant", -1, 24 + sh + 30);
-      text(att, ML, y, F.reg, 10.2, INK); y -= 10;
-      roundRect(ML, y - sh - 12, sw + 24, sh + 12, 10, ECRU);
-      page.drawImage(sig, { x: ML + 12, y: y - sh - 6, width: sw, height: sw * sig.height / sig.width > sh ? sh : sw * sig.height / sig.width });
-      y -= sh + 28;
-      if (S.at) { text(clean(`Signé le ${frDate(S.at)} à ${hm(S.at)}`), ML, y, F.reg, 9.2, INK2); y -= 14; }
+      const sh = 54, sw = Math.min(sh * sig.width / sig.height, colW - 28);
+      const h2 = sw * sig.height / sig.width;
+      page.drawImage(sig, { x: x + 14, y: top - boxH + 12, width: sw, height: Math.min(h2, sh) });
     }
-  }
+  };
+  const S = A._s;
+  let sig: PDFImage | null = null;
+  if (S?.path && a.photos[S.path]) { try { sig = await pdf.embedPng(a.photos[S.path]); } catch (_) { sig = null; } }
+  box(ML, "Auditeur", [doc.auditor || "—", doc.submitted_at ? `Transmis le ${frDate(doc.submitted_at)} à ${hm(doc.submitted_at)}` : ""]);
+  box(ML + colW + 20, "Gérant ou personne rencontrée", sig ? [S.name || "—", S.at ? `Signé le ${frDate(S.at)} à ${hm(S.at)}` : ""] : ["Non signé"], sig);
+  y = top - boxH - 14;
+  if (sig) { para(`${clean(S.name || "La personne rencontrée")} atteste avoir assisté à l'audit.`, F.reg, 8.8, INK2, ML + colW + 20, colW); }
 
   // ---- Numéros de page ----
   const pages = pdf.getPages();
