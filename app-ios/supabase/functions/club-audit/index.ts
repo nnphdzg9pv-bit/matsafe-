@@ -296,10 +296,13 @@ Deno.serve(async (req) => {
       const now0 = Date.now(), at0 = Number(b.at);
       const at = Number.isFinite(at0) && at0 > now0 - 3 * 864e5 && at0 < now0 + 5 * 60e3 ? at0 : now0;
       const stamp = new Date(at).toISOString().replace(/[-:T]/g, "").slice(0, 14);
-      const path = `${au.id}/${item}-${randToken().slice(0, 10)}-${stamp}.jpg`;
+      // Identifiant choisi par le téléphone : une photo renvoyée après une coupure (ou après un plantage
+      // du téléphone) retombe sur le même fichier au lieu d'apparaître deux fois dans le rapport.
+      const cid = /^[a-f0-9]{10}$/.test(String(b.cid || "")) ? String(b.cid) : randToken().slice(0, 10);
+      const path = `${au.id}/${item}-${cid}-${stamp}.jpg`;
       const { error } = await db.storage.from("audits").upload(path, bytes, { contentType: "image/jpeg" });
-      if (error) return json({ error: "upload_failed" }, 500);
       const { data: s } = await db.storage.from("audits").createSignedUrl(path, 3600);
+      if (error && !s?.signedUrl) return json({ error: "upload_failed" }, 500);
       return json({ ok: true, path, url: s?.signedUrl || null });
     }
     const answers = mergeAnswers(au.answers, cleanAnswers(b.answers, au.id), b.answers); const auditor = clean(b.auditor, 80) || au.auditor;
