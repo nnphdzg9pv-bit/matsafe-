@@ -198,7 +198,7 @@ function mailAudit(c: any, tok: string, email: string, name: string) {
   const when = `${frDate(new Date().toISOString())} à ${parisTime()}`;
   later(sendMail(email, `Audit MATSAFE · ${c.name} · ${when}`, mail(
     eb("Audit MATSAFE") + h1(esc(c.name)) + p(addr(c) + `<br><span style="color:#9A9D97">Lien d'audit du ${esc(when)}</span>`)
-    + p(`${name ? "Bonjour " + esc(name) + ",<br>" : ""}Ouvrez ce lien sur votre téléphone le jour de l'audit. Les 17 exigences du référentiel s'y trouvent ; vos réponses et vos photos sont enregistrées au fur et à mesure.<br><br>Si le réseau est faible dans la salle, ouvrez le lien avant d'entrer : vos réponses restent gardées sur le téléphone et partent dès le retour du réseau.`)
+    + p(`${name ? "Bonjour " + esc(name) + ",<br>" : ""}Ouvrez ce lien sur votre téléphone le jour de l'audit. Les 17 exigences du référentiel s'y trouvent ; vos réponses et vos photos sont enregistrées au fur et à mesure.<br><br>Ouvrez ce lien une première fois avant la visite, avec du réseau, de préférence dans Safari : l'audit pourra ensuite se faire même sans connexion dans la salle.`)
     + button(url, "Ouvrir l'audit"))));
   return url;
 }
