@@ -29,7 +29,7 @@ const LINE = rgb(0xe8 / 255, 0xe6 / 255, 0xe1 / 255);
 const ECRU = rgb(0xf2 / 255, 0xf0 / 255, 0xec / 255);
 const WHITE = rgb(1, 1, 1);
 const DOT: Record<string, ReturnType<typeof rgb>> = { r: rgb(0xd0 / 255, 0x38 / 255, 0x28 / 255), o: rgb(0xe0 / 255, 0x88 / 255, 0x18 / 255), g: rgb(0x2f / 255, 0x7d / 255, 0x4f / 255) };
-const STATES: Record<string, string> = { ok: "Conforme", fix: "À corriger", ko: "Non conforme" };
+const STATES: Record<string, string> = { ok: "Conforme", fix: "À corriger", ko: "Non conforme", na: "Non applicable" };
 const VERDICTS: Record<string, string> = { ok: "Label recommandé", fix: "Corrections avant le label", ko: "Label déconseillé" };
 const DECISIONS: Record<string, string> = { label: "Label attribué", corrections: "Corrections demandées", refus: "Label refusé" };
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -112,10 +112,18 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   function eyebrow(t: string, x: number, yy: number, color = MUTED) { text(clean(t, dispSet).toUpperCase(), x, yy, F.d8, 8.5, color, 0.7); }
   function center(t: string, f: PDFFont, s: number, yy: number, color = INK, sp = 0) { text(t, (W - width(t, f, s, sp)) / 2, yy, f, s, color, sp); }
 
+  // Chiffres de l'app MatSafe figés à l'envoi du rapport (exigences 14 et 16).
+  const D = (doc.answers || {})._data || null;
+  const dataLine = (k: string) => {
+    if (!D) return "";
+    if (k === "14") return `Dans l'app MatSafe, 30 derniers jours : ${D.cleanings30} nettoyage${D.cleanings30 > 1 ? "s" : ""} validé${D.cleanings30 > 1 ? "s" : ""}${D.lastCleaning ? `, dernier le ${frDate(D.lastCleaning)}` : ""}.`;
+    if (k === "16") return `Dans l'app MatSafe, 30 derniers jours : ${D.sig30} signalement${D.sig30 > 1 ? "s" : ""} reçu${D.sig30 > 1 ? "s" : ""}, ${D.sigResolved} traité${D.sigResolved > 1 ? "s" : ""}.`;
+    return "";
+  };
   const REF = doc.ref || {};
   const KEYS = Object.keys(REF).sort();
   const A = doc.answers || {};
-  const n = { ok: 0, fix: 0, ko: 0 } as Record<string, number>;
+  const n = { ok: 0, fix: 0, ko: 0, na: 0 } as Record<string, number>;
   KEYS.forEach((k) => { const s = A[k]?.s; if (s && n[s] !== undefined) n[s]++; });
 
   // ---- En-tête (une seule fois) ----
@@ -132,6 +140,8 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   if (addr) { for (const l of wrap(addr, F.reg, 10.5, CW)) { center(l, F.reg, 10.5, y, INK2); y -= 15; } }
   const meta = clean([doc.submitted_at ? `Audit du ${frDate(doc.submitted_at)}` : "", doc.auditor ? `Auditeur : ${doc.auditor}` : ""].filter(Boolean).join("  ·  "));
   if (meta) { center(meta, F.reg, 10, y, INK2); y -= 15; }
+  const met = clean(A._p?.note || "");
+  if (met) { center(`Personne rencontrée : ${met}`, F.reg, 10, y, INK2); y -= 15; }
   y -= 16;
 
   // ---- Chiffres clés ----
@@ -143,6 +153,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     text(l, x + 14, y - 54, F.semi, 9.5, INK2);
   });
   y -= bh + 22;
+  if (n.na) { const t = `${n.na} exigence${n.na > 1 ? "s" : ""} non applicable${n.na > 1 ? "s" : ""}`; center(t, F.reg, 9.5, y + 6, INK2); y -= 16; }
 
   // ---- Avis de l'auditeur et décision MatSafe ----
   function block(label: string, title: string, body?: string) {
@@ -163,7 +174,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   y -= 10;
 
   // ---- Points à corriger ----
-  const gaps = KEYS.filter((k) => A[k]?.s && A[k].s !== "ok").sort((x, z) => (A[x].s === "ko" ? 0 : 1) - (A[z].s === "ko" ? 0 : 1) || (x < z ? -1 : 1));
+  const gaps = KEYS.filter((k) => A[k]?.s === "fix" || A[k]?.s === "ko").sort((x, z) => (A[x].s === "ko" ? 0 : 1) - (A[z].s === "ko" ? 0 : 1) || (x < z ? -1 : 1));
   function section(label: string, count: number, minNext: number) {
     ensure(30 + minNext);
     eyebrow(label, ML, y, INK2);
@@ -196,15 +207,16 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     const tLines = wrap(clean(r[1], dispSet), F.d8, 11, tw - 96);
     const dLines = wrap(clean(r[2]), F.reg, 8.8, tw);
     const nLines = wrap(clean(x.note || "Pas de remarque."), F.reg, 10.2, tw - 60);
+    const mLines = dataLine(k) ? wrap(clean(dataLine(k)), F.reg, 9.2, tw) : [];
     const pr = await photoRows(x.photos || [], tw);
-    const hText = tLines.length * 14 + 6 + dLines.length * 11.5 + 10 + nLines.length * 14.5;
+    const hText = tLines.length * 14 + 6 + dLines.length * 11.5 + 10 + nLines.length * 14.5 + (mLines.length ? 6 + mLines.length * 12 : 0);
     const hPhotos = pr.rows.length ? 10 + pr.rows.length * (pr.PH + pr.G) : 0;
-    return { r, x, tLines, dLines, nLines, pr, h: Math.min(hText + hPhotos + 18, H - MT - MB - 40) };
+    return { r, x, tLines, dLines, nLines, mLines, pr, h: Math.min(hText + hPhotos + 18, H - MT - MB - 40) };
   }
   if (gaps.length) {
     section("Points à corriger", gaps.length, (await measure(gaps[0])).h);
     for (const k of gaps) {
-      const { r, x, tLines, dLines, nLines, pr, h } = await measure(k);
+      const { r, x, tLines, dLines, nLines, mLines, pr, h } = await measure(k);
       ensure(h);
       const top = y;
       // numéro + pastille
@@ -222,6 +234,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
       text("Constat", tx, yy, F.semi, 10.2, INK);
       nLines.forEach((l, i) => { text(l, tx + 60, yy, F.reg, 10.2, INK); if (i < nLines.length - 1) yy -= 14.5; });
       yy -= 6;
+      if (mLines.length) { yy -= 8; for (const l of mLines) { text(l, tx, yy, F.reg, 9.2, INK2); yy -= 12; } yy += 6; }
       if (pr.rows.length) {
         yy -= 4;
         for (const row of pr.rows) {
@@ -244,24 +257,40 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   }
 
   // ---- Exigences conformes ----
-  const oks = KEYS.filter((k) => A[k]?.s === "ok");
-  if (oks.length) {
-    section("Exigences conformes", oks.length, 60);
-    for (const k of oks) {
+  async function compactList(keys: string[]) {
+    for (const k of keys) {
       const r = REF[k];
       const lines = wrap(clean(r[1], dispSet), F.d8, 9.6, CW - 46);
       const note = String(A[k].note || "").trim();
       const nLines = note ? wrap(clean(note), F.reg, 9.2, CW - 46) : [];
-      const h = lines.length * 12.5 + (nLines.length ? 2 + nLines.length * 12 : 0) + 9;
-      ensure(h);
+      const mLines = dataLine(k) ? wrap(clean(dataLine(k)), F.reg, 9.2, CW - 46) : [];
+      const pr = await photoRows(A[k].photos || [], CW - 46);
+      const PHs = 70, hPh = pr.rows.length ? 6 + pr.rows.length * (PHs + pr.G) : 0;
+      const h = lines.length * 12.5 + (nLines.length ? 2 + nLines.length * 12 : 0) + (mLines.length ? 2 + mLines.length * 12 : 0) + hPh + 9;
+      ensure(Math.min(h, H - MT - MB - 40));
       page.drawCircle({ x: ML + 5, y: y + 3.2, size: 3.4, color: DOT[r[0]] || MUTED });
       text(k, ML + 14, y, F.d8, 9.6, INK);
       let yy = y;
       for (const l of lines) { text(l, ML + 46, yy, F.d8, 9.6, INK, 0.1); yy -= 12.5; }
       if (nLines.length) { yy -= 1; for (const l of nLines) { text(l, ML + 46, yy, F.reg, 9.2, INK2); yy -= 12; } }
+      if (mLines.length) { yy -= 1; for (const l of mLines) { text(l, ML + 46, yy, F.reg, 9.2, INK2); yy -= 12; } }
+      if (pr.rows.length) {
+        yy -= 2;
+        for (const row of pr.rows) {
+          if (yy - PHs < MB) { newPage(); yy = y; }
+          let px = ML + 46;
+          for (const it of row) { const iw = PHs * it.im.width / it.im.height; page.drawImage(it.im, { x: px, y: yy - PHs, width: iw, height: PHs }); px += iw + pr.G; }
+          yy -= PHs + pr.G;
+        }
+        yy += 4;
+      }
       y = yy - 9;
     }
   }
+  const oks = KEYS.filter((k) => A[k]?.s === "ok");
+  if (oks.length) { section("Exigences conformes", oks.length, 60); await compactList(oks); }
+  const nas = KEYS.filter((k) => A[k]?.s === "na");
+  if (nas.length) { y -= 10; section("Non applicables", nas.length, 40); await compactList(nas); }
   const unanswered = KEYS.filter((k) => !A[k]?.s);
   if (unanswered.length) {
     section("Exigences non renseignées", unanswered.length, 20);

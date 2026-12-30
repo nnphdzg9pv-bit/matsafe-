@@ -29,7 +29,8 @@ const clean = (s: unknown, max = 160) => String(s ?? "").replace(/[ \t]+/g, " ")
 const cap = (s: string) => { const x = s.toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
 const REF: Record<string, [string, string, string]> = {"10": ["o", "ASSAINIR LE MATÉRIEL DE PRÊT DU CLUB", "Gants et protections nettoyés et mis à sécher après chaque usage. Sacs de frappe nettoyés régulièrement."], "11": ["o", "PRÉSERVER L'INTÉGRITÉ DU TATAMI", "Toute zone déchirée ou fissurée est réparée, recouverte ou mise hors d'usage."], "12": ["o", "AÉRER LA SALLE DE COMBAT", "L'air est renouvelé pendant et après les séances, et le tatami sèche après le nettoyage : la chaleur et l'humidité favorisent la prolifération des bactéries et des champignons."], "13": ["o", "DÉSIGNER UN RÉFÉRENT HYGIÈNE", "Une personne identifiée du club est responsable de l'application du protocole d'hygiène, du suivi des nettoyages et de la réponse aux signalements."], "14": ["o", "VALIDER LES NETTOYAGES DU TATAMI", "Enregistrer les nettoyages du tatami dans MatSafe Club, pour que les pratiquants les voient."], "15": ["o", "AFFICHER LES RÈGLES D'HYGIÈNE DES PRATIQUANTS", "Douche à l'eau et au savon avant et après chaque séance, serviette individuelle, textiles lavés à 60 °C, tenue propre et sèche, ongles courts, cheveux attachés, claquettes hors du tatami, effets personnels non partagés, signalement des lésions."], "16": ["o", "RÉPONDRE AUX SIGNALEMENTS", "Chaque signalement d'un pratiquant reçoit une réponse et, si nécessaire, une correction."], "17": ["g", "MAINTENIR LA PROPRETÉ DE L'ACCUEIL ET DES ESPACES COMMUNS", "Entrée et circulations propres, rangées et dégagées, poubelles vidées selon l'usage."], "01": ["r", "GARANTIR L'HYGIÈNE DES MAINS", "Points d'eau équipés de savon et d'un moyen de séchage, et gel hydroalcoolique disponible en permanence à plusieurs endroits du club. Les points de contact (poignées, interrupteurs, robinets) sont nettoyés fréquemment."], "02": ["r", "DÉSINFECTER LE TATAMI APRÈS CHAQUE SÉANCE", "La surface de combat est nettoyée puis désinfectée après chaque séance, et sans délai en cas de souillure."], "03": ["r", "TRAITER SANS DÉLAI TOUTE EXPOSITION AU SANG", "Arrêt du combat, isolement de la zone, retrait du sang, nettoyage puis désinfection : toujours les deux étapes, toujours dans cet ordre. Le pratiquant qui saigne arrête l'entraînement et ne reprend pas la séance."], "04": ["r", "UTILISER UN DÉSINFECTANT ADAPTÉ", "Un produit bactéricide, fongicide et virucide, utilisé à la bonne dilution et en respectant son temps de pause."], "05": ["r", "DÉDIER UN MATÉRIEL D'ENTRETIEN AU TATAMI", "Serpillière, raclette et seau réservés au tatami, identifiés et jamais utilisés ailleurs."], "06": ["r", "ÉCARTER TOUT PRATIQUANT À RISQUE INFECTIEUX", "En cas de plaie non cicatrisée, de lésion cutanée suspecte d'être de nature infectieuse, de fièvre ou de fatigue inhabituelle, le pratiquant ne s'entraîne pas et est orienté vers une consultation médicale. Reprise à la résolution des symptômes ou après avis médical. Le club ne pose aucun diagnostic."], "07": ["r", "FORMER LES COACHS À LA GESTION DU RISQUE INFECTIEUX", "Chaque coach sait réagir face au sang, à une lésion suspecte ou à une surface souillée."], "08": ["o", "ENTRETENIR LES DOUCHES ET SANITAIRES", "Nettoyage régulier, détartrage si nécessaire et séchage des zones humides."], "09": ["o", "MAINTENIR L'HYGIÈNE DES VESTIAIRES", "Sols, bancs et casiers nettoyés selon la fréquentation."]};
 const KEYS = Object.keys(REF).sort(); // "01" … "17" (les clés "10"–"17" passeraient sinon devant)
-const STATES: Record<string, string> = { ok: "Conforme", fix: "À corriger", ko: "Non conforme" };
+const STATES: Record<string, string> = { ok: "Conforme", fix: "À corriger", ko: "Non conforme", na: "Non applicable" };
+const S_OK = ["ok", "fix", "ko", "na"];
 const VERDICTS: Record<string, string> = { ok: "Label recommandé", fix: "Corrections avant le label", ko: "Label déconseillé" };
 const COL: Record<string, string> = { r: "#D03828", o: "#E08818", g: "#2F7D4F" };
 
@@ -112,11 +113,12 @@ function cleanAnswers(a: any, auditId: string) {
   const out: Record<string, any> = {};
   for (const k of KEYS) {
     const x = a && a[k]; if (!x) continue;
-    const s = ["ok", "fix", "ko"].includes(x.s) ? x.s : null; if (!s) continue;
+    const s = S_OK.includes(x.s) ? x.s : null; if (!s) continue;
     const photos = Array.isArray(x.photos) ? x.photos.filter((v: any) => typeof v === "string" && v.startsWith(auditId + "/") && /^[0-9a-f-]{36}\/\d{2}-[0-9a-f]{10}\.jpg$/.test(v)).slice(0, 6) : [];
-    out[k] = { s, note: clean(x.note, 1000), photos: s === "ok" ? [] : photos }; // note facultative même si conforme
+    out[k] = { s, note: clean(x.note, 1000), photos }; // note et photos possibles sur toute exigence
   }
   const c = clean(a && a._c && a._c.note, 2000); if (c) out._c = { note: c };
+  const pr = clean(a && a._p && a._p.note, 120); if (pr) out._p = { note: pr }; // personne rencontrée
   return out;
 }
 // Une réponse déjà enregistrée n'est jamais effacée par un envoi incomplet (bug, ancien onglet, réseau coupé) :
@@ -124,8 +126,11 @@ function cleanAnswers(a: any, auditId: string) {
 function mergeAnswers(stored: any, incoming: Record<string, any>, raw: any) {
   const out: Record<string, any> = { ...incoming };
   for (const k of KEYS) if (!out[k] && stored?.[k]?.s) out[k] = stored[k];
-  const sentC = raw && typeof raw === "object" && Object.prototype.hasOwnProperty.call(raw, "_c");
-  if (!sentC && stored?._c) out._c = stored._c;
+  for (const f of ["_c", "_p"]) {
+    const sent = raw && typeof raw === "object" && Object.prototype.hasOwnProperty.call(raw, f);
+    if (!sent && stored?.[f]) out[f] = stored[f];
+  }
+  if (stored?._data && !out._data) out._data = stored._data;
   return out;
 }
 async function withUrls(db: any, answers: any) {
@@ -140,9 +145,20 @@ async function withUrls(db: any, answers: any) {
   return a;
 }
 function counts(answers: any) {
-  const n: Record<string, number> = { ok: 0, fix: 0, ko: 0 };
+  const n: Record<string, number> = { ok: 0, fix: 0, ko: 0, na: 0 };
   KEYS.forEach((k) => { const s = answers?.[k]?.s; if (s && n[s] !== undefined) n[s]++; });
   return n;
+}
+// Chiffres de l'app MatSafe pour les exigences 14 (nettoyages validés) et 16 (signalements) : 30 derniers jours.
+async function clubData(db: any, clubId: string) {
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [cl, last, sig, res] = await Promise.all([
+    db.from("cleaning_validations").select("id", { count: "exact", head: true }).eq("club_id", clubId).neq("state", "voided").gte("validated_at", since),
+    db.from("cleaning_validations").select("validated_at").eq("club_id", clubId).neq("state", "voided").order("validated_at", { ascending: false }).limit(1).maybeSingle(),
+    db.from("member_returns").select("id", { count: "exact", head: true }).eq("club_id", clubId).eq("kind", "signalement").gte("created_at", since),
+    db.from("member_returns").select("id", { count: "exact", head: true }).eq("club_id", clubId).eq("kind", "signalement").gte("created_at", since).eq("status", "resolu"),
+  ]);
+  return { cleanings30: cl.count || 0, lastCleaning: (last.data as any)?.validated_at || null, sig30: sig.count || 0, sigResolved: res.count || 0, at: new Date().toISOString() };
 }
 async function audByToken(db: any, t: string) {
   if (!HEX64.test(t)) return null;
@@ -193,8 +209,9 @@ Deno.serve(async (req) => {
     const { data: club0 } = await db.from("clubs").select("id, name, address, postal_code, city, status").eq("id", au.club_id).maybeSingle();
     const c: any = club0 || {};
     if (b.action === "get") {
+      let data = null; try { data = au.submitted_at ? au.answers?._data || null : await clubData(db, au.club_id); } catch (_) { /* chiffres facultatifs */ }
       return json({ ok: true, club: { name: c.name, address: nice(c.address), postal: c.postal_code, city: nice(c.city) }, auditor: au.auditor,
-        answers: await withUrls(db, au.answers), verdict: au.verdict, created_at: au.created_at, submitted_at: au.submitted_at, ref: REF });
+        answers: await withUrls(db, au.answers), verdict: au.verdict, created_at: au.created_at, submitted_at: au.submitted_at, ref: REF, data });
     }
     if (au.submitted_at) return json({ error: "already_submitted" }, 409);
     if (b.action === "photo") {
@@ -219,6 +236,7 @@ Deno.serve(async (req) => {
     if (missing.length) return json({ error: "incomplete", missing }, 400);
     const verdict = ["ok", "fix", "ko"].includes(b.verdict) ? b.verdict : null;
     if (!verdict) return json({ error: "no_verdict" }, 400);
+    try { answers._data = await clubData(db, au.club_id); } catch (_) { /* chiffres facultatifs */ }
     const dtok = randToken(); const now = new Date().toISOString();
     const { data: upd, error } = await db.from("club_audits").update({ answers, auditor, verdict, submitted_at: now, decision_hash: await sha256(dtok) })
       .eq("id", au.id).is("submitted_at", null).select("id");
@@ -226,13 +244,13 @@ Deno.serve(async (req) => {
     // Salle en attente de décision (une salle déjà labellisée garde son label).
     await db.from("clubs").update({ status: "audited" }).eq("id", au.club_id).in("status", ["candidate", "preparation", "corrective_action"]);
     const n = counts(answers);
-    const rank: Record<string, number> = { ko: 0, fix: 1, ok: 2 };
+    const rank: Record<string, number> = { ko: 0, fix: 1, na: 2, ok: 3 };
     const rows = KEYS.filter((k) => answers[k].s !== "ok" || answers[k].note).sort((x, y) => rank[answers[x].s] - rank[answers[y].s]).map((k) =>
       `<tr><td style="padding:9px 10px 9px 0;border-top:1px solid #ECECE8;vertical-align:top;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COL[REF[k][0]]}"></span>&nbsp;<span style="font-size:12px;font-weight:700;color:#9A9D97">${k}</span></td>
        <td style="padding:9px 0;border-top:1px solid #ECECE8;font-size:14px;line-height:1.45;color:#161718"><b>${esc(cap(REF[k][1]))}</b><br><span style="color:#5C5F5B">${STATES[answers[k].s]}${answers[k].note ? " · " + br(answers[k].note) : ""}</span></td></tr>`).join("");
     const html = mail(
-      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}`)
-      + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
+      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}${answers._p ? "<br>Personne rencontrée : " + esc(answers._p.note) : ""}`)
+      + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes${n.na ? " · " + n.na + " non applicable" + (n.na > 1 ? "s" : "") : ""}</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
       + (answers._c ? p(br(answers._c.note)) : "")
       + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
       + p("Le compte rendu complet est joint en PDF.")
@@ -280,7 +298,7 @@ Deno.serve(async (req) => {
     await db.from("clubs").update(upd).eq("id", au.club_id);
     const { data: sg } = await db.from("club_signups").select("email, first_name").eq("club_id", au.club_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
     const to = (sg as any)?.email || c.contact_email; const hi = (sg as any)?.first_name ? `Bonjour ${esc((sg as any).first_name)},` : "Bonjour,";
-    const fixes = KEYS.filter((k) => au.answers?.[k]?.s && au.answers[k].s !== "ok")
+    const fixes = KEYS.filter((k) => ["fix", "ko"].includes(au.answers?.[k]?.s))
       .map((k) => `<li style="margin:0 0 8px">${esc(cap(REF[k][1]))}${au.answers[k].note ? `<br><span style="color:#5C5F5B">${br(au.answers[k].note)}</span>` : ""}</li>`).join("");
     const body = a === "label"
       ? eb("Label MatSafe") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MatSafe est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + p("L'équipe MatSafe")
