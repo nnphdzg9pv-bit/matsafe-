@@ -1,4 +1,4 @@
-/* MatSafe — notifications à distance (APNs) via @capacitor/push-notifications.
+/* MATSAFE — notifications à distance (APNs) via @capacitor/push-notifications.
  * Adhérent : « Cours annulé », « Votre retour a été traité ». Gérant : « Nouveau retour », « Hygiène du jour » (22 h).
  * Le téléphone s'enregistre auprès de Supabase (register_push_device) avec sa salle,
  * son rôle et les codes de suivi de ses retours (stockés côté serveur sous forme d'empreinte).

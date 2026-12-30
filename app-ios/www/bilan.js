@@ -1,4 +1,4 @@
-/* MatSafe — « Le bilan du mois » (espace adhérent).
+/* MATSAFE — « Le bilan du mois » (espace adhérent).
  * Ce que le club a fait pour l'hygiène sur un mois : cours suivis d'un nettoyage validé,
  * entretiens de zones, points signalés réglés. Chiffres publics (get_public_month), rien de nominatif.
  * Une notification le 1er du mois ouvre cet écran (data.go = 'bilan'). Ensuite, il reste dans la cloche
@@ -70,7 +70,7 @@
       +'<div class="bl-b"><h1>Bilan '+de(m)+'</h1><p class="bl-lead">Ce que votre club a fait pour votre hygiène en '+m+'.</p>'
 
       +'<div id="blBox"><div class="bl-empty">Chargement…</div></div>'
-      +'<p class="bl-note">Chiffres issus des nettoyages validés par le club dans MatSafe. Les retours restent anonymes.</p></div>';
+      +'<p class="bl-note">Chiffres issus des nettoyages validés par le club dans MATSAFE. Les retours restent anonymes.</p></div>';
     P.classList.add('on'); P.setAttribute('aria-hidden','false');
     P.querySelector('.bl-x').onclick=close;
     var mine=OFF;

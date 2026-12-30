@@ -1,4 +1,4 @@
-/* MatSafe — compte adhérent (inscription / connexion / déconnexion / suppression).
+/* MATSAFE — compte adhérent (inscription / connexion / déconnexion / suppression).
  * Supabase Auth e-mail + mot de passe, confirmé par un code reçu par e-mail (6 à 8 chiffres selon le réglage du projet). Le prénom part dans les métadonnées : le
  * déclencheur on_auth_user_created le recopie dans public.profiles.first_name.
  * Aucun secret ici : seule la clé publique (anon) est utilisée, comme partout dans l'app.

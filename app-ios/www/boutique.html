@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F2F0EC">
 <link rel="preconnect" href="https://enhyrejspgjywnqgmoth.supabase.co" crossorigin>
-<title>Boutique MatSafe</title>
+<title>Boutique MATSAFE</title>
 <link rel="stylesheet" href="barlow.css">
 <style>
   :root{
@@ -246,7 +246,7 @@
     <div class="wrap">
       <div class="pz-hero" id="pzHero">
         <div class="pz-stage" id="pzStage">
-          <img class="pz-img" id="pzImg" src="assets/produit-matsafe-5l-noir-cap.png" alt="Désinfectant MatSafe 5 L — bidon noir" width="452" height="614" draggable="false">
+          <img class="pz-img" id="pzImg" src="assets/produit-matsafe-5l-noir-cap.png" alt="Désinfectant MATSAFE 5 L — bidon noir" width="452" height="614" draggable="false">
         </div>
         <div class="pz-args" id="pzArgs" aria-hidden="true">
           <div class="pz-arg"><span class="pz-num">4 EN 1</span><span class="pz-txt">Bactéricide · virucide · fongicide · levuricide</span></div>
@@ -287,7 +287,7 @@
         <p class="eyebrow">Produit sélectionné</p>
         <div class="sel">
           <span class="sel-ic"><svg viewBox="0 0 24 24"><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h1A1.5 1.5 0 0 1 13 5.5V8"/><path d="M14 4h3"/><path d="M8 8h6a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a3 3 0 0 1 3-3z"/><path d="M8.5 13h5"/></svg></span>
-          <div class="sel-txt"><div class="sel-nm" id="selName">Désinfectant MatSafe 5 L</div><div class="sel-pf" id="selParfum">Eucalyptus</div></div>
+          <div class="sel-txt"><div class="sel-nm" id="selName">Désinfectant MATSAFE 5 L</div><div class="sel-pf" id="selParfum">Eucalyptus</div></div>
           <button class="sel-edit" id="selEdit" type="button" aria-label="Modifier"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
         </div>
         <div class="stepper"><button id="qMinus" type="button" aria-label="Retirer un">−</button><span class="q" id="qVal">1</span><button id="qPlus" type="button" aria-label="Ajouter un">+</button></div>
@@ -417,15 +417,15 @@ async function accessToken(){ if(!SESSION) SESSION=_loadSess(); if(!SESSION) ret
 async function rest(method, pq, body, extra){ const tok=await accessToken(); if(!tok) return {ok:false,status:401,body:null}; const h=Object.assign(_authHeaders(tok),extra||{}); const res=await fetch(CFG.URL+'/rest/v1'+pq,{method,headers:h,body:(body!=null?JSON.stringify(body):undefined)}); let j=null; try{ j=await res.json(); }catch(_){} return {ok:res.ok,status:res.status,body:j}; }
 async function callFn(slug, body){ const tok=await accessToken(); const res=await fetch(CFG.URL+'/functions/v1/'+slug,{method:'POST',headers:_authHeaders(tok),body:JSON.stringify(body||{})}); let j=null; try{ j=await res.json(); }catch(_){} return {ok:res.ok,status:res.status,body:j}; }
 
-/* ===== Produits (famille « Désinfectant MatSafe » + parfums ; le serveur fait foi) ===== */
-const FAMILY_RE = /^Désinfectant MatSafe/i;
+/* ===== Produits (famille « Désinfectant MATSAFE » + parfums ; le serveur fait foi) ===== */
+const FAMILY_RE = /^Désinfectant MATSAFE/i;
 let CLUB=null, CATALOG=null, busy=false, returnKind=null, pollTimer=null, pending=null;
 const FREQ = { 1:'Tous les mois', 2:'Tous les 2 mois', 3:'Tous les 3 mois' };
 
 // Modèle d'affichage. Avant connexion : repli. Après : catalogue réel (le serveur fait foi).
 // Offre : parfum Pamplemousse uniquement (Eucalyptus retiré).
 const FALLBACK = [
-  { main:'Désinfectant MatSafe 5 L', parfum:'Pamplemousse', isTest:false, price:3000, max:10, dispo:'Disponible' }
+  { main:'Désinfectant MATSAFE 5 L', parfum:'Pamplemousse', isTest:false, price:3000, max:10, dispo:'Disponible' }
 ];
 let products = FALLBACK.slice(), selIdx = 0, qty = 1, cgvOK = false, cart = [], screen = 'commande', mode = 'auto', interval = 1;
 
@@ -436,7 +436,7 @@ function rebuildProducts(){
       .filter(function(x){ return !/eucalyptus/i.test(x.name||''); })   // parfum Eucalyptus retiré de l'offre
       .map(function(x){
         var isTest=/TEST/i.test(x.name||'');
-        return { main: isTest ? (x.name||'Produit') : 'Désinfectant MatSafe 5 L',
+        return { main: isTest ? (x.name||'Produit') : 'Désinfectant MATSAFE 5 L',
                  parfum: isTest ? '' : parfumOf(x.name||''),
                  isTest: isTest, price: x.unit_price_ttc_cents, max: x.max_per_order||10,
                  ht: x.unit_price_ht_cents, vat: Number(x.vat_rate),
@@ -463,8 +463,8 @@ function discTtcOf(p){
 function maxQty(p){ return mode==='auto' ? Math.min(5, maxOf(p)) : maxOf(p); }
 function catalogName(pid){
   if(CATALOG){ const x=CATALOG.find(function(c){ return c.product_id===pid; });
-    if(x){ return /TEST/i.test(x.name||'') ? x.name : ('Désinfectant MatSafe 5 L'+(parfumOf(x.name||'')?' · '+parfumOf(x.name||''):'')); } }
-  return 'Désinfectant MatSafe 5 L';
+    if(x){ return /TEST/i.test(x.name||'') ? x.name : ('Désinfectant MATSAFE 5 L'+(parfumOf(x.name||'')?' · '+parfumOf(x.name||''):'')); } }
+  return 'Désinfectant MATSAFE 5 L';
 }
 
 /* ===== Rendu ===== */
@@ -622,7 +622,7 @@ async function proceedCheckout(lines){
   busy=true; $('payGo').disabled=true; msg('Préparation du paiement…');
   try{
     if(!CLUB) await resolveClub();
-    if(!CLUB){ msg("Ce compte n'est pas gérant d'une salle. Contactez MatSafe.", 'err'); haptic('warning'); return; }
+    if(!CLUB){ msg("Ce compte n'est pas gérant d'une salle. Contactez MATSAFE.", 'err'); haptic('warning'); return; }
     if(!CATALOG) await loadCatalog();
     const reso=[];
     for(let i=0;i<lines.length;i++){
@@ -653,7 +653,7 @@ async function proceedCheckoutAuto(item, iv){
   busy=true; $('payGo').disabled=true; msg('Préparation de la livraison automatique…');
   try{
     if(!CLUB) await resolveClub();
-    if(!CLUB){ msg("Ce compte n'est pas gérant d'une salle. Contactez MatSafe.", 'err'); haptic('warning'); return; }
+    if(!CLUB){ msg("Ce compte n'est pas gérant d'une salle. Contactez MATSAFE.", 'err'); haptic('warning'); return; }
     if(!CATALOG) await loadCatalog();
     const v=resolveVariant(item);
     if(!v){ msg("La boutique n'est pas encore ouverte pour votre salle.", 'err'); haptic('warning'); return; }

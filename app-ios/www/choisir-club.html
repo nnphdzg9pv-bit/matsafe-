@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F2F0EC">
-<title>MatSafe · Votre club</title>
+<title>MATSAFE · Votre club</title>
 <link rel="stylesheet" href="barlow.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
@@ -88,7 +88,7 @@
 <a class="rnd back" id="backBtn" href="fighter.html" aria-label="Retour"><svg class="ico" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
 <button class="rnd" id="locBtn" type="button" aria-label="Me localiser" style="position:fixed;right:16px;top:calc(var(--safe-t) + 70px);z-index:500"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
 
-<div class="bot" id="bot"><div class="zc-card"><div class="lab" id="lab">Clubs labellisés MatSafe</div><div class="rows" id="rows"><div class="none">Chargement…</div></div></div></div>
+<div class="bot" id="bot"><div class="zc-card"><div class="lab" id="lab">Clubs labellisés MATSAFE</div><div class="rows" id="rows"><div class="none">Chargement…</div></div></div></div>
 
 <!-- Intro du premier lancement : la carte survole la France, une fiche en bas -->
 <div class="intro" id="intro" hidden>
@@ -120,8 +120,8 @@
   function rpc(fn, body, qs){ return fetch(MS.url+'/rest/v1/rpc/'+fn+(qs||''),{ method:'POST', headers:{ 'apikey':MS.anon,'Authorization':'Bearer '+MS.anon,'Content-Type':'application/json','Accept':'application/json' }, body:JSON.stringify(body||{}) }).then(function(r){ if(!r.ok) throw new Error(fn+' '+r.status); return r.json(); }); }
   // Diagnostic temporaire de la carte (journal serveur, aucune donnée personnelle).
   function diag(m){ try{ console.log('[carte] '+m); }catch(_){ } }   // journal local uniquement (plus d'envoi au serveur)
-  var FALLBACK=[ {slug:'cube-fight-club', name:'Cube Fight Club', city:'Paris'}, {slug:'demo-matsafe', name:'Salle de démo MatSafe', city:'Démo'} ];
-  var NICE={ 'cube-fight-club':'Cube Fight Club', 'demo-matsafe':'Salle de démo MatSafe' };
+  var FALLBACK=[ {slug:'cube-fight-club', name:'Cube Fight Club', city:'Paris'}, {slug:'demo-matsafe', name:'Salle de démo MATSAFE', city:'Démo'} ];
+  var NICE={ 'cube-fight-club':'Cube Fight Club', 'demo-matsafe':'Salle de démo MATSAFE' };
   // Position des salles (la salle de démo n'a pas d'adresse : liste seulement).
   var GEO={ 'cube-fight-club':[48.8559,2.3699] }; // 21-23 bd Richard-Lenoir, 75011
   var FR=[46.6,2.4], PARIS=[48.8566,2.3522];
@@ -140,7 +140,7 @@
   if(ls('matsafe_app_role')==='staff'){ var bb=document.getElementById('backBtn'); if(bb) bb.setAttribute('href','app.html'); }
 
   // ---------- Carte ----------
-  // Fond de carte OpenFreeMap (libre, sans clé), style coloré « Liberty », teintes ajustées à la DA MatSafe.
+  // Fond de carte OpenFreeMap (libre, sans clé), style coloré « Liberty », teintes ajustées à la DA MATSAFE.
   var STYLE='https://tiles.openfreemap.org/styles/liberty';
   function tune(){
     try{
@@ -213,7 +213,7 @@
   function bind(host){ Array.prototype.forEach.call(host.querySelectorAll('.row'), function(b){ b.addEventListener('click', function(){ var s=b.getAttribute('data-slug'); document.body.classList.remove('typing'); $('q').blur(); focusClub(s); openSheet(s); }); }); }
   function renderList(){
     var near=me && clubs.some(function(c){ var g=GEO[c.slug]; return g && km(me,g)<25; });
-    $('lab').textContent= near ? 'Clubs près de vous' : 'Clubs labellisés MatSafe';
+    $('lab').textContent= near ? 'Clubs près de vous' : 'Clubs labellisés MATSAFE';
     var h=''; sorted().forEach(function(c){ h+=rowHtml(c); });
     $('rows').innerHTML=h||'<div class="none">Aucun club pour le moment.</div>'; bind($('rows'));
     try{ document.documentElement.style.setProperty('--sheetH', $('bot').offsetHeight+'px'); }catch(_){ }

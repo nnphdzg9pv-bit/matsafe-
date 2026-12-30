@@ -1,5 +1,5 @@
 /* ===========================================================================
-   MatSafe — Bidon 5 L en 3D (three.js r128, hors-ligne via vendor/three.min.js)
+   MATSAFE — Bidon 5 L en 3D (three.js r128, hors-ligne via vendor/three.min.js)
    Une seule source : bidon-360.html (démo) + boutique.html.
    Rendu : corps noir mat, poignée intégrée (trou de préhension), bouchon
    classique, étiquette dessinée en code (Anton + Barlow) proche de la vraie.

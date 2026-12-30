@@ -1,4 +1,4 @@
-/* MatSafe — Boutique de l'espace gérant (version 1.1 de l'appli).
+/* MATSAFE — Boutique de l'espace gérant (version 1.1 de l'appli).
  *
  * - Catalogue : RPC shop_catalog (prix TTC + « Disponible » / « Épuisé, de retour dans environ N jours »).
  * - Paiement : fonction shop-checkout (le serveur recalcule les prix et réserve le stock),
@@ -29,10 +29,10 @@ const STATUS = {
   expiree:    ['Abandonnée', 'off'],
 };
 
-// Famille « Désinfectant MatSafe » : les variantes (parfums) sont regroupées en une
+// Famille « Désinfectant MATSAFE » : les variantes (parfums) sont regroupées en une
 // seule carte avec choix du parfum en option. Reconnaissance par le nom du produit.
-const FAMILY_RE = /^Désinfectant MatSafe/i;
-const FAMILY_TITLE = 'Désinfectant MatSafe — 5 L';
+const FAMILY_RE = /^Désinfectant MATSAFE/i;
+const FAMILY_TITLE = 'Désinfectant MATSAFE — 5 L';
 function parfumOf(name){ const m = String(name||'').match(/5\s*L\s*(.+)$/i); return (m ? m[1] : String(name||'')).trim(); }
 
 export function initShop({ rpc, checkout, getClub, show, haptic }){
@@ -77,12 +77,12 @@ export function initShop({ rpc, checkout, getClub, show, haptic }){
     plus.addEventListener('click', ()=>{ const p=getSel(); const q=(CART.get(p.product_id)||0)+1; if(q > p.max_per_order){ msg('Maximum '+p.max_per_order+' par commande pour ce produit.', 'err'); haptic('warning'); return; } CART.set(p.product_id,q); haptic('light'); paint(); renderTotal(); });
   }
 
-  // Carte unique « Désinfectant MatSafe — 5 L » avec parfum en option.
+  // Carte unique « Désinfectant MATSAFE — 5 L » avec parfum en option.
   function renderFamily(variants){
     const card = document.createElement('div'); card.className = 'prod prod-fam';
     card.innerHTML =
       '<div class="prod-info" style="width:100%">' +
-        '<span class="badge reco">Produit recommandé par MatSafe</span>' +
+        '<span class="badge reco">Produit recommandé par MATSAFE</span>' +
         '<b class="prod-name">' + FAMILY_TITLE + '</b>' +
         '<span class="prod-unit">bidon 5 L · parfum au choix</span>' +
         '<div class="parfums"></div>' +

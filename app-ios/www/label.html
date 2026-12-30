@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F2F0EC">
-<title>Club labellisé · MatSafe</title>
+<title>Club labellisé · MATSAFE</title>
 <link rel="stylesheet" href="barlow.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="skin-ms.css">
@@ -51,9 +51,9 @@
   <main class="lb-main">
     <section class="lb-hero">
       <h2 id="lbClub">Votre club</h2>
-      <span class="cc-badge"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Labellisé MatSafe</span>
+      <span class="cc-badge"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Labellisé MATSAFE</span>
       <p class="lb-since" id="lbSince" hidden></p>
-      <p>En rejoignant le label MatSafe, votre club a pris un engagement envers ses adhérents : vous offrir un lieu d'entraînement propre, tous les jours. Le tatami est désinfecté après chaque cours, les vestiaires et les sanitaires sont entretenus, et chaque nettoyage est enregistré. Le club applique les règles du référentiel MatSafe, construit avec des experts en hygiène et un médecin dermatologue-infectiologue. Le club n'est pas seul face à cet engagement : MatSafe suit ses nettoyages au quotidien et contrôle le club chaque année pour lui renouveler le label, avec des tests de surface réalisés sur le tatami. Vous pouvez suivre tout ça ici, en temps réel, et prévenir le club si vous remarquez un souci.</p>
+      <p>En rejoignant le label MATSAFE, votre club a pris un engagement envers ses adhérents : vous offrir un lieu d'entraînement propre, tous les jours. Le tatami est désinfecté après chaque cours, les vestiaires et les sanitaires sont entretenus, et chaque nettoyage est enregistré. Le club applique les règles du référentiel MATSAFE, construit avec des experts en hygiène et un médecin dermatologue-infectiologue. Le club n'est pas seul face à cet engagement : MATSAFE suit ses nettoyages au quotidien et contrôle le club chaque année pour lui renouveler le label, avec des tests de surface réalisés sur le tatami. Vous pouvez suivre tout ça ici, en temps réel, et prévenir le club si vous remarquez un souci.</p>
     </section>
 
     <div class="lb-stats" id="lbStats" hidden>
@@ -95,7 +95,7 @@
       <button class="ms-row" type="button" id="lbShare" style="width:100%;border:0;font:inherit;text-align:left"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="mr-t" id="lbShareT">Partager le label</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
 
-    <a class="lb-more" href="https://matsafe.fr" target="_blank" rel="noopener">En savoir plus sur MatSafe</a>
+    <a class="lb-more" href="https://matsafe.fr" target="_blank" rel="noopener">En savoir plus sur MATSAFE</a>
   </main>
 
 <script src="offline.js"></script>
@@ -112,13 +112,13 @@
   var slug=ls('matsafe_club_slug')||'cube-fight-club', name=ls('matsafe_club_name');
   if(name) document.getElementById('lbClub').textContent=name;
   function hm(iso){ try{ return new Date(iso).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'}).replace(':','h'); }catch(_){ return ''; } }
-  // Date du label et du dernier contrôle MatSafe (seulement si elles sont renseignées).
+  // Date du label et du dernier contrôle MATSAFE (seulement si elles sont renseignées).
   function dfr(d){ try{ return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}); }catch(_){ return ''; } }
   fetch(URL_+'/rest/v1/rpc/get_public_label',{ method:'POST', headers:{ apikey:KEY, 'Content-Type':'application/json' }, body:JSON.stringify({ p_slug:slug }) })
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(l){
       if(!l || !l.labelSince) return;
-      var t='Labellisé depuis le '+dfr(l.labelSince)+(l.lastControl?(' · Dernier contrôle MatSafe : '+dfr(l.lastControl)):'');
+      var t='Labellisé depuis le '+dfr(l.labelSince)+(l.lastControl?(' · Dernier contrôle MATSAFE : '+dfr(l.lastControl)):'');
       var el=document.getElementById('lbSince'); el.textContent=t; el.hidden=false;
     }).catch(function(){});
   fetch(URL_+'/rest/v1/rpc/get_public_hygiene',{ method:'POST', headers:{ apikey:KEY, 'Content-Type':'application/json' }, body:JSON.stringify({ p_slug:slug }) })
@@ -142,11 +142,11 @@
   var b=document.getElementById('lbShare'); if(!b) return;
   b.addEventListener('click', function(){
     var club=(function(){ try{ return localStorage.getItem('matsafe_club_name'); }catch(_){ return null; } })()||'Mon club';
-    var text=club+' est labellisé MatSafe : le tatami est désinfecté après chaque cours et chaque nettoyage est enregistré.';
+    var text=club+' est labellisé MATSAFE : le tatami est désinfecté après chaque cours et chaque nettoyage est enregistré.';
     var url='https://matsafe.fr', t=document.getElementById('lbShareT');
     var S=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
-    var p= S ? S.share({ title:'Club labellisé MatSafe', text:text, url:url, dialogTitle:'Partager le label' })
-         : (navigator.share ? navigator.share({ title:'Club labellisé MatSafe', text:text, url:url }) : null);
+    var p= S ? S.share({ title:'Club labellisé MATSAFE', text:text, url:url, dialogTitle:'Partager le label' })
+         : (navigator.share ? navigator.share({ title:'Club labellisé MATSAFE', text:text, url:url }) : null);
     if(p){ p.catch(function(){}); return; }
     try{ navigator.clipboard.writeText(text+' '+url).then(function(){ t.textContent='Texte copié'; setTimeout(function(){ t.textContent='Partager le label'; },2200); }); }catch(_){ }
   });

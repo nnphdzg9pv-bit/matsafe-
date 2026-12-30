@@ -1,4 +1,4 @@
-/* MatSafe — finitions natives partagées (vibration + navigation sûre).
+/* MATSAFE — finitions natives partagées (vibration + navigation sûre).
  * Tout est protégé : si le natif n'est pas là (navigateur), on dégrade proprement. */
 
 const Cap = window.Capacitor || null;

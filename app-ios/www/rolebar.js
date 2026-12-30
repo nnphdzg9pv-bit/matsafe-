@@ -1,4 +1,4 @@
-/* MatSafe — petit bouton « Accueil » flottant, injecté dans Fighter et Club.
+/* MATSAFE — petit bouton « Accueil » flottant, injecté dans Fighter et Club.
  * Permet de revenir à l'écran de choix du rôle (adhérent / coach-gérant)
  * sans relancer l'appli. Autonome (aucune dépendance), discret, et volontairement
  * en z-index 50 : il passe SOUS les modales/surcouches des apps (z-index >= 60),
@@ -20,8 +20,8 @@
   var btn = document.createElement('button');
   btn.id = 'ms-rolebar';
   btn.type = 'button';
-  btn.setAttribute('aria-label', 'Accueil MatSafe — changer de rôle');
-  btn.title = 'Accueil MatSafe';
+  btn.setAttribute('aria-label', 'Accueil MATSAFE — changer de rôle');
+  btn.title = 'Accueil MATSAFE';
   btn.style.cssText = [
     'position:fixed',
     'top:calc(env(safe-area-inset-top) + 8px)',
@@ -36,8 +36,8 @@
     '-webkit-tap-highlight-color:transparent',
     'transition:transform .12s ease, opacity .12s ease'
   ].join(';');
-  // Marque « M » MatSafe (blanche) : ramène à l'accueil MatSafe (choix du rôle).
-  btn.innerHTML = '<img src="m-mark.png" alt="MatSafe" '
+  // Marque « M » MATSAFE (blanche) : ramène à l'accueil MATSAFE (choix du rôle).
+  btn.innerHTML = '<img src="m-mark.png" alt="MATSAFE" '
     + 'style="height:18px;width:auto;display:block;pointer-events:none">';
 
   btn.addEventListener('click', function(){

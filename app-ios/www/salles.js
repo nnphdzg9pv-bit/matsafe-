@@ -1,4 +1,4 @@
-/* MatSafe — « Mes salles » (espace adhérent).
+/* MATSAFE — « Mes salles » (espace adhérent).
  * Un adhérent peut suivre jusqu'à 3 salles (sa salle principale + une salle en déplacement, etc.).
  * La salle ACTIVE reste dans matsafe_club_slug / matsafe_club_name : tout le reste de l'app
  * (planning, hygiène, infos, retours, Club labellisé) la suit automatiquement.

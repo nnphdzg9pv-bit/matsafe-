@@ -1,4 +1,4 @@
-/* MatSafe — bandeau « hors ligne » discret, commun à toutes les pages.
+/* MATSAFE — bandeau « hors ligne » discret, commun à toutes les pages.
  * Apparaît quand l'appareil perd la connexion, disparaît quand elle revient.
  * Autonome, sans dépendance, police système (ne dépend pas des polices de l'app).
  */

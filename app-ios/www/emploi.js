@@ -1,6 +1,6 @@
 /* ===========================================================================
    Emploi du temps — composant PARTAGÉ (espace Coach/Gérant ET espace Adhérent).
-   Planning d'aperçu = Salle de démo MatSafe (jamais les données du Cube en test).
+   Planning d'aperçu = Salle de démo MATSAFE (jamais les données du Cube en test).
    Lecture seule, données d'illustration — sert à certifier le nettoyage, pas à
    réserver. Expose aussi MOIS_A / NOW / esc, réutilisés par les autres onglets.
    =========================================================================== */

@@ -1,4 +1,4 @@
-/* MatSafe — Espace gérant : gestion du club (app iOS).
+/* MATSAFE — Espace gérant : gestion du club (app iOS).
  *
  * 1. Accès gérant   : appareil relié au club par le code d'activation (obligatoire pour agir).
  * 2. Annulations    : annuler / rétablir un cours précis.
@@ -31,7 +31,7 @@
     return diff===0 ? "Aujourd'hui · "+base : (diff===1 ? 'Demain · '+base : base); }
   function shortD(isoStr){ var p=String(isoStr).split('-'); return (+p[2])+' '+MOIS[+p[1]-1]; }
 
-  /* ---------- Styles propres à ces écrans (mêmes jetons que skin-ms : encre, gris doux, rouge MatSafe) ---------- */
+  /* ---------- Styles propres à ces écrans (mêmes jetons que skin-ms : encre, gris doux, rouge MATSAFE) ---------- */
   var css = ''
     + '.g-row-sub{font-size:13px;color:var(--muted);font-weight:500;margin-left:auto;padding-left:8px;white-space:nowrap}'
     + '.g-pbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:rgba(22,23,24,.06);color:var(--ink);font-family:inherit;font-weight:700;font-size:13px;padding:9px 14px;border-radius:999px;cursor:pointer}'
@@ -126,8 +126,8 @@
   function authErr(code, rem){
     switch(code){
       case 'invalid_code': return 'Code refusé.'+(typeof rem==='number'?(' Essais restants : '+rem+'.'):'');
-      case 'no_active_code': return 'Aucun code actif pour ce club. Demandez-le à MatSafe.';
-      case 'code_expired': return 'Ce code a expiré. Demandez un nouveau code à MatSafe.';
+      case 'no_active_code': return 'Aucun code actif pour ce club. Demandez-le à MATSAFE.';
+      case 'code_expired': return 'Ce code a expiré. Demandez un nouveau code à MATSAFE.';
       case 'too_many_attempts': return 'Trop de tentatives : le code est bloqué.';
       case 'invalid_member': return 'Choisissez votre prénom dans la liste.';
       case 'missing_fields': return 'Entrez le code et choisissez votre prénom.';
@@ -148,9 +148,9 @@
     }
     openPanel('Accès gérant', (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
       + '<p class="g-note" style="margin:4px 2px 6px;font-size:16px">Comment souhaitez-vous accéder à l\'espace gérant ?</p>'
-      + accOpt('gOptCode', ICONS.key, 'J\'ai un code d\'activation', 'Code à 6 chiffres fourni par MatSafe')
+      + accOpt('gOptCode', ICONS.key, 'J\'ai un code d\'activation', 'Code à 6 chiffres fourni par MATSAFE')
       + accOpt('gOptInv', ICONS.mail, 'J\'ai reçu une invitation', 'Votre club vous a invité par e-mail')
-      + accOpt('gOptSalle', ICONS.building, 'Créer le compte de ma salle', 'Pour une salle qui rejoint MatSafe'), '');
+      + accOpt('gOptSalle', ICONS.building, 'Créer le compte de ma salle', 'Pour une salle qui rejoint MATSAFE'), '');
     $('gOptCode').addEventListener('click', function(){ openCode(reason); });
     $('gOptInv').addEventListener('click', openJoin);
     $('gOptSalle').addEventListener('click', function(){ openSalle1(); });
@@ -158,7 +158,7 @@
   function openCode(reason){
     openPanel('Code d\'activation', (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
         + '<div class="fcard"><p class="flabel">Code d\'activation du club</p>'
-        + '<p class="g-note">Le code à 6 chiffres est fourni par MatSafe au responsable du club. Il relie ce téléphone au club, une seule fois.</p>'
+        + '<p class="g-note">Le code à 6 chiffres est fourni par MATSAFE au responsable du club. Il relie ce téléphone au club, une seule fois.</p>'
         + '<input class="g-inp" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 chiffres"></div>'
         + '<div class="fcard"><p class="flabel">Votre prénom</p><div class="chips" id="gMembers"><span class="g-note" style="margin:0">Chargement…</span></div></div>'
         + '<div class="g-err" id="gAuthErr"></div>', '<button class="fsend" id="gEnroll" type="button">Activer cet appareil</button>');
@@ -323,7 +323,7 @@
   }
 
   /* ====================================================================
-     5. ÉQUIPE — membres du club (même source que MatSafe Club web : team-manage)
+     5. ÉQUIPE — membres du club (même source que MATSAFE Club web : team-manage)
      ==================================================================== */
   var ROLES=['Coach','Référent','Direction','Intervenant'];
   function team(action, extra){
@@ -377,7 +377,7 @@
     openPanel('Inviter une personne', '<div class="fcard"><p class="flabel">Prénom</p><input class="g-inp" id="gMName" maxlength="40" placeholder="Prénom" autocomplete="off"></div>'
       +'<div class="fcard"><p class="flabel">E-mail</p><input class="g-inp" id="gMEmail" type="email" maxlength="160" placeholder="prenom@exemple.fr" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></div>'
       +'<div class="fcard"><p class="flabel">Rôle</p><div class="chips" id="gMRole">'+ROLES.map(function(r){ return '<button class="chip-b'+(r===role?' on':'')+'" type="button" data-r="'+e(r)+'">'+e(r)+'</button>'; }).join('')+'</div></div>'
-      +'<p class="g-note" id="gMNote">La personne reçoit un e-mail de MatSafe. Elle crée son accès en 1 minute, avec un code reçu par e-mail. Aucun code de club à partager.</p><div class="g-err" id="gMErr"></div>',
+      +'<p class="g-note" id="gMNote">La personne reçoit un e-mail de MATSAFE. Elle crée son accès en 1 minute, avec un code reçu par e-mail. Aucun code de club à partager.</p><div class="g-err" id="gMErr"></div>',
       '<button class="fsend" id="gMSave" type="button">Envoyer l\'invitation</button>');
     $('gMRole').querySelectorAll('.chip-b').forEach(function(b){ b.addEventListener('click', function(){ $('gMRole').querySelectorAll('.chip-b').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); role=b.getAttribute('data-r'); }); });
     $('gMSave').addEventListener('click', function(){
@@ -387,7 +387,7 @@
       btn.disabled=true; $('gMErr').textContent='';
       teamRaw('invite',{ name:n, email:em, role:role }).then(function(r){
         if(r.mail==='sent') toast('Invitation envoyée à '+n);
-        else if(r.mail==='existing') toast(n+' a déjà un compte MatSafe : il peut rejoindre depuis l\'app (Accès gérant).');
+        else if(r.mail==='existing') toast(n+' a déjà un compte MATSAFE : il peut rejoindre depuis l\'app (Accès gérant).');
         else toast(n+' ajouté à l\'équipe. L\'e-mail n\'a pas pu partir : utilisez « Renvoyer ».');
         openTeam();
       }).catch(function(x){ btn.disabled=false; $('gMErr').textContent=teamErr(x); });
@@ -464,13 +464,13 @@
     });
   }
 
-  /* Compte salle : un gérant crée le compte de sa salle (en attente de validation MatSafe). */
+  /* Compte salle : un gérant crée le compte de sa salle (en attente de validation MATSAFE). */
   var SAL={ g:{}, s:{}, emailAt:null };
   function fld(id, label, ph, val, attrs){ return '<div class="fcard"><p class="flabel">'+label+'</p><input class="g-inp" id="'+id+'" placeholder="'+e(ph)+'" value="'+e(val||'')+'" '+(attrs||'')+'></div>'; }
   function v(id){ return ((($(id)||{}).value)||'').trim(); }
   function salleErr(x){
     var c=String((x&&(x.code||x.message))||'').toLowerCase();
-    if(c.indexOf('siret_exists')>=0) return 'Une salle avec ce SIRET existe déjà. Contactez MatSafe.';
+    if(c.indexOf('siret_exists')>=0) return 'Une salle avec ce SIRET existe déjà. Contactez MATSAFE.';
     if(c.indexOf('pending_exists')>=0) return 'Une demande est déjà en cours pour cette adresse e-mail.';
     if(c.indexOf('missing_fields')>=0) return 'Vérifiez le SIRET, l\'adresse, votre nom et votre e-mail.';
     if(c.indexOf('email_not_verified')>=0 || c.indexOf('token')>=0) return 'Votre code a expiré. Recommencez depuis le début.';
@@ -568,7 +568,7 @@
         try{ if(c.slug) localStorage.setItem('matsafe_club_slug', c.slug); if(c.name) localStorage.setItem('matsafe_club_name', c.name); localStorage.setItem('matsafe_club_chosen','1'); }catch(_){ }
         SAL={ g:{}, s:{}, emailAt:null };
         openPanel('Créer le compte de votre salle', '<div class="fcard" style="text-align:center;padding:26px 18px"><div style="width:56px;height:56px;border-radius:50%;background:#111;margin:0 auto 14px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2"><path d="M5 12l5 5 9-10"/></svg></div>'
-          +'<p style="font-weight:700;font-size:19px;margin:0 0 6px">Demande envoyée</p><p class="g-note" style="margin:0">MatSafe vérifie les informations de '+e(c.name||'votre salle')+'. Vous recevrez un e-mail dès que la salle est validée.</p></div>'
+          +'<p style="font-weight:700;font-size:19px;margin:0 0 6px">Demande envoyée</p><p class="g-note" style="margin:0">MATSAFE vérifie les informations de '+e(c.name||'votre salle')+'. Vous recevrez un e-mail dès que la salle est validée.</p></div>'
           +'<div class="fcard"><p class="flabel">En attendant</p><p class="g-note" style="margin:0">Vous pouvez déjà ajouter vos zones de tapis et inviter vos coachs depuis l\'onglet Équipe. La salle sera visible des adhérents une fois labellisée.</p></div>',
           '<button class="fsend" id="gSDone" type="button">Accéder à ma salle</button>');
         onClose=function(){ location.reload(); };
@@ -625,7 +625,7 @@
       var sw=this, cur=nGet();
       if(cur.on){ cur.on=false; nSet(cur); sw.classList.remove('on'); sw.setAttribute('aria-checked','false'); clearReminders(); refreshHub(); toast('Rappels désactivés'); return; }
       askPermission().then(function(ok){
-        if(!ok){ $('gNErr').textContent='Autorisez les notifications de MatSafe dans Réglages › Notifications.'; return; }
+        if(!ok){ $('gNErr').textContent='Autorisez les notifications de MATSAFE dans Réglages › Notifications.'; return; }
         cur.on=true; nSet(cur); sw.classList.add('on'); sw.setAttribute('aria-checked','true'); refreshHub(); scheduleReminders(true);
       });
     });
@@ -977,12 +977,12 @@
   }
   function sharePdf(btn){
     if(!REP.data) return; var old=btn.textContent; btn.disabled=true; btn.textContent='Préparation du PDF…';
-    var name='MatSafe-rapport-'+REP.y+'-'+pad(REP.m+1)+'.pdf';
+    var name='MATSAFE-rapport-'+REP.y+'-'+pad(REP.m+1)+'.pdf';
     buildPdf().then(function(doc){
       var P=window.Capacitor&&window.Capacitor.Plugins||{}, FS=P.Filesystem, SH=P.Share;
       if(FS && SH){
         var b64=doc.output('datauristring').split(',')[1];
-        return FS.writeFile({ path:name, data:b64, directory:'CACHE' }).then(function(w){ return SH.share({ title:'Rapport MatSafe', files:[w.uri], dialogTitle:'Partager le rapport' }); });
+        return FS.writeFile({ path:name, data:b64, directory:'CACHE' }).then(function(w){ return SH.share({ title:'Rapport MATSAFE', files:[w.uri], dialogTitle:'Partager le rapport' }); });
       }
       doc.save(name);
     }).catch(function(){ toast('Impossible de créer le PDF. Réessayez.'); })

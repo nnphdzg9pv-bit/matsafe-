@@ -7,7 +7,7 @@
 <!-- Ouvre la connexion à Supabase dès le chargement (DNS+TLS) pour accélérer le 1er appel. -->
 <link rel="preconnect" href="https://enhyrejspgjywnqgmoth.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://enhyrejspgjywnqgmoth.supabase.co">
-<title>Espace gérant · MatSafe</title>
+<title>Espace gérant · MATSAFE</title>
 <link rel="stylesheet" href="fonts.css">
 <style>
   :root{
@@ -119,7 +119,7 @@
 </style>
 <style>html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}</style>
 <style>
-/* DA MatSafe (écru, blanc, noir ; rouge réservé aux alertes) */
+/* DA MATSAFE (écru, blanc, noir ; rouge réservé aux alertes) */
 :root,:root:not([data-theme="light"]){ --brand:#0A0A0A; --brand-d:#0A0A0A; --ink:#0A0A0A; --ink2:#3D3D3D; --muted:#6B6B6B; --page:#F2F0EC; --panel:#FFFFFF; --line:#E8E6E1;
   --disp:'Archivo','Helvetica Neue',Arial,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif }
 body{background:#F2F0EC!important;color:#0A0A0A!important}
@@ -159,7 +159,7 @@ input,select{border:0!important;border-radius:14px!important;background:#F2F0EC!
   <div class="wrap hidden" id="view-login">
     <div class="card">
       <h2>Connexion gérant</h2>
-      <p class="sub">Connectez-vous avec l'e-mail et le mot de passe de votre compte gérant MatSafe.</p>
+      <p class="sub">Connectez-vous avec l'e-mail et le mot de passe de votre compte gérant MATSAFE.</p>
       <label for="email">E-mail</label>
       <input id="email" type="email" inputmode="email" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="vous@club.fr">
       <label for="password">Mot de passe</label>
@@ -177,7 +177,7 @@ input,select{border:0!important;border-radius:14px!important;background:#F2F0EC!
 
     <div class="card">
       <h2>Activer un coach</h2>
-      <p class="sub">Donnez accès à un membre de l'équipe : un QR à usage unique (valable 10 minutes) qu'il scanne dans MatSafe. Un code de secours à 6 chiffres est aussi affiché.</p>
+      <p class="sub">Donnez accès à un membre de l'équipe : un QR à usage unique (valable 10 minutes) qu'il scanne dans MATSAFE. Un code de secours à 6 chiffres est aussi affiché.</p>
       <button class="btn primary" id="toActivate"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3"/><path d="M20 14v.01"/><path d="M14 20v.01"/><path d="M20 20v.01"/><path d="M17 17h.01"/></svg> Activer un coach</button>
     </div>
 
@@ -195,14 +195,14 @@ input,select{border:0!important;border-radius:14px!important;background:#F2F0EC!
 
     <div class="card">
       <h2>Boutique</h2>
-      <p class="sub">Commandez vos produits d'entretien MatSafe. Paiement sécurisé par carte, livraison à la salle.</p>
+      <p class="sub">Commandez vos produits d'entretien MATSAFE. Paiement sécurisé par carte, livraison à la salle.</p>
       <button class="btn tonal" id="toShop"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Commander des produits</button>
     </div>
 
     <button class="btn tonal" id="openClub"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Ouvrir l'espace Club</button>
     <button class="btn ghost" id="logoutBtn">Se déconnecter</button>
     <button class="btn danger" id="deleteBtn">Supprimer mon compte</button>
-    <p class="danger-note">Votre demande de suppression sera transmise à MatSafe. Votre compte gérant et vos accès seront ensuite supprimés définitivement.</p>
+    <p class="danger-note">Votre demande de suppression sera transmise à MATSAFE. Votre compte gérant et vos accès seront ensuite supprimés définitivement.</p>
     <div class="msg" id="deleteMsg"></div>
   </div>
 
@@ -222,7 +222,7 @@ input,select{border:0!important;border-radius:14px!important;background:#F2F0EC!
 
     <div class="card hidden" id="actResult">
       <h2 id="actName">QR d'activation</h2>
-      <p class="sub">Le coach ouvre <b>MatSafe → Scanner</b> et vise ce QR. Il est relié à son compte, puis le QR cesse de fonctionner.</p>
+      <p class="sub">Le coach ouvre <b>MATSAFE → Scanner</b> et vise ce QR. Il est relié à son compte, puis le QR cesse de fonctionner.</p>
       <div class="qrtile"><div id="qrimg" class="qrimg"></div></div>
       <div class="codebox"><div class="cd" id="actCode">——————</div><div class="ex">Code de secours — à saisir à la main si le scan ne marche pas</div></div>
       <button class="btn ghost" id="actCopy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg> Copier le code</button>
@@ -233,7 +233,7 @@ input,select{border:0!important;border-radius:14px!important;background:#F2F0EC!
     <button class="btn ghost" id="actBack2"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Retour</button>
   </div>
 
-  <div class="foot">Réseau MatSafe</div>
+  <div class="foot">Réseau MATSAFE</div>
 
 <script src="offline.js"></script>
 <script type="module">
@@ -346,7 +346,7 @@ async function loadDash(){
   if(!mems.length){
     show('login');
     $('loginMsg').className='msg err';
-    $('loginMsg').textContent="Ce compte n'est pas (encore) gérant d'une salle. Contactez MatSafe pour être rattaché.";
+    $('loginMsg').textContent="Ce compte n'est pas (encore) gérant d'une salle. Contactez MATSAFE pour être rattaché.";
     doSignOut();
     return;
   }
@@ -492,7 +492,7 @@ $('logoutBtn').addEventListener('click', ()=>{ haptic('light'); doSignOut(); CLU
    (best-effort) puis on déconnecte et on confirme dans tous les cas : le parcours aboutit
    toujours (aucun blocage « seul gérant »), et le compte n'est pas supprimé immédiatement. --- */
 $('deleteBtn').addEventListener('click', async ()=>{
-  if(!confirm('Demander la suppression de votre compte gérant ?\n\nVotre demande sera transmise à MatSafe. Vous allez être déconnecté.')) return;
+  if(!confirm('Demander la suppression de votre compte gérant ?\n\nVotre demande sera transmise à MATSAFE. Vous allez être déconnecté.')) return;
   haptic('warning');
   $('deleteMsg').className='msg'; $('deleteMsg').textContent='Envoi de la demande…';
   try{ await rest('POST', '/rpc/request_account_deletion', {}); }catch(_){ }   // enregistrement serveur (best-effort)

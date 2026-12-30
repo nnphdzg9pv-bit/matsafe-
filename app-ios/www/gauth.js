@@ -1,6 +1,6 @@
-/* === Module d'authentification MatSafe (inliné) === */
+/* === Module d'authentification MATSAFE (inliné) === */
 /* =====================================================================
-   MatSafe Club — Module d'authentification (sans dépendance, autonome)
+   MATSAFE Club — Module d'authentification (sans dépendance, autonome)
    ---------------------------------------------------------------------
    Remplace le "secret partagé" baké dans l'app par une vraie
    authentification : session anonyme Supabase + enrôlement du poste

@@ -1,4 +1,4 @@
-/* MatSafe — reconnaissance des QR codes (logique pure, sans écran).
+/* MATSAFE — reconnaissance des QR codes (logique pure, sans écran).
  *
  * RÈGLE N°1 (impérative) : les QR déjà imprimés au Cube — adresses github.io
  * du type « …/valider.html?z=JETON » ou « …/q/JETON » — doivent TOUJOURS
@@ -32,7 +32,7 @@ export function zoneTokenFrom(text){
   return null;
 }
 
-/* Un QR est-il un QR de validation MatSafe ? */
+/* Un QR est-il un QR de validation MATSAFE ? */
 function looksLikeValidation(s){
   return /valider\.html|[?&]z=|\/q\//.test(s);
 }

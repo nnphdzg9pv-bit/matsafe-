@@ -1,16 +1,16 @@
 /* ============================================================================
-     REFONTE MATSAFE — Thème clair, cartes blanches, accent rouge MatSafe.
-     Typographie MatSafe = Barlow (embarquée en local, hors-ligne). Structure
+     REFONTE MATSAFE — Thème clair, cartes blanches, accent rouge MATSAFE.
+     Typographie MATSAFE = Barlow (embarquée en local, hors-ligne). Structure
      inchangée : seule la police change (Barlow sur toute l'app, poids 400→800).
      ============================================================================ */
   :root{
-    --bg:#F2F0EC;            /* écru MatSafe (site + écran de lancement) */
+    --bg:#F2F0EC;            /* écru MATSAFE (site + écran de lancement) */
     --card:#FFFFFF;
     --ink:#161718;
     --ink2:#5C5F5B;
     --muted:#9A9D97;
     --line:#ECECE8;
-    --accent:#C83F32;       /* rouge MatSafe */
+    --accent:#C83F32;       /* rouge MATSAFE */
     --accent-d:#B7351F;
     --r:20px;               /* grands coins arrondis */
     --r-sm:14px;

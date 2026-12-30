@@ -1,4 +1,4 @@
-/* MatSafe — club actif (multi-salles).
+/* MATSAFE — club actif (multi-salles).
  *
  * Les apps Club et Fighter lisent window.MATSAFE_CONFIG pour savoir quelle salle
  * afficher et, pour l'enrôlement, à quelle salle relier l'appareil. Ce fichier
@@ -14,7 +14,7 @@
   // Annuaire des salles labellisées du réseau. Ajouter une salle = ajouter une ligne.
   var REG = {
     'cube-fight-club': { name:'Cube Fight Club',    clubId:'ffb26482-63c5-4ca2-b543-56907bcedaa4', enrollZone:'f96271edff10494cbf325095d50ced74' },
-    'demo-matsafe':    { name:'Salle de démo MatSafe', clubId:'dbb78756-06aa-4908-b7fc-0f50bc04cdd2', enrollZone:'demo-matsafe-tatami-0001' }
+    'demo-matsafe':    { name:'Salle de démo MATSAFE', clubId:'dbb78756-06aa-4908-b7fc-0f50bc04cdd2', enrollZone:'demo-matsafe-tatami-0001' }
   };
   var slug = 'cube-fight-club';
   try{ var s = localStorage.getItem('matsafe_club_slug'); if(s) slug = s; }catch(_){}

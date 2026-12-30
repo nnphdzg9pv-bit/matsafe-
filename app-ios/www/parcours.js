@@ -1,4 +1,4 @@
-/* MatSafe — « Mon parcours » (espace adhérent).
+/* MATSAFE — « Mon parcours » (espace adhérent).
  * Les clubs où l'adhérent s'est entraîné, avec leurs dates et leur statut labellisé.
  * Lié au compte : il suit l'adhérent quand il change de club ou de téléphone.
  * window.MatSafeParcours.open(list) ouvre l'écran ; list = [{name, city, from, to, labelSince}]
@@ -54,7 +54,7 @@
     list.forEach(function(c){ if(c.labelSince){ var s=c.labelSince>c.from?c.labelSince:c.from; lbM+=months(s,c.to); } });
     var items=list.map(function(c){
       var now=!c.to;
-      var lb=c.labelSince ? '<div class="pc-lb">'+SH+'Club labellisé MatSafe'+(c.labelSince>c.from?' depuis '+md(c.labelSince):'')+'</div>'
+      var lb=c.labelSince ? '<div class="pc-lb">'+SH+'Club labellisé MATSAFE'+(c.labelSince>c.from?' depuis '+md(c.labelSince):'')+'</div>'
                           : '<div class="pc-lb no">'+SH+'Pas encore labellisé</div>';
       return '<div class="pc-it'+(now?' now':'')+'"><div class="pc-when"><span>'+md(c.from)+' — '+(now?'aujourd\u2019hui':md(c.to))+'</span>'+(now?'<span class="pc-now">Club actuel</span>':'<span>'+dur(months(c.from,c.to))+'</span>')+'</div>'
         +'<div class="pc-name">'+esc(c.name)+'</div>'+(c.city?'<div class="pc-city">'+esc(c.city)+'</div>':'')+lb+'</div>';
@@ -108,13 +108,13 @@
         g.fillStyle='#FFFFFF'; rr(g,80,y,W-160,170,36); g.fill();
         g.fillStyle='#6B6B6B'; g.font='400 30px "IBM Plex Sans", sans-serif'; g.fillText(md(it.from)+' — '+(it.to?md(it.to):'aujourd\u2019hui'),124,y+56);
         g.fillStyle='#0A0A0A'; g.font='800 46px Archivo, sans-serif'; g.fillText(clip(g,it.name,W-260),124,y+112);
-        g.font='600 30px "IBM Plex Sans", sans-serif'; g.fillStyle=it.labelSince?'#C83E31':'#9A978F'; g.fillText(it.labelSince?'Club labellisé MatSafe':'Pas encore labellisé',124,y+152);
+        g.font='600 30px "IBM Plex Sans", sans-serif'; g.fillStyle=it.labelSince?'#C83E31':'#9A978F'; g.fillText(it.labelSince?'Club labellisé MATSAFE':'Pas encore labellisé',124,y+152);
         y+=196; });
       g.fillStyle='#0A0A0A'; g.font='700 30px "IBM Plex Sans", sans-serif'; g.fillText('matsafe.fr',80,H-80);
       var data=c.toDataURL('image/png'), b64=data.split(',')[1], Pl=(window.Capacitor&&window.Capacitor.Plugins)||{};
       if(Pl.Filesystem&&Pl.Share) return Pl.Filesystem.writeFile({ path:'mon-parcours-matsafe.png', data:b64, directory:'CACHE' })
-        .then(function(w){ return Pl.Share.share({ title:'Mon parcours MatSafe', files:[w.uri], dialogTitle:'Partager mon parcours' }); }).catch(function(){});
-      if(navigator.share){ return fetch(data).then(function(r){ return r.blob(); }).then(function(bl){ return navigator.share({ files:[new File([bl],'mon-parcours-matsafe.png',{type:'image/png'})], title:'Mon parcours MatSafe' }); }).catch(function(){}); }
+        .then(function(w){ return Pl.Share.share({ title:'Mon parcours MATSAFE', files:[w.uri], dialogTitle:'Partager mon parcours' }); }).catch(function(){});
+      if(navigator.share){ return fetch(data).then(function(r){ return r.blob(); }).then(function(bl){ return navigator.share({ files:[new File([bl],'mon-parcours-matsafe.png',{type:'image/png'})], title:'Mon parcours MATSAFE' }); }).catch(function(){}); }
     }
     var logo=new Image(); logo.onload=function(){ var w=300,h=w*logo.height/logo.width; g.drawImage(logo,80,110,w,h); draw(); }; logo.onerror=draw; logo.src='logo-matsafe.png';
   }

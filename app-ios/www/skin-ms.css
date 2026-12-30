@@ -2,11 +2,11 @@
    Habillage « club social » de l'espace Adhérent (fighter.html).
    Reprend le niveau de finition de l'app de référence (fond teinté, verre
    dépoli, en-têtes sobres, barre du bas à pastille, squelettes animés),
-   appliqué au contenu et aux couleurs MatSafe. Chargé APRÈS app.css,
+   appliqué au contenu et aux couleurs MATSAFE. Chargé APRÈS app.css,
    uniquement par body.ms-skin — l'espace Coach/Gérant n'est pas concerné.
    ============================================================================ */
 body.ms-skin{
-  --bg:#F2F0EC;            /* écru MatSafe (même fond que le site et l'écran de lancement) */
+  --bg:#F2F0EC;            /* écru MATSAFE (même fond que le site et l'écran de lancement) */
   --bg-top:#F2F0EC;
   --glass:rgba(255,255,255,.62);
   --glass-b:rgba(255,255,255,.85);
@@ -173,7 +173,7 @@ body.ms-skin .one-line{white-space:nowrap;overflow:hidden}
 body.ms-skin .flip-card2 .flip-stage{--w:42px;--h:118px;--fs:96px;gap:10px;padding:10px 16px}
 body.ms-skin .flip-grp{gap:4px}
 
-/* Touches de rouge MatSafe : bouclier du label + pastille « nouveauté » sur la cloche */
+/* Touches de rouge MATSAFE : bouclier du label + pastille « nouveauté » sur la cloche */
 body.ms-skin .home-fine .hf-ic svg, body.ms-skin .home-fine .hf-ch svg{stroke:#C83E31}
 body.ms-skin #infoBtn, body.ms-skin #bellBtn{position:relative}
 body.ms-skin #infoBtn.has-news::after, body.ms-skin #bellBtn.has-news::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:#C83E31;box-shadow:0 0 0 2px #F7F6F3;pointer-events:none}
