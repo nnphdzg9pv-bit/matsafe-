@@ -231,7 +231,8 @@
     $('cnt').firstChild.nodeValue = n;
     $('cntN').textContent = ' / ' + N;
     var gap = firstGap();
-    $('next').textContent = gap ? (n === 0 ? 'Commencer' : (A[gap] && A[gap].s ? 'Compléter l\u2019exigence ' + gap : 'Exigence suivante')) : (verdict ? 'Envoyer le rapport' : 'Donner votre avis');
+    var narrow = window.innerWidth < 360;
+    $('next').textContent = gap ? (n === 0 ? 'Commencer' : (A[gap] && A[gap].s ? (narrow ? 'Compléter ' : 'Compléter l\u2019exigence ') + gap : 'Exigence suivante')) : (verdict ? 'Envoyer le rapport' : (narrow ? 'Votre avis' : 'Donner votre avis'));
   }
   function go(el){
     var y = el.getBoundingClientRect().top + window.pageYOffset - 16;
@@ -289,6 +290,10 @@
   }
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') flush(); else if(ready && dirty) queue(0); });
   window.addEventListener('pagehide', flush);
+  // Pendant la saisie, la barre du bas se cache : sur iPhone elle remonte avec le clavier et masquerait le champ.
+  var typingT = null;
+  document.addEventListener('focusin', function(e){ if(e.target && e.target.matches && e.target.matches('textarea, input')){ clearTimeout(typingT); document.body.classList.add('typing'); } });
+  document.addEventListener('focusout', function(){ clearTimeout(typingT); typingT = setTimeout(function(){ document.body.classList.remove('typing'); }, 150); });
   window.addEventListener('online', function(){ if(ready && dirty) queue(0); retryPhotos(); });
 
   /* ---------- Photos : réduites sur le téléphone, renvoyées tant qu'elles ne sont pas arrivées ---------- */
