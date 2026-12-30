@@ -132,7 +132,7 @@
   function build(){
     $('wrap').classList.add('has-bar');
     $('head').insertAdjacentHTML('beforeend',
-        '<p class="lead" style="margin-top:12px">Pour chaque exigence, indiquez Conforme, À corriger ou Non conforme. En cas d\u2019écart, ajoutez une remarque et, si utile, une photo. Tout est enregistré au fur et à mesure.</p>'
+        '<p class="lead" style="margin-top:12px">Pour chaque exigence, indiquez Conforme, À corriger, Non conforme ou Non applicable, et prenez une photo dès que possible. En cas d\u2019écart, une remarque est obligatoire. Tout est enregistré au fur et à mesure.</p>'
       + '<label class="field"><span>Auditeur</span><input class="inp" id="aud" autocomplete="name" placeholder="Prénom Nom" value="' + esc(auditor) + '"></label>'
       + '<label class="field"><span>Personne rencontrée</span><input class="inp" id="met" autocomplete="off" placeholder="Nom et fonction (ex. : Simon, gérant)" value="' + esc((A._p && A._p.note) || '') + '"></label>'
       + '<p class="meta">Audit du ' + esc(frDate()) + '</p>'
