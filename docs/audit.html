@@ -156,6 +156,7 @@
         + '<div class="more hide">'
         +   '<textarea class="inp" rows="3"></textarea>'
         +   '<div class="phb">'
+        +     '<p class="req hide">Photo obligatoire pour envoyer le rapport.</p>'
         +     '<div class="ph"></div>'
         +     '<button class="pbtn" type="button" data-photo><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Ajouter une photo</button>'
         +     '<input type="file" accept="image/*" multiple hidden>'
@@ -210,7 +211,7 @@
     var el = $('i' + k), a = A[k] || {};
     el.querySelectorAll('.chip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-s') === a.s); });
     // Remarque obligatoire (et photos) en cas d'écart ; note facultative sinon, ouverte par « Ajouter une note ».
-    var gap = a.s === 'fix' || a.s === 'ko', showNote = gap || a.s === 'na' || !!(a.note || '').trim() || !!OPEN[k] || ((a.photos || []).length > 0);
+    var gap = a.s === 'fix' || a.s === 'ko', showNote = !!a.s || !!(a.note || '').trim() || !!OPEN[k] || ((a.photos || []).length > 0);
     el.querySelector('.more').classList.toggle('hide', !showNote);
     el.querySelector('[data-addnote]').classList.toggle('hide', showNote);
     el.querySelector('textarea').placeholder = gap ? 'Ce qui doit être corrigé (obligatoire)' : a.s === 'na' ? 'Pourquoi elle ne s\u2019applique pas (facultatif)' : 'Note (facultatif)';
@@ -230,6 +231,8 @@
       b.addEventListener('click', function(){ var id = +b.getAttribute('data-pend'); PEND = PEND.filter(function(x){ return x.id !== id; }); paintItem(k); });
     });
     el.querySelector('[data-photo]').classList.toggle('hide', photoCount(k) >= 6);
+    el.querySelector('.req').classList.toggle('hide', !needsPhoto(k));
+    if($('pg')) progress();
   }
   function photoCount(k){ return ((A[k] && A[k].photos) || []).length + PEND.filter(function(x){ return x.k === k; }).length; }
   function paintVerdict(){
@@ -238,6 +241,8 @@
   }
 
   function needsNote(k){ var a = A[k]; return a && (a.s === 'fix' || a.s === 'ko') && !(a.note || '').trim(); }
+  // Une photo au moins par exigence renseignée, sauf « Non applicable ».
+  function needsPhoto(k){ var a = A[k]; return !!(a && a.s && a.s !== 'na') && photoCount(k) === 0; }
   // Chiffres de l'app MatSafe affichés sous les exigences 14 et 16 (30 derniers jours).
   function frShort(iso){ try{ return new Date(iso).toLocaleDateString('fr-FR', { day:'numeric', month:'long' }); }catch(_){ return ''; } }
   function dataBox(k){
@@ -250,7 +255,7 @@
   // Alerte : une exigence rouge non conforme alors que l'avis recommande le label.
   function redKo(){ return KEYS.filter(function(k){ return REF[k][0] === 'r' && A[k] && A[k].s === 'ko'; }); }
   function alertText(){ var r = redKo(); return (verdict === 'ok' && r.length) ? 'Exigence rouge non conforme (' + r.join(', ') + ') alors que l\u2019avis recommande le label. Vérifiez votre conclusion.' : ''; }
-  function firstGap(){ for(var i = 0; i < KEYS.length; i++){ var k = KEYS[i]; if(!A[k] || !A[k].s || needsNote(k)) return k; } return null; }
+  function firstGap(){ for(var i = 0; i < KEYS.length; i++){ var k = KEYS[i]; if(!A[k] || !A[k].s || needsNote(k) || needsPhoto(k)) return k; } return null; }
   function answered(){ return KEYS.filter(function(k){ return A[k] && A[k].s; }).length; }
   function progress(){
     var n = answered(), N = KEYS.length;
@@ -260,7 +265,7 @@
     $('cntN').textContent = ' / ' + N;
     var gap = firstGap();
     var narrow = window.innerWidth < 360;
-    $('next').textContent = gap ? (n === 0 ? 'Commencer' : (A[gap] && A[gap].s ? (narrow ? 'Compléter ' : 'Compléter l\u2019exigence ') + gap : 'Exigence suivante')) : (verdict ? 'Envoyer le rapport' : (narrow ? 'Votre avis' : 'Donner votre avis'));
+    $('next').textContent = gap ? (n === 0 ? 'Commencer' : (A[gap] && A[gap].s ? (needsNote(gap) ? (narrow ? 'Compléter ' : 'Compléter l\u2019exigence ') : (narrow ? 'Photo ' : 'Photo de l\u2019exigence ')) + gap : 'Exigence suivante')) : (verdict ? 'Envoyer le rapport' : (narrow ? 'Votre avis' : 'Donner votre avis'));
   }
   function go(el){
     var y = el.getBoundingClientRect().top + window.pageYOffset - 16;
@@ -269,7 +274,7 @@
   }
   function next(){
     var gap = firstGap();
-    if(gap){ go($('i' + gap)); if(A[gap] && A[gap].s){ var t = $('i' + gap).querySelector('textarea'); setTimeout(function(){ t.focus(); }, 350); } return; }
+    if(gap){ go($('i' + gap)); if(A[gap] && A[gap].s && needsNote(gap)){ var t = $('i' + gap).querySelector('textarea'); setTimeout(function(){ t.focus(); }, 350); } return; }
     if(!verdict){ go($('vcard')); return; }
     var c = { ok:0, fix:0, ko:0, na:0 }; KEYS.forEach(function(k){ c[A[k].s]++; });
     $('sStats').innerHTML = '<div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div>';
@@ -379,7 +384,7 @@
       if(r && r.ok){ sent = true; try{ localStorage.removeItem(KEY); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
       if(r && r.error === 'already_submitted'){ location.reload(); return; }
       b.disabled = false; b.textContent = 'Envoyer le rapport';
-      $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : 'L\u2019envoi n\u2019a pas abouti. Vos réponses restent enregistrées : réessayez dans un instant.';
+      $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées ou n\u2019ont pas de photo.' : 'L\u2019envoi n\u2019a pas abouti. Vos réponses restent enregistrées : réessayez dans un instant.';
     }).catch(function(){ b.disabled = false; b.textContent = 'Envoyer le rapport'; $('sErr').textContent = 'Pas de connexion. Vos réponses restent enregistrées : réessayez dès le retour du réseau.'; });
   }
   function done(at){

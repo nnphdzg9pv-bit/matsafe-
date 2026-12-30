@@ -149,3 +149,5 @@ body.typing .bar{display:none}
   .stat{border:1px solid var(--line)}
   .sec{break-after:avoid;page-break-after:avoid}
 }
+
+.req{margin:2px 0 8px;font-size:13px;font-weight:600;color:var(--ink2)}
