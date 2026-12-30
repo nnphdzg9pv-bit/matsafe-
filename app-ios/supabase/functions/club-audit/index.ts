@@ -39,11 +39,11 @@ async function sha256(s: string) {
   return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 function randToken() { const a = new Uint8Array(32); crypto.getRandomValues(a); return Array.from(a).map((b) => b.toString(16).padStart(2, "0")).join(""); }
-async function sendMail(to: string, subject: string, html: string, attachments?: { filename: string; content: Uint8Array }[]) {
+async function sendMail(to: string, subject: string, html: string, attachments?: { filename: string; content: Uint8Array; type?: string }[]) {
   const user = Deno.env.get("SMTP_USER") || "contact@matsafe.fr";
   const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.zoho.eu", port: Number(Deno.env.get("SMTP_PORT") || 465), secure: true, auth: { user, pass: env("SMTP_PASS") } });
   await tr.sendMail({ from: `MatSafe <${user}>`, to, subject, html,
-    attachments: (attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: "application/pdf" })) });
+    attachments: (attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.type || "application/pdf" })) });
 }
 
 // ---- Compte rendu PDF : polices de l'app (Archivo, IBM Plex Sans) et logo, servis par les pages MatSafe ----
@@ -63,12 +63,16 @@ function pdfName(c: any, at?: string | null) {
   const n = String(c?.name || "Salle").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
   return `Compte rendu d’audit MatSafe - ${n} - ${String(at || new Date().toISOString()).slice(0, 10)}.pdf`; // apostrophe typographique : l'apostrophe droite disparaît dans certains logiciels de mail
 }
-async function makePdf(db: any, au: any, c: any) {
-  const base = await pdfAssets();
+async function loadPhotos(db: any, answers: any) {
   const photos: Record<string, Uint8Array> = {};
-  for (const k of KEYS) for (const p of (au.answers?.[k]?.photos || [])) {
+  for (const k of KEYS) for (const p of (answers?.[k]?.photos || [])) {
     try { const { data } = await db.storage.from("audits").download(p); if (data) photos[p] = new Uint8Array(await data.arrayBuffer()); } catch (_) { /* photo ignorée */ }
   }
+  return photos;
+}
+async function makePdf(db: any, au: any, c: any, preloaded?: Record<string, Uint8Array>) {
+  const base = await pdfAssets();
+  const photos = preloaded || await loadPhotos(db, au.answers);
   const bytes = await buildAuditPdf({
     club: { name: c.name, address: nice(c.address), postal: c.postal_code, city: nice(c.city) }, auditor: au.auditor, submitted_at: au.submitted_at,
     verdict: au.verdict, decision: au.decision, decided_at: au.decided_at, answers: au.answers || {}, ref: REF,
@@ -250,8 +254,10 @@ Deno.serve(async (req) => {
       if (error) return json({ error: "server" }, 500);
       return json({ ok: true, at: new Date().toISOString() });
     }
+    // Les 17 exigences doivent être renseignées, chacune avec au moins une photo (sauf « Non applicable »).
     const missing = KEYS.filter((k) => !answers[k]);
-    if (missing.length) return json({ error: "incomplete", missing }, 400);
+    const noPhoto = KEYS.filter((k) => answers[k] && answers[k].s !== "na" && !(answers[k].photos || []).length);
+    if (missing.length || noPhoto.length) return json({ error: "incomplete", missing, noPhoto }, 400);
     const verdict = ["ok", "fix", "ko"].includes(b.verdict) ? b.verdict : null;
     if (!verdict) return json({ error: "no_verdict" }, 400);
     try { answers._data = await clubData(db, au.club_id); } catch (_) { /* chiffres facultatifs */ }
@@ -271,13 +277,21 @@ Deno.serve(async (req) => {
       + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes${n.na ? " · " + n.na + " non applicable" + (n.na > 1 ? "s" : "") : ""}</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
       + (answers._c ? p(br(answers._c.note)) : "")
       + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
-      + p("Le compte rendu complet est joint en PDF.")
+      + p("Le compte rendu complet est joint en PDF, avec toutes les photos de l'audit.")
       + button(`${PAGES}/rapport.html?d=${dtok}`, "Voir le rapport et décider"));
     const au2 = { ...au, answers, auditor, verdict, submitted_at: now };
     later((async () => {
-      let pdf: Uint8Array | null = null;
-      try { pdf = await makePdf(db, au2, c); } catch (e) { console.error("pdf", String(e)); }
-      await sendMail(ADMIN_TO, `Rapport d'audit · ${c.name}`, html, pdf ? [{ filename: pdfName(c, now), content: pdf }] : undefined);
+      let pdf: Uint8Array | null = null, photos: Record<string, Uint8Array> = {};
+      try { photos = await loadPhotos(db, answers); } catch (e) { console.error("photos", String(e)); }
+      try { pdf = await makePdf(db, au2, c, photos); } catch (e) { console.error("pdf", String(e)); }
+      // Pièces jointes : le PDF, puis chaque photo nommée par exigence (« Exigence 03 - photo 1.jpg »), dans la limite de 18 Mo.
+      const att: { filename: string; content: Uint8Array; type?: string }[] = pdf ? [{ filename: pdfName(c, now), content: pdf }] : [];
+      let size = pdf ? pdf.length : 0;
+      for (const k of KEYS) (answers[k]?.photos || []).forEach((ph: string, i: number) => {
+        const b = photos[ph]; if (!b || size + b.length > 18e6) return;
+        size += b.length; att.push({ filename: `Exigence ${k} - photo ${i + 1}.jpg`, content: b, type: "image/jpeg" });
+      });
+      await sendMail(ADMIN_TO, `Rapport d'audit · ${c.name}`, html, att.length ? att : undefined);
     })());
     return json({ ok: true, submitted_at: now });
   }
