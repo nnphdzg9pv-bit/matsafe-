@@ -172,6 +172,14 @@
       + '<p class="alert hide" id="valert"></p>'
       + '<label class="field"><span>Commentaire général</span><textarea class="inp" id="gc" rows="3" placeholder="Facultatif"></textarea></label>'
       + '</div>';
+    html += '<div class="card" id="scard">'
+      + '<span class="eb">Fin de l\u2019audit</span>'
+      + '<h2>Signature du gérant</h2>'
+      + '<p class="lead">La personne rencontrée atteste avoir assisté à l\u2019audit. Facultatif.</p>'
+      + '<label class="field"><span>Nom</span><input class="inp" id="sgn" autocomplete="off" maxlength="80" placeholder="Prénom Nom"></label>'
+      + '<div class="sigw"><canvas id="sig" aria-label="Zone de signature"></canvas><span class="sigh" id="sigh">Signez ici avec le doigt</span></div>'
+      + '<button class="pbtn" type="button" id="sigClr">Effacer la signature</button>'
+      + '</div>';
     $('body').innerHTML = html;
 
     KEYS.forEach(function(k){
@@ -179,6 +187,7 @@
       el.querySelectorAll('.chip').forEach(function(b){
         b.addEventListener('click', function(){
           var s = b.getAttribute('data-s'); A[k] = A[k] || { photos:[] };
+          if(!A._t) A._t = { start: new Date().toISOString() };
           A[k].s = s; paintItem(k); paintVerdict(); changed();
         });
       });
@@ -196,6 +205,7 @@
     $('vopts').querySelectorAll('.opt').forEach(function(b){
       b.addEventListener('click', function(){ verdict = b.getAttribute('data-v'); paintVerdict(); changed(); });
     });
+    initSig();
     $('gc').value = (A._c && A._c.note) || '';
     $('gc').addEventListener('input', function(){ A._c = { note: this.value }; changed(); });
     paintVerdict(); progress();
@@ -287,8 +297,10 @@
     $('sVerdict').innerHTML = (gaps.length ? '<ul class="glist">' + gaps.map(function(k){ return '<li><i class="dot ' + esc(REF[k][0]) + '"></i><b>' + esc(k) + '</b><span>' + esc(REF[k][1]) + '</span><em>' + (A[k].s === 'ko' ? 'Non conforme' : 'À corriger') + '</em></li>'; }).join('') + '</ul>' : '')
       + (c.na ? '<span style="display:block;margin-bottom:6px">' + c.na + ' exigence' + (c.na > 1 ? 's' : '') + ' non applicable' + (c.na > 1 ? 's' : '') + '</span>' : '')
       + 'Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(VERDICTS.filter(function(v){ return v[0] === verdict; })[0][1]) + '</b>'
+      + '<span style="display:block;margin-top:4px">' + (SIG.data ? 'Signé par <b style="color:var(--ink)">' + esc(SIG.name || 'le gérant') + '</b>' : 'Sans signature du gérant · <button class="link" type="button" id="goSig" style="display:inline;margin:0;font-size:inherit">Faire signer</button>') + '</span>'
       + (alertText() ? '<span class="alert" style="display:block;margin-top:10px">' + esc(alertText()) + '</span>' : '');
     $('sErr').textContent = ''; $('sGo').disabled = false; $('sGo').textContent = 'Envoyer le rapport';
+    var gs = $('goSig'); if(gs) gs.onclick = function(){ $('sheet').classList.add('hide'); go($('scard')); };
     $('sheet').classList.remove('hide');
   }
 
@@ -298,6 +310,7 @@
     KEYS.forEach(function(k){ var a = A[k]; if(a && a.s) out[k] = { s:a.s, note:a.note || '', photos:a.photos || [] }; });
     out._c = { note: (A._c && A._c.note) || '' };
     out._p = { note: (A._p && A._p.note) || '' };
+    if(A._t && A._t.start) out._t = { start: A._t.start };
     return out;
   }
   // ok = tout est sur le serveur ; wait = envoi en cours ; off = gardé sur le téléphone, renvoyé dès que possible.
@@ -360,7 +373,7 @@
   function addPhoto(k, file){
     if(photoCount(k) >= 6) return;
     var el = $('i' + k); el.querySelector('.err').textContent = '';
-    var p = { id: ++seq, k: k, data: null, state: 'up' };
+    var p = { id: ++seq, k: k, data: null, state: 'up', at: Date.now() };
     PEND.push(p); paintItem(k);
     shrink(file).then(function(d){ p.data = d; paintItem(k); sendPhoto(p); })
       .catch(function(){ PEND = PEND.filter(function(x){ return x !== p; }); paintItem(k); el.querySelector('.err').textContent = 'Cette image ne peut pas être lue. Choisissez-en une autre.'; });
@@ -368,7 +381,7 @@
   function sendPhoto(p){
     if(p.busy || PEND.indexOf(p) < 0) return;
     p.busy = true; p.state = 'up'; paintItem(p.k);
-    api({ action:'photo', item:p.k, data:p.data }).then(function(r){
+    api({ action:'photo', item:p.k, data:p.data, at:p.at }).then(function(r){
       p.busy = false;
       if(r && r.ok){
         var kept = PEND.indexOf(p) >= 0;             // la photo n'a pas été retirée pendant l'envoi
@@ -383,14 +396,40 @@
   }
   function retryPhotos(){ PEND.forEach(function(p){ if(p.state === 'wait' && p.data) sendPhoto(p); }); }
 
+  /* ---------- Signature du gérant : dessin au doigt, gardé sur le téléphone jusqu'à l'envoi ---------- */
+  var SIG = (function(){ try{ return JSON.parse(localStorage.getItem(KEY + '-sig') || 'null') || {}; }catch(_){ return {}; } })();
+  function saveSig(){ try{ localStorage.setItem(KEY + '-sig', JSON.stringify(SIG)); }catch(_){ } }
+  function initSig(){
+    var cv = $('sig'), hint = $('sigh'), ctx = cv.getContext('2d'), drawing = false, last = null, dirtySig = false;
+    $('sgn').value = SIG.name || '';
+    $('sgn').addEventListener('input', function(){ SIG.name = this.value.trim(); saveSig(); });
+    function size(){
+      var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = '#161718';
+      if(SIG.data){ var im = new Image(); im.onload = function(){ ctx.drawImage(im, 0, 0, r.width, r.height); }; im.src = SIG.data; }
+      hint.classList.toggle('hide', !!SIG.data);
+    }
+    function pt(e){ var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    cv.addEventListener('pointerdown', function(e){ e.preventDefault(); drawing = true; last = pt(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){ } hint.classList.add('hide');
+      ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = '#161718'; ctx.fill(); dirtySig = true; });
+    cv.addEventListener('pointermove', function(e){ if(!drawing) return; e.preventDefault(); var p = pt(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; dirtySig = true; });
+    function end(){ if(!drawing) return; drawing = false; if(dirtySig){ SIG.data = cv.toDataURL('image/png'); saveSig(); } }
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
+    $('sigClr').addEventListener('click', function(){ SIG.data = null; saveSig(); dirtySig = false; ctx.clearRect(0, 0, cv.width, cv.height); hint.classList.remove('hide'); });
+    size();
+    var rt = null; window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ if(!drawing) size(); }, 200); });
+  }
+
   /* ---------- Envoi du rapport ---------- */
   function submit(){
     var b = $('sGo');
     if(PEND.length){ retryPhotos(); $('sErr').textContent = PEND.length > 1 ? PEND.length + ' photos sont encore en cours d\u2019envoi. Réessayez dans un instant.' : 'Une photo est encore en cours d\u2019envoi. Réessayez dans un instant.'; return; }
     b.disabled = true; b.textContent = 'Envoi…'; $('sErr').textContent = '';
     clearTimeout(saveT); store();
-    api({ action:'submit', answers:payload(), auditor:auditor, verdict:verdict }).then(function(r){
-      if(r && r.ok){ sent = true; try{ localStorage.removeItem(KEY); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
+    api({ action:'submit', answers:payload(), auditor:auditor, verdict:verdict, sign: SIG.data ? { name: SIG.name, data: SIG.data } : null }).then(function(r){
+      if(r && r.ok){ sent = true; try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-sig'); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
       if(r && r.error === 'already_submitted'){ location.reload(); return; }
       b.disabled = false; b.textContent = 'Envoyer le rapport';
       $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : 'L\u2019envoi n\u2019a pas abouti. Vos réponses restent enregistrées : réessayez dans un instant.';

@@ -44,6 +44,13 @@
     if(d) body.d = d; else body.r = rk;
     return fetch(FN, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
   }
+  function hm(iso){ try{ return new Date(iso).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', timeZone:'Europe/Paris' }).replace(':', ' h '); }catch(_){ return ''; } }
+  function photoCap(path){
+    var m = /-(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\.jpg$/.exec(path || ''); if(!m) return '';
+    var iso = m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + m[6] + 'Z';
+    var d = new Date(iso).toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', timeZone:'Europe/Paris' });
+    return 'Photo du ' + d + ' à ' + hm(iso);
+  }
   function frDate(iso, withTime){
     var x = iso ? new Date(iso) : new Date();
     var s = x.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
@@ -79,7 +86,8 @@
       var urls = a.urls || [];
       return (a.photos || []).length ? '<div class="ph" style="margin-bottom:0">' + a.photos.map(function(p, i){
         var u = urls[i];
-        return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo"></a>' : '<span class="ni">Photo</span>') + '</figure>';
+        var cap = photoCap(p);
+        return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo"></a>' : '<span class="ni">Photo</span>') + (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>';
       }).join('') + '</div>' : '';
     };
     var compact = function(keys){
@@ -96,7 +104,7 @@
     $('head').innerHTML = '<span class="eb">Rapport d\u2019audit</span>'
       + '<h1>' + esc(c.name || 'Salle') + '</h1>'
       + '<p class="lead">' + esc([c.address, [c.postal, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')) + '</p>'
-      + '<p class="meta">' + (R.submitted_at ? 'Audit du ' + esc(frDate(R.submitted_at)) : 'Audit en cours') + (R.auditor ? ' · ' + esc(R.auditor) : '') + '</p>'
+      + '<p class="meta">' + (R.submitted_at ? 'Audit du ' + esc(frDate(R.submitted_at)) + (A._t && A._t.start && hm(A._t.start) !== hm(R.submitted_at) ? ', de ' + esc(hm(A._t.start)) + ' à ' + esc(hm(R.submitted_at)) : '') : 'Audit en cours') + (R.auditor ? ' · ' + esc(R.auditor) : '') + '</p>'
       + (A._p && A._p.note ? '<p class="meta" style="margin-top:2px">Personne rencontrée : ' + esc(A._p.note) + '</p>' : '')
       + '<div class="stats"><div class="stat"><b>' + n.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + n.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + n.ko + '</b><span>Non conformes</span></div></div>'
       + (n.na ? '<p class="meta">' + n.na + ' exigence' + (n.na > 1 ? 's' : '') + ' non applicable' + (n.na > 1 ? 's' : '') + '</p>' : '')
@@ -126,6 +134,16 @@
     var nas = KEYS.filter(function(k){ return A[k] && A[k].s === 'na'; });
     if(nas.length){ h += '<div class="sec">Non applicables<b>' + nas.length + '</b></div>' + compact(nas); }
 
+    if(R.submitted_at){
+      var S = A._s;
+      h += '<div class="sec">Signature du gérant</div><div class="card">'
+        + (S && S.path
+          ? '<p class="note">' + esc((S.name || 'Le gérant') + ' atteste avoir assisté à l\u2019audit.') + '</p>'
+            + (S.url ? '<div class="sigv"><img src="' + esc(S.url) + '" alt="Signature"></div>' : '')
+            + (S.at ? '<p class="meta" style="margin-top:8px">Signé le ' + esc(frDate(S.at)) + ' à ' + esc(hm(S.at)) + '</p>' : '')
+          : '<p class="note" style="color:var(--muted)">Le rapport n\u2019a pas été signé par le gérant.</p>')
+        + '</div>';
+    }
     h += '<div class="sec">Décision</div><div class="card" id="dec"></div>';
     $('body').innerHTML = h;
     paintDecision();
@@ -148,14 +166,16 @@
   }
 
   function paintDecision(){
-    var el = $('dec'), c = R.club || {};
+    var el = $('dec'), c = R.club || {}, DD = (R.answers && R.answers._d) || {};
     if(!R.submitted_at){
       el.innerHTML = '<h2>Audit en cours</h2><p class="lead">Le rapport n\u2019a pas encore été envoyé par l\u2019auditeur.</p>';
       return;
     }
     if(R.decision){
       el.innerHTML = '<h2>' + esc(DONE[R.decision] || R.decision) + '</h2>'
-        + '<p class="lead">Le ' + esc(frDate(R.decided_at)) + '. Le gérant a été prévenu par e-mail.</p>'
+        + '<p class="lead">Le ' + esc(frDate(R.decided_at)) + '. Le gérant a été prévenu par e-mail, avec le compte rendu en PDF.</p>'
+        + (DD.due && R.decision === 'corrections' ? '<p class="note" style="margin-top:10px"><b>Corrections à faire avant le ' + esc(frDate(DD.due + 'T12:00:00Z')) + '.</b></p>' : '')
+        + (DD.msg ? '<div class="dbx" style="margin:12px 0 0"><span>Message de MATSAFE</span><p class="note">' + esc(DD.msg) + '</p></div>' : '')
         + (R.decision === 'corrections'
           ? '<div id="reBox" class="noprint"><p class="lead" style="margin-top:12px">Une fois les corrections faites, envoyez un nouvel audit' + (R.auditor ? ' à ' + esc(R.auditor) : '') + '.</p>'
             + '<button class="btn soft" type="button" id="re">Envoyer un nouvel audit</button><p class="err" id="reErr"></p></div>'
@@ -172,11 +192,19 @@
       return;
     }
     el.innerHTML = '<p class="lead">Le gérant de la salle reçoit un e-mail dès que vous décidez.</p>'
+      + '<label class="field noprint"><span>Message de MATSAFE au gérant</span><textarea class="inp" id="dmsg" rows="4" maxlength="2000" placeholder="Facultatif : ce que vous voulez lui dire (corrections attendues, prochaine étape…)"></textarea></label>'
+      + '<div class="field noprint"><span>Délai pour les corrections</span><div class="seg" id="dly">'
+      +   [15, 30, 60].map(function(d){ return '<button class="chip' + (d === DELAY ? ' on' : '') + '" type="button" data-d="' + d + '">' + d + ' jours</button>'; }).join('') + '</div></div>'
+      + '<p class="meta noprint" style="margin-top:12px">Le gérant reçoit votre décision, ce message et le compte rendu PDF. Le délai ne s\u2019applique qu\u2019en cas de corrections.</p>'
       + '<button class="btn noprint" type="button" data-a="label">Attribuer le label</button>'
       + '<button class="btn soft noprint" type="button" data-a="corrections">Demander des corrections</button>'
       + '<button class="btn line noprint" type="button" data-a="refus">Refuser le label</button>';
     el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ ask(b.getAttribute('data-a')); }; });
+    $('dmsg').value = MSG; $('dmsg').oninput = function(){ MSG = this.value; };
+    el.querySelectorAll('#dly .chip').forEach(function(b){ b.onclick = function(){ DELAY = +b.getAttribute('data-d'); el.querySelectorAll('#dly .chip').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
   }
+  var MSG = '', DELAY = 30;
+  function dueText(){ var d = new Date(Date.now() + DELAY * 864e5); return d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' }); }
 
   function ask(a){
     pick = a;
@@ -184,7 +212,7 @@
     var T = { label:'Attribuer le label ?', corrections:'Demander des corrections ?', refus:'Refuser le label ?' };
     var M = {
       label: 'La salle apparaîtra dans l\u2019app MATSAFE et le suivi des nettoyages par QR code sera actif. Le gérant est prévenu par e-mail.',
-      corrections: 'Le gérant reçoit par e-mail la liste des points à corriger.' + (wasLabelled ? ' La salle n\u2019apparaîtra plus dans l\u2019app MATSAFE.' : ''),
+      corrections: 'Le gérant reçoit par e-mail la liste des points à corriger, à faire avant le ' + dueText() + '.' + (wasLabelled ? ' La salle n\u2019apparaîtra plus dans l\u2019app MATSAFE.' : ''),
       refus: 'Le gérant est prévenu par e-mail.' + (wasLabelled ? ' La salle n\u2019apparaîtra plus dans l\u2019app MATSAFE.' : '')
     };
     var B = { label:'Attribuer le label', corrections:'Demander des corrections', refus:'Refuser le label' };
@@ -196,10 +224,11 @@
   $('sheet').addEventListener('click', function(e){ if(e.target === $('sheet')) $('sheet').classList.add('hide'); });
   $('sGo').onclick = function(){
     var b = $('sGo'); b.disabled = true; b.textContent = 'Un instant…';
-    api({ action:'decide', a:pick, confirm:true }).then(function(r){
+    api({ action:'decide', a:pick, confirm:true, msg:MSG.trim(), delay:DELAY }).then(function(r){
       if(!r || !r.ok) throw new Error('x');
       $('sheet').classList.add('hide');
       if(r.state === 'already'){ load(); return; }
+      if(r.state === pick){ load(); return; }
       R.decision = r.state; R.decided_at = r.decided_at || new Date().toISOString();
       paintDecision();
       var el = $('dec'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
