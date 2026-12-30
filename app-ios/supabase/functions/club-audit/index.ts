@@ -60,7 +60,7 @@ function pdfAssets() {
 const pdfPath = (id: string) => `${id}/compte-rendu.pdf`;
 function pdfName(c: any, at?: string | null) {
   const n = String(c?.name || "Salle").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
-  return `Compte rendu d'audit MatSafe - ${n} - ${String(at || new Date().toISOString()).slice(0, 10)}.pdf`;
+  return `Compte rendu d’audit MatSafe - ${n} - ${String(at || new Date().toISOString()).slice(0, 10)}.pdf`; // apostrophe typographique : l'apostrophe droite disparaît dans certains logiciels de mail
 }
 async function makePdf(db: any, au: any, c: any) {
   const base = await pdfAssets();
@@ -149,14 +149,20 @@ async function audByToken(db: any, t: string) {
   const { data } = await db.from("club_audits").select("*").eq("token_hash", await sha256(t)).maybeSingle();
   return data;
 }
+function parisTime(d = new Date()) {
+  try { return new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(d).replace(":", " h "); }
+  catch (_) { return d.toISOString().slice(11, 16).replace(":", " h "); }
+}
 async function newAudit(db: any, c: any, email: string, name: string) {
   const tok = randToken();
   const { error } = await db.from("club_audits").insert({ club_id: c.id, token_hash: await sha256(tok), auditor: name || null, auditor_email: email });
   if (error) throw new Error("insert_failed");
   const url = `${PAGES}/audit.html?t=${tok}`;
-  later(sendMail(email, `Audit MatSafe · ${c.name}`, mail(
-    eb("Audit MatSafe") + h1(esc(c.name)) + p(addr(c))
-    + p(`${name ? "Bonjour " + esc(name) + ",<br>" : ""}Ouvrez ce lien sur votre téléphone le jour de l'audit. Les 17 exigences du référentiel s'y trouvent ; vos réponses et vos photos sont enregistrées au fur et à mesure.`)
+  // Date et heure dans l'objet : chaque lien arrive dans son propre e-mail, jamais regroupé ni masqué avec un audit précédent.
+  const when = `${frDate(new Date().toISOString())} à ${parisTime()}`;
+  later(sendMail(email, `Audit MatSafe · ${c.name} · ${when}`, mail(
+    eb("Audit MatSafe") + h1(esc(c.name)) + p(addr(c) + `<br><span style="color:#9A9D97">Lien d'audit du ${esc(when)}</span>`)
+    + p(`${name ? "Bonjour " + esc(name) + ",<br>" : ""}Ouvrez ce lien sur votre téléphone le jour de l'audit. Les 17 exigences du référentiel s'y trouvent ; vos réponses et vos photos sont enregistrées au fur et à mesure.<br><br>Si le réseau est faible dans la salle, ouvrez le lien avant d'entrer : vos réponses restent gardées sur le téléphone et partent dès le retour du réseau.`)
     + button(url, "Ouvrir l'audit"))));
   return url;
 }
