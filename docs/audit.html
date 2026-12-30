@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2F0EC">
-<title>MatSafe · Audit</title>
+<title>MATSAFE · Audit</title>
 <link rel="stylesheet" href="ms-ui.css">
 </head>
 <body>
 <div class="wrap" id="wrap">
   <img class="brand" src="logo-matsafe.png" alt="MATSAFE">
   <div class="card" id="head">
-    <span class="eb">Audit MatSafe</span>
+    <span class="eb">Audit MATSAFE</span>
     <h1 id="club">Chargement…</h1>
     <p class="lead" id="addr"></p>
   </div>
@@ -25,11 +25,11 @@
 </div></div>
 
 <div class="sheet hide" id="sheet"><div class="pn">
-  <span class="eb">Audit MatSafe</span>
+  <span class="eb">Audit MATSAFE</span>
   <h2>Envoyer le rapport ?</h2>
   <div class="stats" id="sStats"></div>
   <div class="meta" id="sVerdict"></div>
-  <p class="lead" style="margin-top:12px">Le rapport est envoyé à MatSafe. Il ne pourra plus être modifié.</p>
+  <p class="lead" style="margin-top:12px">Le rapport est envoyé à MATSAFE. Il ne pourra plus être modifié.</p>
   <button class="btn" id="sGo" type="button">Envoyer le rapport</button>
   <button class="btn soft" id="sBack" type="button">Revenir à l'audit</button>
   <p class="err" id="sErr"></p>
@@ -43,8 +43,8 @@
   var KEY = 'ms-audit-' + tk.slice(0, 16);
   var STATES = [['ok','Conforme'],['fix','À corriger'],['ko','Non conforme']], NA_LABEL = 'Non applicable';
   // Comment vérifier chaque exigence : ce que l'auditrice regarde ou demande sur place.
-  var GUIDE = {"01": "Regarder les points d’eau (savon, moyen de séchage) et chercher le gel hydroalcoolique à plusieurs endroits du club.", "02": "Demander comment et quand le tatami est nettoyé puis désinfecté, et regarder son état au moment de la visite.", "03": "Demander à un coach la conduite à tenir face au sang : les étapes et leur ordre doivent correspondre à l’exigence.", "04": "Lire l’étiquette du produit utilisé (bactéricide, fongicide, virucide) et demander la dilution et le temps de pause appliqués.", "05": "Vérifier que la serpillière, la raclette et le seau du tatami sont identifiés et rangés à part.", "06": "Demander comment le club réagit face à une plaie, une lésion cutanée suspecte, de la fièvre ou une fatigue inhabituelle.", "07": "Interroger un ou deux coachs : savent-ils réagir face au sang, à une lésion suspecte et à une surface souillée ?", "08": "Regarder les douches et les sanitaires : propreté, calcaire, zones humides séchées.", "09": "Regarder les sols, les bancs et les casiers, et demander à quelle fréquence ils sont nettoyés.", "10": "Regarder les gants et les protections prêtés (propres, mis à sécher) et l’état des sacs de frappe. Non applicable si le club ne prête pas de matériel.", "11": "Parcourir le tatami : aucune zone déchirée ou fissurée ne doit rester en usage.", "12": "Demander comment la salle est aérée pendant et après les séances, et si le tatami sèche après le nettoyage.", "13": "Demander qui est le référent hygiène et vérifier qu’il connaît le protocole.", "14": "Comparer les chiffres de l’app MatSafe ci-dessous avec le rythme des cours de la salle.", "15": "Vérifier que les règles d’hygiène des pratiquants sont affichées et lisibles.", "16": "Regarder les chiffres de l’app MatSafe ci-dessous et demander comment les signalements sont traités.", "17": "Regarder l’entrée, les circulations et les poubelles."};
-  var DATA = null;                              // chiffres de l'app MatSafe (exigences 14 et 16)
+  var GUIDE = {"01": "Regarder les points d’eau (savon, moyen de séchage) et chercher le gel hydroalcoolique à plusieurs endroits du club.", "02": "Demander comment et quand le tatami est nettoyé puis désinfecté, et regarder son état au moment de la visite.", "03": "Demander à un coach la conduite à tenir face au sang : les étapes et leur ordre doivent correspondre à l’exigence.", "04": "Lire l’étiquette du produit utilisé (bactéricide, fongicide, virucide) et demander la dilution et le temps de pause appliqués.", "05": "Vérifier que la serpillière, la raclette et le seau du tatami sont identifiés et rangés à part.", "06": "Demander comment le club réagit face à une plaie, une lésion cutanée suspecte, de la fièvre ou une fatigue inhabituelle.", "07": "Interroger un ou deux coachs : savent-ils réagir face au sang, à une lésion suspecte et à une surface souillée ?", "08": "Regarder les douches et les sanitaires : propreté, calcaire, zones humides séchées.", "09": "Regarder les sols, les bancs et les casiers, et demander à quelle fréquence ils sont nettoyés.", "10": "Regarder les gants et les protections prêtés (propres, mis à sécher) et l’état des sacs de frappe. Non applicable si le club ne prête pas de matériel.", "11": "Parcourir le tatami : aucune zone déchirée ou fissurée ne doit rester en usage.", "12": "Demander comment la salle est aérée pendant et après les séances, et si le tatami sèche après le nettoyage.", "13": "Demander qui est le référent hygiène et vérifier qu’il connaît le protocole.", "14": "Comparer les chiffres de l’app MATSAFE ci-dessous avec le rythme des cours de la salle.", "15": "Vérifier que les règles d’hygiène des pratiquants sont affichées et lisibles.", "16": "Regarder les chiffres de l’app MATSAFE ci-dessous et demander comment les signalements sont traités.", "17": "Regarder l’entrée, les circulations et les poubelles."};
+  var DATA = null;                              // chiffres de l'app MATSAFE (exigences 14 et 16)
   var VERDICTS = [['ok','Label recommandé'],['fix','Corrections avant le label'],['ko','Label déconseillé']];
   var $ = function(id){ return document.getElementById(id); };
   var REF = {}, KEYS = [], A = {}, URLS = {}, OPEN = {}, verdict = null, auditor = '', club = {};
@@ -124,7 +124,7 @@
   function start(){
     $('club').textContent = club.name || 'Salle';
     $('addr').textContent = [club.address, [club.postal, club.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-    document.title = 'MatSafe · Audit · ' + (club.name || '');
+    document.title = 'MATSAFE · Audit · ' + (club.name || '');
     build(); ready = true;
   }
 
@@ -248,14 +248,14 @@
   function needsNote(k){ var a = A[k]; return a && (a.s === 'fix' || a.s === 'ko') && !(a.note || '').trim(); }
   // Photo fortement recommandée (non bloquante) sur chaque exigence renseignée, sauf « Non applicable ».
   function needsPhoto(k){ var a = A[k]; return !!(a && a.s && a.s !== 'na') && photoCount(k) === 0; }
-  // Chiffres de l'app MatSafe affichés sous les exigences 14 et 16 (30 derniers jours).
+  // Chiffres de l'app MATSAFE affichés sous les exigences 14 et 16 (30 derniers jours).
   function frShort(iso){ try{ return new Date(iso).toLocaleDateString('fr-FR', { day:'numeric', month:'long' }); }catch(_){ return ''; } }
   function dataBox(k){
     if(!DATA || (k !== '14' && k !== '16')) return '';
     var t = k === '14'
       ? DATA.cleanings30 + ' nettoyage' + (DATA.cleanings30 > 1 ? 's' : '') + ' validé' + (DATA.cleanings30 > 1 ? 's' : '') + (DATA.lastCleaning ? ', dernier le ' + frShort(DATA.lastCleaning) : '')
       : DATA.sig30 + ' signalement' + (DATA.sig30 > 1 ? 's' : '') + ' reçu' + (DATA.sig30 > 1 ? 's' : '') + ', ' + DATA.sigResolved + ' traité' + (DATA.sigResolved > 1 ? 's' : '');
-    return '<div class="dbx"><span>Dans l\u2019app MatSafe · 30 derniers jours</span><b>' + esc(t) + '</b></div>';
+    return '<div class="dbx"><span>Dans l\u2019app MATSAFE · 30 derniers jours</span><b>' + esc(t) + '</b></div>';
   }
   // Alerte : une exigence rouge non conforme alors que l'avis recommande le label.
   function redKo(){ return KEYS.filter(function(k){ return REF[k][0] === 'r' && A[k] && A[k].s === 'ko'; }); }
@@ -401,8 +401,8 @@
     $('wrap').classList.remove('has-bar'); $('bar').classList.add('hide');
     var c = { ok:0, fix:0, ko:0, na:0 }; Object.keys(REF).forEach(function(k){ if(A[k] && c[A[k].s] != null) c[A[k].s]++; });
     var v = VERDICTS.filter(function(x){ return x[0] === verdict; })[0];
-    $('head').innerHTML = '<span class="eb">Audit MatSafe · ' + esc(club.name || '') + '</span><h1>Rapport envoyé</h1>'
-      + '<p class="lead">Merci. MatSafe a bien reçu votre rapport.</p>'
+    $('head').innerHTML = '<span class="eb">Audit MATSAFE · ' + esc(club.name || '') + '</span><h1>Rapport envoyé</h1>'
+      + '<p class="lead">Merci. MATSAFE a bien reçu votre rapport.</p>'
       + '<div class="stats"><div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div></div>'
       + (c.na ? '<p class="meta">' + c.na + ' exigence' + (c.na > 1 ? 's' : '') + ' non applicable' + (c.na > 1 ? 's' : '') + '</p>' : '')
       + (v ? '<p class="meta">Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(v[1]) + '</b></p>' : '')

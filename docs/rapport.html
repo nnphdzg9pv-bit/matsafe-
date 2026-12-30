@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2F0EC">
-<title>MatSafe · Rapport d'audit</title>
+<title>MATSAFE · Rapport d'audit</title>
 <link rel="stylesheet" href="ms-ui.css">
 </head>
 <body>
@@ -65,14 +65,14 @@
 
   function render(){
     var c = R.club || {}, A = R.answers || {}, REF = R.ref || {}, KEYS = Object.keys(REF).sort();
-    document.title = 'MatSafe · Rapport d\u2019audit · ' + (c.name || '');
+    document.title = 'MATSAFE · Rapport d\u2019audit · ' + (c.name || '');
     var n = { ok:0, fix:0, ko:0, na:0 }; KEYS.forEach(function(k){ if(A[k] && n[A[k].s] != null) n[A[k].s]++; });
     var D = A._data || null;
-    // Chiffres de l'app MatSafe figés à l'envoi du rapport (exigences 14 et 16).
+    // Chiffres de l'app MATSAFE figés à l'envoi du rapport (exigences 14 et 16).
     var dataLine = function(k){
       if(!D) return '';
-      if(k === '14') return 'Dans l\u2019app MatSafe, 30 derniers jours : ' + D.cleanings30 + ' nettoyage' + (D.cleanings30 > 1 ? 's' : '') + ' validé' + (D.cleanings30 > 1 ? 's' : '') + (D.lastCleaning ? ', dernier le ' + frDate(D.lastCleaning) : '') + '.';
-      if(k === '16') return 'Dans l\u2019app MatSafe, 30 derniers jours : ' + D.sig30 + ' signalement' + (D.sig30 > 1 ? 's' : '') + ' reçu' + (D.sig30 > 1 ? 's' : '') + ', ' + D.sigResolved + ' traité' + (D.sigResolved > 1 ? 's' : '') + '.';
+      if(k === '14') return 'Dans l\u2019app MATSAFE, 30 derniers jours : ' + D.cleanings30 + ' nettoyage' + (D.cleanings30 > 1 ? 's' : '') + ' validé' + (D.cleanings30 > 1 ? 's' : '') + (D.lastCleaning ? ', dernier le ' + frDate(D.lastCleaning) : '') + '.';
+      if(k === '16') return 'Dans l\u2019app MATSAFE, 30 derniers jours : ' + D.sig30 + ' signalement' + (D.sig30 > 1 ? 's' : '') + ' reçu' + (D.sig30 > 1 ? 's' : '') + ', ' + D.sigResolved + ' traité' + (D.sigResolved > 1 ? 's' : '') + '.';
       return '';
     };
     var thumbs = function(a){
