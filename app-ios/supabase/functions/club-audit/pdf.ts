@@ -288,8 +288,13 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   if (obs.length) { heading("Observations", 80); for (const k of obs) await item(k, A[k].s === "na"); y -= 4; }
 
   // ---- Signatures ----
-  heading("Signatures", 122);
-  const colW = (CW - 20) / 2, boxH = 112, top = y;
+  // Cadres plus bas quand le gérant n'a pas signé : les signatures tiennent plus souvent sur la page en cours.
+  const S = A._s;
+  let sig: PDFImage | null = null;
+  if (S?.path && a.photos[S.path]) { try { sig = await pdf.embedPng(a.photos[S.path]); } catch (_) { sig = null; } }
+  const boxH = sig ? 112 : 66;
+  heading("Signatures", boxH + 10);
+  const colW = (CW - 20) / 2, top = y;
   const box = (x: number, title: string, lines: string[], sig?: PDFImage | null) => {
     page.drawRectangle({ x, y: top - boxH, width: colW, height: boxH, borderColor: LINE, borderWidth: 0.8 });
     let yy = top - 20;
@@ -301,9 +306,6 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
       page.drawImage(sig, { x: x + 14, y: top - boxH + 12, width: sw, height: Math.min(h2, sh) });
     }
   };
-  const S = A._s;
-  let sig: PDFImage | null = null;
-  if (S?.path && a.photos[S.path]) { try { sig = await pdf.embedPng(a.photos[S.path]); } catch (_) { sig = null; } }
   box(ML, "Auditeur", [doc.auditor || "—", doc.submitted_at ? `Transmis le ${frDate(doc.submitted_at)} à ${hm(doc.submitted_at)}` : ""]);
   box(ML + colW + 20, "Gérant ou personne rencontrée", sig ? [S.name || "—", S.at ? `Signé le ${frDate(S.at)} à ${hm(S.at)}` : ""] : ["Non signé"], sig);
   y = top - boxH - 14;
