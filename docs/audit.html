@@ -180,13 +180,12 @@
         b.addEventListener('click', function(){
           var s = b.getAttribute('data-s'); A[k] = A[k] || { photos:[] };
           A[k].s = s; paintItem(k); paintVerdict(); changed();
-          if(s === 'fix' || s === 'ko'){ var t = el.querySelector('textarea'); if(!t.value) setTimeout(function(){ t.focus(); }, 60); }
         });
       });
       var ta = el.querySelector('textarea');
       ta.value = (A[k] && A[k].note) || '';
       ta.addEventListener('input', function(){ OPEN[k] = true; A[k] = A[k] || { photos:[] }; A[k].note = ta.value; changed(); });
-      el.querySelector('[data-addnote]').addEventListener('click', function(){ OPEN[k] = true; paintItem(k); setTimeout(function(){ ta.focus(); }, 60); });
+      el.querySelector('[data-addnote]').addEventListener('click', function(){ OPEN[k] = true; paintItem(k); ta.focus(); });
       var gb = el.querySelector('[data-guide]');
       if(gb) gb.addEventListener('click', function(){ var g = el.querySelector('.gt'); g.classList.toggle('hide'); gb.classList.toggle('on', !g.classList.contains('hide')); });
       var fi = el.querySelector('input[type=file]');
@@ -211,9 +210,13 @@
     var el = $('i' + k), a = A[k] || {};
     el.querySelectorAll('.chip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-s') === a.s); });
     // Remarque obligatoire (et photos) en cas d'écart ; note facultative sinon, ouverte par « Ajouter une note ».
-    var gap = a.s === 'fix' || a.s === 'ko', showNote = !!a.s || !!(a.note || '').trim() || !!OPEN[k] || ((a.photos || []).length > 0);
-    el.querySelector('.more').classList.toggle('hide', !showNote);
-    el.querySelector('[data-addnote]').classList.toggle('hide', showNote);
+    var gap = a.s === 'fix' || a.s === 'ko', showNote = gap || a.s === 'na' || !!(a.note || '').trim() || !!OPEN[k];
+    var showMore = showNote || !!a.s || ((a.photos || []).length > 0);
+    el.querySelector('.more').classList.toggle('hide', !showMore);
+    el.querySelector('textarea').classList.toggle('hide', !showNote);
+    var nb = el.querySelector('[data-addnote]');
+    nb.classList.toggle('hide', showNote);
+    nb.lastChild.nodeValue = a.s ? 'Ajouter une note' : 'Note ou photo';
     el.querySelector('textarea').placeholder = gap ? 'Ce qui doit être corrigé (obligatoire)' : a.s === 'na' ? 'Pourquoi elle ne s\u2019applique pas (facultatif)' : 'Note (facultatif)';
     var ph = el.querySelector('.ph');
     ph.innerHTML = (a.photos || []).map(function(p, i){
@@ -231,7 +234,9 @@
       b.addEventListener('click', function(){ var id = +b.getAttribute('data-pend'); PEND = PEND.filter(function(x){ return x.id !== id; }); paintItem(k); });
     });
     el.querySelector('[data-photo]').classList.toggle('hide', photoCount(k) >= 6);
-    el.querySelector('.req').classList.toggle('hide', !needsPhoto(k));
+    var rq = el.querySelector('.req');
+    rq.textContent = needsNote(k) ? 'Remarque obligatoire : décrivez ce qui doit être corrigé.' : 'Photo fortement recommandée.';
+    rq.classList.toggle('hide', !needsNote(k) && !needsPhoto(k));
     if($('pg')) progress();
   }
   function photoCount(k){ return ((A[k] && A[k].photos) || []).length + PEND.filter(function(x){ return x.k === k; }).length; }
@@ -274,7 +279,7 @@
   }
   function next(){
     var gap = firstGap();
-    if(gap){ go($('i' + gap)); if(A[gap] && A[gap].s && needsNote(gap)){ var t = $('i' + gap).querySelector('textarea'); setTimeout(function(){ t.focus(); }, 350); } return; }
+    if(gap){ go($('i' + gap)); return; }
     if(!verdict){ go($('vcard')); return; }
     var c = { ok:0, fix:0, ko:0, na:0 }; KEYS.forEach(function(k){ c[A[k].s]++; });
     $('sStats').innerHTML = '<div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div>';
@@ -330,8 +335,12 @@
   window.addEventListener('pagehide', flush);
   // Pendant la saisie, la barre du bas se cache : sur iPhone elle remonte avec le clavier et masquerait le champ.
   var typingT = null;
-  document.addEventListener('focusin', function(e){ if(e.target && e.target.matches && e.target.matches('textarea, input')){ clearTimeout(typingT); document.body.classList.add('typing'); } });
-  document.addEventListener('focusout', function(){ clearTimeout(typingT); typingT = setTimeout(function(){ document.body.classList.remove('typing'); }, 150); });
+  function kbOpen(){ var v = window.visualViewport; return !!v && v.height < window.innerHeight - 120; }
+  function field(){ var a = document.activeElement; return !!(a && a.matches && a.matches('textarea, input')); }
+  function syncTyping(){ document.body.classList.toggle('typing', field() && kbOpen()); }
+  document.addEventListener('focusin', function(){ clearTimeout(typingT); typingT = setTimeout(syncTyping, 300); });
+  document.addEventListener('focusout', function(){ clearTimeout(typingT); typingT = setTimeout(syncTyping, 150); });
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', syncTyping);
   window.addEventListener('online', function(){ if(ready && dirty) queue(0); retryPhotos(); });
 
   /* ---------- Photos : réduites sur le téléphone, renvoyées tant qu'elles ne sont pas arrivées ---------- */
