@@ -34,7 +34,7 @@
   var FN = 'https://enhyrejspgjywnqgmoth.supabase.co/functions/v1/club-audit';
   var Q = new URLSearchParams(location.search), d = Q.get('d') || '', rk = Q.get('r') || '', autoPdf = Q.get('pdf') === '1';
   var $ = function(id){ return document.getElementById(id); };
-  var STATES = { ok:'Conforme', fix:'À corriger', ko:'Non conforme' };
+  var STATES = { ok:'Conforme', fix:'À corriger', ko:'Non conforme', na:'Non applicable' };
   var VERDICTS = { ok:'Label recommandé', fix:'Corrections avant le label', ko:'Label déconseillé' };
   var DONE = { label:'Label attribué', corrections:'Corrections demandées', refus:'Label refusé' };
   var R = null, pick = null;
@@ -66,8 +66,30 @@
   function render(){
     var c = R.club || {}, A = R.answers || {}, REF = R.ref || {}, KEYS = Object.keys(REF).sort();
     document.title = 'MatSafe · Rapport d\u2019audit · ' + (c.name || '');
-    var n = { ok:0, fix:0, ko:0 }; KEYS.forEach(function(k){ if(A[k] && n[A[k].s] != null) n[A[k].s]++; });
-    var gaps = KEYS.filter(function(k){ return A[k] && A[k].s && A[k].s !== 'ok'; })
+    var n = { ok:0, fix:0, ko:0, na:0 }; KEYS.forEach(function(k){ if(A[k] && n[A[k].s] != null) n[A[k].s]++; });
+    var D = A._data || null;
+    // Chiffres de l'app MatSafe figés à l'envoi du rapport (exigences 14 et 16).
+    var dataLine = function(k){
+      if(!D) return '';
+      if(k === '14') return 'Dans l\u2019app MatSafe, 30 derniers jours : ' + D.cleanings30 + ' nettoyage' + (D.cleanings30 > 1 ? 's' : '') + ' validé' + (D.cleanings30 > 1 ? 's' : '') + (D.lastCleaning ? ', dernier le ' + frDate(D.lastCleaning) : '') + '.';
+      if(k === '16') return 'Dans l\u2019app MatSafe, 30 derniers jours : ' + D.sig30 + ' signalement' + (D.sig30 > 1 ? 's' : '') + ' reçu' + (D.sig30 > 1 ? 's' : '') + ', ' + D.sigResolved + ' traité' + (D.sigResolved > 1 ? 's' : '') + '.';
+      return '';
+    };
+    var thumbs = function(a){
+      var urls = a.urls || [];
+      return (a.photos || []).length ? '<div class="ph" style="margin-bottom:0">' + a.photos.map(function(p, i){
+        var u = urls[i];
+        return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo"></a>' : '<span class="ni">Photo</span>') + '</figure>';
+      }).join('') + '</div>' : '';
+    };
+    var compact = function(keys){
+      return '<div class="card"><ul class="list">' + keys.map(function(k){
+        var nt = (A[k].note || '').trim(), dl = dataLine(k);
+        return '<li><span class="n"><i class="dot ' + esc(REF[k][0]) + '"></i>' + esc(k) + '</span><span class="t">' + esc(REF[k][1])
+          + (nt ? '<span class="nn">' + esc(nt) + '</span>' : '') + (dl ? '<span class="nn">' + esc(dl) + '</span>' : '') + thumbs(A[k]) + '</span></li>';
+      }).join('') + '</ul></div>';
+    };
+    var gaps = KEYS.filter(function(k){ return A[k] && (A[k].s === 'fix' || A[k].s === 'ko'); })
       .sort(function(x, y){ return (A[x].s === 'ko' ? 0 : 1) - (A[y].s === 'ko' ? 0 : 1) || (x < y ? -1 : 1); });
     var oks = KEYS.filter(function(k){ return A[k] && A[k].s === 'ok'; });
 
@@ -75,7 +97,9 @@
       + '<h1>' + esc(c.name || 'Salle') + '</h1>'
       + '<p class="lead">' + esc([c.address, [c.postal, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')) + '</p>'
       + '<p class="meta">' + (R.submitted_at ? 'Audit du ' + esc(frDate(R.submitted_at)) : 'Audit en cours') + (R.auditor ? ' · ' + esc(R.auditor) : '') + '</p>'
+      + (A._p && A._p.note ? '<p class="meta" style="margin-top:2px">Personne rencontrée : ' + esc(A._p.note) + '</p>' : '')
       + '<div class="stats"><div class="stat"><b>' + n.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + n.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + n.ko + '</b><span>Non conformes</span></div></div>'
+      + (n.na ? '<p class="meta">' + n.na + ' exigence' + (n.na > 1 ? 's' : '') + ' non applicable' + (n.na > 1 ? 's' : '') + '</p>' : '')
       + (R.submitted_at ? '<button class="pbtn noprint" type="button" id="pdf" style="margin-top:16px">' + ICON_PDF + 'Compte rendu en PDF</button><p class="err" id="pdfErr"></p>' : '');
     if($('pdf')) $('pdf').onclick = function(){ openPdf(false); };
 
@@ -93,20 +117,14 @@
           + '<div class="it-n"><i class="dot ' + esc(r[0]) + '"></i>' + esc(k) + '<span class="tag' + (a.s === 'ko' ? ' ko' : '') + '">' + STATES[a.s] + '</span></div>'
           + '<p class="it-t">' + esc(r[1]) + '</p>'
           + (a.note ? '<p class="note">' + esc(a.note) + '</p>' : '<p class="note" style="color:var(--muted)">Pas de remarque.</p>')
-          + ((a.photos || []).length ? '<div class="ph" style="margin-bottom:0">' + a.photos.map(function(p, i){
-              var u = urls[i];
-              return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo"></a>' : '<span class="ni">Photo</span>') + '</figure>';
-            }).join('') + '</div>' : '')
+          + (dataLine(k) ? '<p class="note" style="color:var(--ink2);font-size:13.5px;margin-top:8px">' + esc(dataLine(k)) + '</p>' : '')
+          + thumbs(a)
           + '</div>';
       });
     }
-    if(oks.length){
-      h += '<div class="sec">Conformes<b>' + oks.length + '</b></div>';
-      h += '<div class="card"><ul class="list">' + oks.map(function(k){
-        var nt = (A[k].note || '').trim();
-        return '<li><span class="n"><i class="dot ' + esc(REF[k][0]) + '"></i>' + esc(k) + '</span><span class="t">' + esc(REF[k][1]) + (nt ? '<span class="nn">' + esc(nt) + '</span>' : '') + '</span></li>';
-      }).join('') + '</ul></div>';
-    }
+    if(oks.length){ h += '<div class="sec">Conformes<b>' + oks.length + '</b></div>' + compact(oks); }
+    var nas = KEYS.filter(function(k){ return A[k] && A[k].s === 'na'; });
+    if(nas.length){ h += '<div class="sec">Non applicables<b>' + nas.length + '</b></div>' + compact(nas); }
 
     h += '<div class="sec">Décision</div><div class="card" id="dec"></div>';
     $('body').innerHTML = h;

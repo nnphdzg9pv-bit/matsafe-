@@ -28,7 +28,7 @@
   <span class="eb">Audit MatSafe</span>
   <h2>Envoyer le rapport ?</h2>
   <div class="stats" id="sStats"></div>
-  <p class="meta" id="sVerdict"></p>
+  <div class="meta" id="sVerdict"></div>
   <p class="lead" style="margin-top:12px">Le rapport est envoyé à MatSafe. Il ne pourra plus être modifié.</p>
   <button class="btn" id="sGo" type="button">Envoyer le rapport</button>
   <button class="btn soft" id="sBack" type="button">Revenir à l'audit</button>
@@ -41,7 +41,10 @@
   var FN = 'https://enhyrejspgjywnqgmoth.supabase.co/functions/v1/club-audit';
   var tk = new URLSearchParams(location.search).get('t') || '';
   var KEY = 'ms-audit-' + tk.slice(0, 16);
-  var STATES = [['ok','Conforme'],['fix','À corriger'],['ko','Non conforme']];
+  var STATES = [['ok','Conforme'],['fix','À corriger'],['ko','Non conforme']], NA_LABEL = 'Non applicable';
+  // Comment vérifier chaque exigence : ce que l'auditrice regarde ou demande sur place.
+  var GUIDE = {"01": "Regarder les points d’eau (savon, moyen de séchage) et chercher le gel hydroalcoolique à plusieurs endroits du club.", "02": "Demander comment et quand le tatami est nettoyé puis désinfecté, et regarder son état au moment de la visite.", "03": "Demander à un coach la conduite à tenir face au sang : les étapes et leur ordre doivent correspondre à l’exigence.", "04": "Lire l’étiquette du produit utilisé (bactéricide, fongicide, virucide) et demander la dilution et le temps de pause appliqués.", "05": "Vérifier que la serpillière, la raclette et le seau du tatami sont identifiés et rangés à part.", "06": "Demander comment le club réagit face à une plaie, une lésion cutanée suspecte, de la fièvre ou une fatigue inhabituelle.", "07": "Interroger un ou deux coachs : savent-ils réagir face au sang, à une lésion suspecte et à une surface souillée ?", "08": "Regarder les douches et les sanitaires : propreté, calcaire, zones humides séchées.", "09": "Regarder les sols, les bancs et les casiers, et demander à quelle fréquence ils sont nettoyés.", "10": "Regarder les gants et les protections prêtés (propres, mis à sécher) et l’état des sacs de frappe. Non applicable si le club ne prête pas de matériel.", "11": "Parcourir le tatami : aucune zone déchirée ou fissurée ne doit rester en usage.", "12": "Demander comment la salle est aérée pendant et après les séances, et si le tatami sèche après le nettoyage.", "13": "Demander qui est le référent hygiène et vérifier qu’il connaît le protocole.", "14": "Comparer les chiffres de l’app MatSafe ci-dessous avec le rythme des cours de la salle.", "15": "Vérifier que les règles d’hygiène des pratiquants sont affichées et lisibles.", "16": "Regarder les chiffres de l’app MatSafe ci-dessous et demander comment les signalements sont traités.", "17": "Regarder l’entrée, les circulations et les poubelles."};
+  var DATA = null;                              // chiffres de l'app MatSafe (exigences 14 et 16)
   var VERDICTS = [['ok','Label recommandé'],['fix','Corrections avant le label'],['ko','Label déconseillé']];
   var $ = function(id){ return document.getElementById(id); };
   var REF = {}, KEYS = [], A = {}, URLS = {}, OPEN = {}, verdict = null, auditor = '', club = {};
@@ -64,7 +67,7 @@
   /* ---------- Copie sur le téléphone : tout l'audit, à chaque changement ---------- */
   function store(){
     if(sent) return;
-    try{ localStorage.setItem(KEY, JSON.stringify({ v:2, pending:dirty, answers:A, urls:URLS, verdict:verdict, auditor:auditor, club:club, ref:REF, at:Date.now() })); }catch(_){ }
+    try{ localStorage.setItem(KEY, JSON.stringify({ v:2, pending:dirty, answers:A, urls:URLS, verdict:verdict, auditor:auditor, club:club, ref:REF, data:DATA, at:Date.now() })); }catch(_){ }
   }
   function readLocal(){ try{ return JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(_){ return null; } }
   function norm(x){ return { s:x.s, note:x.note || '', photos:(x.photos || []).slice() }; }
@@ -78,8 +81,10 @@
       var s = A[k];
       if(!s || !s.s || (L.pending && !same(s, l))){ A[k] = norm(l); changed = true; }
     });
-    var lc = (la._c && la._c.note) || '', sc = (A._c && A._c.note) || '';
-    if(lc !== sc && (L.pending || !sc)){ A._c = { note: lc }; changed = true; }
+    ['_c', '_p'].forEach(function(f){
+      var lv = (la[f] && la[f].note) || '', sv = (A[f] && A[f].note) || '';
+      if(lv !== sv && (L.pending || !sv)){ A[f] = { note: lv }; changed = true; }
+    });
     if(L.pending && L.auditor != null && L.auditor !== auditor){ auditor = L.auditor; changed = true; }
     if(L.verdict && L.verdict !== verdict && (L.pending || !verdict)){ verdict = L.verdict; changed = true; }
     if(L.urls) Object.keys(L.urls).forEach(function(p){ if(!URLS[p]) URLS[p] = L.urls[p]; });
@@ -98,7 +103,8 @@
     var S = r.answers || {};
     KEYS.forEach(function(k){ var x = S[k]; if(!x || !x.s) return; A[k] = norm(x); (x.photos || []).forEach(function(p, i){ if(x.urls && x.urls[i]) URLS[p] = x.urls[i]; }); });
     if(S._c && S._c.note) A._c = { note: S._c.note };
-    auditor = r.auditor || ''; verdict = r.verdict || null;
+    auditor = r.auditor || ''; verdict = r.verdict || null; DATA = r.data || null;
+    if(S._p && S._p.note) A._p = { note: S._p.note };
     if(r.submitted_at){ try{ localStorage.removeItem(KEY); }catch(_){ } done(r.submitted_at); return; }
     if(L0 && L0.answers && mergeLocal(L0)) dirty = true;
     start();
@@ -107,7 +113,7 @@
     // Pas de réseau ou serveur indisponible : on reprend la copie du téléphone.
     if(L0 && L0.ref && L0.answers){
       REF = L0.ref; KEYS = Object.keys(REF).sort(); club = L0.club || {};
-      A = L0.answers || {}; URLS = L0.urls || {}; verdict = L0.verdict || null; auditor = L0.auditor || '';
+      A = L0.answers || {}; URLS = L0.urls || {}; verdict = L0.verdict || null; auditor = L0.auditor || ''; DATA = L0.data || null;
       dirty = !!L0.pending;
       start(); status('off'); queue(8000);
       return;
@@ -128,10 +134,12 @@
     $('head').insertAdjacentHTML('beforeend',
         '<p class="lead" style="margin-top:12px">Pour chaque exigence, indiquez Conforme, À corriger ou Non conforme. En cas d\u2019écart, ajoutez une remarque et, si utile, une photo. Tout est enregistré au fur et à mesure.</p>'
       + '<label class="field"><span>Auditeur</span><input class="inp" id="aud" autocomplete="name" placeholder="Prénom Nom" value="' + esc(auditor) + '"></label>'
+      + '<label class="field"><span>Personne rencontrée</span><input class="inp" id="met" autocomplete="off" placeholder="Nom et fonction (ex. : Simon, gérant)" value="' + esc((A._p && A._p.note) || '') + '"></label>'
       + '<p class="meta">Audit du ' + esc(frDate()) + '</p>'
       + '<div class="prog"><div class="tr"><i id="pg"></i></div><span id="pgT"></span></div>'
       + '<p class="saved" id="saved"></p>');
     $('aud').addEventListener('input', function(){ auditor = this.value; changed(); });
+    $('met').addEventListener('input', function(){ A._p = { note: this.value }; changed(); });
 
     var html = '';
     KEYS.forEach(function(k){
@@ -140,8 +148,11 @@
         + '<div class="it-n"><i class="dot ' + esc(r[0]) + '"></i>' + esc(k) + '</div>'
         + '<p class="it-t">' + esc(r[1]) + '</p>'
         + '<p class="it-d">' + esc(r[2]) + '</p>'
+        + (GUIDE[k] ? '<button class="gd" type="button" data-guide>Comment vérifier</button><p class="gt hide">' + esc(GUIDE[k]) + '</p>' : '')
+        + dataBox(k)
         + '<div class="seg">' + STATES.map(function(s){ return '<button class="chip" type="button" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>'
-        + '<button class="pbtn nb" type="button" data-addnote><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Ajouter une note</button>'
+        + '<div class="row2"><button class="chip na" type="button" data-s="na">' + NA_LABEL + '</button>'
+        + '<button class="pbtn nb" type="button" data-addnote><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Note ou photo</button></div>'
         + '<div class="more hide">'
         +   '<textarea class="inp" rows="3"></textarea>'
         +   '<div class="phb">'
@@ -157,6 +168,7 @@
       + '<span class="eb">Avis de l\u2019auditeur</span>'
       + '<h2>Votre conclusion</h2>'
       + '<div class="opts" id="vopts">' + VERDICTS.map(function(v){ return '<button class="opt" type="button" data-v="' + v[0] + '"><i></i>' + v[1] + '</button>'; }).join('') + '</div>'
+      + '<p class="alert hide" id="valert"></p>'
       + '<label class="field"><span>Commentaire général</span><textarea class="inp" id="gc" rows="3" placeholder="Facultatif"></textarea></label>'
       + '</div>';
     $('body').innerHTML = html;
@@ -166,14 +178,16 @@
       el.querySelectorAll('.chip').forEach(function(b){
         b.addEventListener('click', function(){
           var s = b.getAttribute('data-s'); A[k] = A[k] || { photos:[] };
-          A[k].s = s; paintItem(k); changed();
-          if(s !== 'ok'){ var t = el.querySelector('textarea'); if(!t.value) setTimeout(function(){ t.focus(); }, 60); }
+          A[k].s = s; paintItem(k); paintVerdict(); changed();
+          if(s === 'fix' || s === 'ko'){ var t = el.querySelector('textarea'); if(!t.value) setTimeout(function(){ t.focus(); }, 60); }
         });
       });
       var ta = el.querySelector('textarea');
       ta.value = (A[k] && A[k].note) || '';
       ta.addEventListener('input', function(){ OPEN[k] = true; A[k] = A[k] || { photos:[] }; A[k].note = ta.value; changed(); });
       el.querySelector('[data-addnote]').addEventListener('click', function(){ OPEN[k] = true; paintItem(k); setTimeout(function(){ ta.focus(); }, 60); });
+      var gb = el.querySelector('[data-guide]');
+      if(gb) gb.addEventListener('click', function(){ var g = el.querySelector('.gt'); g.classList.toggle('hide'); gb.classList.toggle('on', !g.classList.contains('hide')); });
       var fi = el.querySelector('input[type=file]');
       el.querySelector('[data-photo]').addEventListener('click', function(){ fi.click(); });
       fi.addEventListener('change', function(){ var fs = Array.prototype.slice.call(fi.files || []); fi.value = ''; fs.forEach(function(f){ addPhoto(k, f); }); });
@@ -196,11 +210,10 @@
     var el = $('i' + k), a = A[k] || {};
     el.querySelectorAll('.chip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-s') === a.s); });
     // Remarque obligatoire (et photos) en cas d'écart ; note facultative sinon, ouverte par « Ajouter une note ».
-    var gap = !!a.s && a.s !== 'ok', showNote = gap || !!(a.note || '').trim() || !!OPEN[k];
+    var gap = a.s === 'fix' || a.s === 'ko', showNote = gap || a.s === 'na' || !!(a.note || '').trim() || !!OPEN[k] || ((a.photos || []).length > 0);
     el.querySelector('.more').classList.toggle('hide', !showNote);
     el.querySelector('[data-addnote]').classList.toggle('hide', showNote);
-    el.querySelector('.phb').classList.toggle('hide', !gap);
-    el.querySelector('textarea').placeholder = gap ? 'Ce qui doit être corrigé (obligatoire)' : 'Note (facultatif)';
+    el.querySelector('textarea').placeholder = gap ? 'Ce qui doit être corrigé (obligatoire)' : a.s === 'na' ? 'Pourquoi elle ne s\u2019applique pas (facultatif)' : 'Note (facultatif)';
     var ph = el.querySelector('.ph');
     ph.innerHTML = (a.photos || []).map(function(p, i){
       var u = URLS[p];
@@ -219,9 +232,24 @@
     el.querySelector('[data-photo]').classList.toggle('hide', photoCount(k) >= 6);
   }
   function photoCount(k){ return ((A[k] && A[k].photos) || []).length + PEND.filter(function(x){ return x.k === k; }).length; }
-  function paintVerdict(){ $('vopts').querySelectorAll('.opt').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === verdict); }); }
+  function paintVerdict(){
+    $('vopts').querySelectorAll('.opt').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === verdict); });
+    var al = $('valert'); if(al){ al.textContent = alertText(); al.classList.toggle('hide', !al.textContent); }
+  }
 
-  function needsNote(k){ var a = A[k]; return a && a.s && a.s !== 'ok' && !(a.note || '').trim(); }
+  function needsNote(k){ var a = A[k]; return a && (a.s === 'fix' || a.s === 'ko') && !(a.note || '').trim(); }
+  // Chiffres de l'app MatSafe affichés sous les exigences 14 et 16 (30 derniers jours).
+  function frShort(iso){ try{ return new Date(iso).toLocaleDateString('fr-FR', { day:'numeric', month:'long' }); }catch(_){ return ''; } }
+  function dataBox(k){
+    if(!DATA || (k !== '14' && k !== '16')) return '';
+    var t = k === '14'
+      ? DATA.cleanings30 + ' nettoyage' + (DATA.cleanings30 > 1 ? 's' : '') + ' validé' + (DATA.cleanings30 > 1 ? 's' : '') + (DATA.lastCleaning ? ', dernier le ' + frShort(DATA.lastCleaning) : '')
+      : DATA.sig30 + ' signalement' + (DATA.sig30 > 1 ? 's' : '') + ' reçu' + (DATA.sig30 > 1 ? 's' : '') + ', ' + DATA.sigResolved + ' traité' + (DATA.sigResolved > 1 ? 's' : '');
+    return '<div class="dbx"><span>Dans l\u2019app MatSafe · 30 derniers jours</span><b>' + esc(t) + '</b></div>';
+  }
+  // Alerte : une exigence rouge non conforme alors que l'avis recommande le label.
+  function redKo(){ return KEYS.filter(function(k){ return REF[k][0] === 'r' && A[k] && A[k].s === 'ko'; }); }
+  function alertText(){ var r = redKo(); return (verdict === 'ok' && r.length) ? 'Exigence rouge non conforme (' + r.join(', ') + ') alors que l\u2019avis recommande le label. Vérifiez votre conclusion.' : ''; }
   function firstGap(){ for(var i = 0; i < KEYS.length; i++){ var k = KEYS[i]; if(!A[k] || !A[k].s || needsNote(k)) return k; } return null; }
   function answered(){ return KEYS.filter(function(k){ return A[k] && A[k].s; }).length; }
   function progress(){
@@ -243,9 +271,13 @@
     var gap = firstGap();
     if(gap){ go($('i' + gap)); if(A[gap] && A[gap].s){ var t = $('i' + gap).querySelector('textarea'); setTimeout(function(){ t.focus(); }, 350); } return; }
     if(!verdict){ go($('vcard')); return; }
-    var c = { ok:0, fix:0, ko:0 }; KEYS.forEach(function(k){ c[A[k].s]++; });
+    var c = { ok:0, fix:0, ko:0, na:0 }; KEYS.forEach(function(k){ c[A[k].s]++; });
     $('sStats').innerHTML = '<div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div>';
-    $('sVerdict').innerHTML = 'Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(VERDICTS.filter(function(v){ return v[0] === verdict; })[0][1]) + '</b>';
+    var gaps = KEYS.filter(function(k){ return A[k].s === 'ko' || A[k].s === 'fix'; }).sort(function(x, y){ return (A[x].s === 'ko' ? 0 : 1) - (A[y].s === 'ko' ? 0 : 1); });
+    $('sVerdict').innerHTML = (gaps.length ? '<ul class="glist">' + gaps.map(function(k){ return '<li><i class="dot ' + esc(REF[k][0]) + '"></i><b>' + esc(k) + '</b><span>' + esc(REF[k][1]) + '</span><em>' + (A[k].s === 'ko' ? 'Non conforme' : 'À corriger') + '</em></li>'; }).join('') + '</ul>' : '')
+      + (c.na ? '<span style="display:block;margin-bottom:6px">' + c.na + ' exigence' + (c.na > 1 ? 's' : '') + ' non applicable' + (c.na > 1 ? 's' : '') + '</span>' : '')
+      + 'Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(VERDICTS.filter(function(v){ return v[0] === verdict; })[0][1]) + '</b>'
+      + (alertText() ? '<span class="alert" style="display:block;margin-top:10px">' + esc(alertText()) + '</span>' : '');
     $('sErr').textContent = ''; $('sGo').disabled = false; $('sGo').textContent = 'Envoyer le rapport';
     $('sheet').classList.remove('hide');
   }
@@ -255,6 +287,7 @@
     var out = {};
     KEYS.forEach(function(k){ var a = A[k]; if(a && a.s) out[k] = { s:a.s, note:a.note || '', photos:a.photos || [] }; });
     out._c = { note: (A._c && A._c.note) || '' };
+    out._p = { note: (A._p && A._p.note) || '' };
     return out;
   }
   // ok = tout est sur le serveur ; wait = envoi en cours ; off = gardé sur le téléphone, renvoyé dès que possible.
@@ -352,11 +385,12 @@
   function done(at){
     sent = true;
     $('wrap').classList.remove('has-bar'); $('bar').classList.add('hide');
-    var c = { ok:0, fix:0, ko:0 }; Object.keys(REF).forEach(function(k){ if(A[k] && c[A[k].s] != null) c[A[k].s]++; });
+    var c = { ok:0, fix:0, ko:0, na:0 }; Object.keys(REF).forEach(function(k){ if(A[k] && c[A[k].s] != null) c[A[k].s]++; });
     var v = VERDICTS.filter(function(x){ return x[0] === verdict; })[0];
     $('head').innerHTML = '<span class="eb">Audit MatSafe · ' + esc(club.name || '') + '</span><h1>Rapport envoyé</h1>'
       + '<p class="lead">Merci. MatSafe a bien reçu votre rapport.</p>'
       + '<div class="stats"><div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div></div>'
+      + (c.na ? '<p class="meta">' + c.na + ' exigence' + (c.na > 1 ? 's' : '') + ' non applicable' + (c.na > 1 ? 's' : '') + '</p>' : '')
       + (v ? '<p class="meta">Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(v[1]) + '</b></p>' : '')
       + '<p class="meta">Envoyé le ' + esc(frDate(at, true)) + '</p>';
     $('body').innerHTML = '';
