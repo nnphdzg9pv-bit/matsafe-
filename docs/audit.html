@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2F0EC">
 <title>MATSAFE · Audit</title>
-<link rel="stylesheet" href="ms-ui.css">
+<link rel="stylesheet" href="ms-ui.css?v=20261230b">
 </head>
 <body>
 <div class="wrap" id="wrap">
@@ -60,7 +60,7 @@
   function frDate(iso, withTime){
     var d = iso ? new Date(iso) : new Date();
     var s = d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
-    return withTime ? s + ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }) : s;
+    return withTime ? s + ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }).replace(':', ' h ') : s;
   }
   function hhmm(){ return new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }); }
 
@@ -411,7 +411,10 @@
       hint.classList.toggle('hide', !!SIG.data);
     }
     function pt(e){ var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-    cv.addEventListener('pointerdown', function(e){ e.preventDefault(); drawing = true; last = pt(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){ } hint.classList.add('hide');
+    // La zone a pu changer de taille depuis son préparation (feuille de style arrivée après, rotation) : on la recale avant de dessiner.
+    function fit(){ var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); if(cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) size(); }
+    if(window.ResizeObserver) new ResizeObserver(function(){ if(!drawing) fit(); }).observe(cv);
+    cv.addEventListener('pointerdown', function(e){ e.preventDefault(); fit(); drawing = true; last = pt(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){ } hint.classList.add('hide');
       ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = '#161718'; ctx.fill(); dirtySig = true; });
     cv.addEventListener('pointermove', function(e){ if(!drawing) return; e.preventDefault(); var p = pt(e);
       ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; dirtySig = true; });
