@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2F0EC">
 <title>MATSAFE · Audit</title>
-<link rel="stylesheet" href="ms-ui.css?v=20261230c">
+<link rel="stylesheet" href="ms-ui.css?v=20261230d">
 </head>
 <body>
 <div class="wrap" id="wrap">
@@ -105,7 +105,7 @@
     if(S._c && S._c.note) A._c = { note: S._c.note };
     auditor = r.auditor || ''; verdict = r.verdict || null; DATA = r.data || null;
     if(S._p && S._p.note) A._p = { note: S._p.note };
-    if(r.submitted_at){ try{ localStorage.removeItem(KEY); }catch(_){ } done(r.submitted_at); return; }
+    if(r.submitted_at){ try{ localStorage.removeItem(KEY); }catch(_){ } dropAllPhotos(); done(r.submitted_at); return; }
     if(L0 && L0.answers && mergeLocal(L0)) dirty = true;
     start();
     if(dirty){ store(); queue(0); } else { store(); status('ok', true); }
@@ -125,7 +125,7 @@
     $('club').textContent = club.name || 'Salle';
     $('addr').textContent = [club.address, [club.postal, club.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     document.title = 'MATSAFE · Audit · ' + (club.name || '');
-    build(); ready = true;
+    build(); ready = true; restorePhotos();
   }
 
   /* ---------- Formulaire ---------- */
@@ -246,7 +246,7 @@
       b.addEventListener('click', function(){ A[k].photos.splice(+b.getAttribute('data-del'), 1); paintItem(k); changed(); });
     });
     ph.querySelectorAll('[data-pend]').forEach(function(b){
-      b.addEventListener('click', function(){ var id = +b.getAttribute('data-pend'); PEND = PEND.filter(function(x){ return x.id !== id; }); paintItem(k); });
+      b.addEventListener('click', function(){ var id = +b.getAttribute('data-pend'); PEND.filter(function(x){ return x.id === id; }).forEach(dropPhoto); PEND = PEND.filter(function(x){ return x.id !== id; }); paintItem(k); });
     });
     el.querySelector('[data-photo]').classList.toggle('hide', photoCount(k) >= 6);
     var rq = el.querySelector('.req');
@@ -378,28 +378,67 @@
   function addPhoto(k, file){
     if(photoCount(k) >= 6) return;
     var el = $('i' + k); el.querySelector('.err').textContent = '';
-    var p = { id: ++seq, k: k, data: null, state: 'up', at: Date.now() };
+    var p = { id: ++seq, k: k, cid: cid10(), data: null, state: 'up', at: Date.now() };
     PEND.push(p); paintItem(k);
-    shrink(file).then(function(d){ p.data = d; paintItem(k); sendPhoto(p); })
+    shrink(file).then(function(d){ p.data = d; paintItem(k); return keepPhoto(p); }).then(function(){ sendPhoto(p); })
       .catch(function(){ PEND = PEND.filter(function(x){ return x !== p; }); paintItem(k); el.querySelector('.err').textContent = 'Cette image ne peut pas être lue. Choisissez-en une autre.'; });
   }
   function sendPhoto(p){
     if(p.busy || PEND.indexOf(p) < 0) return;
     p.busy = true; p.state = 'up'; paintItem(p.k);
-    api({ action:'photo', item:p.k, data:p.data, at:p.at }).then(function(r){
+    api({ action:'photo', item:p.k, data:p.data, at:p.at, cid:p.cid }).then(function(r){
       p.busy = false;
       if(r && r.ok){
         var kept = PEND.indexOf(p) >= 0;             // la photo n'a pas été retirée pendant l'envoi
-        PEND = PEND.filter(function(x){ return x !== p; });
-        if(kept){ A[p.k] = A[p.k] || { s:'fix', photos:[] }; A[p.k].photos = (A[p.k].photos || []).concat(r.path); }
+        PEND = PEND.filter(function(x){ return x !== p; }); dropPhoto(p);
+        if(kept){ A[p.k] = A[p.k] || { s:'fix', photos:[] }; if((A[p.k].photos || []).indexOf(r.path) < 0) A[p.k].photos = (A[p.k].photos || []).concat(r.path); }
         if(r.url) URLS[r.path] = r.url;
         paintItem(p.k); changed(); return;
       }
-      if(r && (r.httpStatus === 400 || r.httpStatus === 409)){ PEND = PEND.filter(function(x){ return x !== p; }); paintItem(p.k); $('i' + p.k).querySelector('.err').textContent = 'Cette photo n\u2019a pas été acceptée.'; return; }
+      if(r && (r.httpStatus === 400 || r.httpStatus === 409)){ PEND = PEND.filter(function(x){ return x !== p; }); dropPhoto(p); paintItem(p.k); $('i' + p.k).querySelector('.err').textContent = 'Cette photo n\u2019a pas été acceptée.'; return; }
       throw new Error('upload');
-    }).catch(function(){ p.busy = false; p.state = 'wait'; paintItem(p.k); setTimeout(function(){ sendPhoto(p); }, 10000); });
+    }).catch(function(){ p.busy = false; p.state = 'wait'; paintItem(p.k); status('off'); setTimeout(function(){ sendPhoto(p); }, 10000); });
   }
   function retryPhotos(){ PEND.forEach(function(p){ if(p.state === 'wait' && p.data) sendPhoto(p); }); }
+
+  /* ---------- Photos pas encore arrivées : gardées dans le téléphone (IndexedDB) ----------
+     Si le téléphone plante ou si la page se ferme sans réseau, elles sont reprises et renvoyées
+     à la réouverture du lien. Le serveur reçoit le même identifiant à chaque envoi : pas de doublon. */
+  var PDB = null;
+  function cid10(){ var b = new Uint8Array(5); try{ crypto.getRandomValues(b); }catch(_){ for(var i = 0; i < 5; i++) b[i] = Math.floor(Math.random() * 256); } return Array.prototype.map.call(b, function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function pdb(){
+    if(!PDB){
+      PDB = new Promise(function(ok, ko){
+        try{
+          var rq = indexedDB.open('ms-audit-photos', 1);
+          rq.onupgradeneeded = function(){ rq.result.createObjectStore('p', { keyPath:'key' }); };
+          rq.onsuccess = function(){ ok(rq.result); };
+          rq.onerror = function(){ ko(rq.error); };
+        }catch(e){ ko(e); }
+      });
+    }
+    return PDB;
+  }
+  function pdo(mode, fn){
+    return pdb().then(function(db){ return new Promise(function(ok, ko){
+      var tx = db.transaction('p', mode), out = fn(tx.objectStore('p'));
+      tx.oncomplete = function(){ ok(out && out.result); };
+      tx.onerror = tx.onabort = function(){ ko(tx.error); };
+    }); });
+  }
+  function keepPhoto(p){ return pdo('readwrite', function(st){ st.put({ key: KEY + ':' + p.cid, a: KEY, cid: p.cid, k: p.k, data: p.data, at: p.at }); }).catch(function(){ }); }
+  function dropPhoto(p){ if(p && p.cid) pdo('readwrite', function(st){ st.delete(KEY + ':' + p.cid); }).catch(function(){ }); }
+  function keptPhotos(){ return pdo('readonly', function(st){ return st.getAll(); }).then(function(all){ return (all || []).filter(function(x){ return x.a === KEY; }); }).catch(function(){ return []; }); }
+  function dropAllPhotos(){ keptPhotos().then(function(l){ l.forEach(dropPhoto); }); }
+  function restorePhotos(){
+    keptPhotos().then(function(l){
+      l.forEach(function(x){
+        if(!REF[x.k] || !x.data || PEND.some(function(p){ return p.cid === x.cid; })) return;
+        var p = { id: ++seq, k: x.k, cid: x.cid, data: x.data, state: 'wait', at: x.at };
+        PEND.push(p); paintItem(x.k); sendPhoto(p);
+      });
+    });
+  }
 
   /* ---------- Signatures (gérant et auditeur) : dessin au doigt, gardé sur le téléphone jusqu'à l'envoi ---------- */
   function signed(){ return !!(SIG && SIG.data && SIGA && SIGA.data); }
@@ -445,7 +484,7 @@
     b.disabled = true; b.textContent = 'Envoi…'; $('sErr').textContent = '';
     clearTimeout(saveT); store();
     api({ action:'submit', answers:payload(), auditor:auditor, verdict:verdict, sign: SIG.data ? { name: SIG.name, data: SIG.data } : null, signA: SIGA.data ? { data: SIGA.data } : null }).then(function(r){
-      if(r && r.ok){ sent = true; try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-sig'); localStorage.removeItem(KEY + '-siga'); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
+      if(r && r.ok){ sent = true; dropAllPhotos(); try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-sig'); localStorage.removeItem(KEY + '-siga'); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
       if(r && r.error === 'already_submitted'){ location.reload(); return; }
       b.disabled = false; b.textContent = 'Envoyer le rapport';
       $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : r && r.error === 'unsigned' ? 'Il manque une signature (gérant ou auditeur).' : 'L\u2019envoi n\u2019a pas abouti. Vos réponses restent enregistrées : réessayez dans un instant.';
