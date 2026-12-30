@@ -191,6 +191,37 @@ function mailAudit(c: any, tok: string, email: string, name: string) {
   return url;
 }
 
+// E-mail du rapport à MatSafe : résumé, compte rendu PDF et toutes les photos en pièces jointes.
+function sendReport(db: any, au: any, c: any, link: string) {
+  const answers = au.answers || {}, auditor = au.auditor, verdict = au.verdict, now = au.submitted_at;
+  const n = counts(answers);
+  const rank: Record<string, number> = { ko: 0, fix: 1, na: 2, ok: 3 };
+  const rows = KEYS.filter((k) => answers[k] && (answers[k].s !== "ok" || answers[k].note)).sort((x, y) => rank[answers[x].s] - rank[answers[y].s]).map((k) =>
+      `<tr><td style="padding:9px 10px 9px 0;border-top:1px solid #ECECE8;vertical-align:top;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COL[REF[k][0]]}"></span>&nbsp;<span style="font-size:12px;font-weight:700;color:#9A9D97">${k}</span></td>
+       <td style="padding:9px 0;border-top:1px solid #ECECE8;font-size:14px;line-height:1.45;color:#161718"><b>${esc(cap(REF[k][1]))}</b><br><span style="color:#5C5F5B">${STATES[answers[k].s]}${answers[k].note ? " · " + br(answers[k].note) : ""}</span></td></tr>`).join("");
+  const nPh = KEYS.reduce((t, k) => t + ((answers[k]?.photos || []).length), 0);
+  const html = mail(
+      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}${answers._p ? "<br>Personne rencontrée : " + esc(answers._p.note) : ""}`)
+      + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes${n.na ? " · " + n.na + " non applicable" + (n.na > 1 ? "s" : "") : ""}</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
+      + (answers._c ? p(br(answers._c.note)) : "")
+      + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
+      + p(nPh ? `Le compte rendu complet est joint en PDF, avec les ${nPh} photo${nPh > 1 ? "s" : ""} de l'audit.` : "Le compte rendu complet est joint en PDF. Aucune photo n'a été prise pendant l'audit.")
+      + button(link, "Voir le rapport et décider"));
+  later((async () => {
+      let pdf: Uint8Array | null = null, photos: Record<string, Uint8Array> = {};
+      try { photos = await loadPhotos(db, answers); } catch (e) { console.error("photos", String(e)); }
+      try { pdf = await makePdf(db, au, c, photos); } catch (e) { console.error("pdf", String(e)); }
+      // Pièces jointes : le PDF, puis chaque photo nommée par exigence (« Exigence 03 - photo 1.jpg »), dans la limite de 18 Mo.
+      const att: { filename: string; content: Uint8Array; type?: string }[] = pdf ? [{ filename: pdfName(c, now), content: pdf }] : [];
+      let size = pdf ? pdf.length : 0;
+      for (const k of KEYS) (answers[k]?.photos || []).forEach((ph: string, i: number) => {
+        const b = photos[ph]; if (!b || size + b.length > 18e6) return;
+        size += b.length; att.push({ filename: `Exigence ${k} - photo ${i + 1}.jpg`, content: b, type: "image/jpeg" });
+      });
+      await sendMail(ADMIN_TO, `Rapport d'audit · ${c.name}`, html, att.length ? att : undefined);
+  })());
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -254,10 +285,9 @@ Deno.serve(async (req) => {
       if (error) return json({ error: "server" }, 500);
       return json({ ok: true, at: new Date().toISOString() });
     }
-    // Les 17 exigences doivent être renseignées, chacune avec au moins une photo (sauf « Non applicable »).
+    // Les 17 exigences doivent être renseignées (photos fortement recommandées, pas obligatoires).
     const missing = KEYS.filter((k) => !answers[k]);
-    const noPhoto = KEYS.filter((k) => answers[k] && answers[k].s !== "na" && !(answers[k].photos || []).length);
-    if (missing.length || noPhoto.length) return json({ error: "incomplete", missing, noPhoto }, 400);
+    if (missing.length) return json({ error: "incomplete", missing }, 400);
     const verdict = ["ok", "fix", "ko"].includes(b.verdict) ? b.verdict : null;
     if (!verdict) return json({ error: "no_verdict" }, 400);
     try { answers._data = await clubData(db, au.club_id); } catch (_) { /* chiffres facultatifs */ }
@@ -267,37 +297,12 @@ Deno.serve(async (req) => {
     if (error || !upd || !upd.length) return json({ error: "already_submitted" }, 409);
     // Salle en attente de décision (une salle déjà labellisée garde son label).
     await db.from("clubs").update({ status: "audited" }).eq("id", au.club_id).in("status", ["candidate", "preparation", "corrective_action"]);
-    const n = counts(answers);
-    const rank: Record<string, number> = { ko: 0, fix: 1, na: 2, ok: 3 };
-    const rows = KEYS.filter((k) => answers[k].s !== "ok" || answers[k].note).sort((x, y) => rank[answers[x].s] - rank[answers[y].s]).map((k) =>
-      `<tr><td style="padding:9px 10px 9px 0;border-top:1px solid #ECECE8;vertical-align:top;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COL[REF[k][0]]}"></span>&nbsp;<span style="font-size:12px;font-weight:700;color:#9A9D97">${k}</span></td>
-       <td style="padding:9px 0;border-top:1px solid #ECECE8;font-size:14px;line-height:1.45;color:#161718"><b>${esc(cap(REF[k][1]))}</b><br><span style="color:#5C5F5B">${STATES[answers[k].s]}${answers[k].note ? " · " + br(answers[k].note) : ""}</span></td></tr>`).join("");
-    const html = mail(
-      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}${answers._p ? "<br>Personne rencontrée : " + esc(answers._p.note) : ""}`)
-      + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes${n.na ? " · " + n.na + " non applicable" + (n.na > 1 ? "s" : "") : ""}</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
-      + (answers._c ? p(br(answers._c.note)) : "")
-      + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
-      + p("Le compte rendu complet est joint en PDF, avec toutes les photos de l'audit.")
-      + button(`${PAGES}/rapport.html?d=${dtok}`, "Voir le rapport et décider"));
-    const au2 = { ...au, answers, auditor, verdict, submitted_at: now };
-    later((async () => {
-      let pdf: Uint8Array | null = null, photos: Record<string, Uint8Array> = {};
-      try { photos = await loadPhotos(db, answers); } catch (e) { console.error("photos", String(e)); }
-      try { pdf = await makePdf(db, au2, c, photos); } catch (e) { console.error("pdf", String(e)); }
-      // Pièces jointes : le PDF, puis chaque photo nommée par exigence (« Exigence 03 - photo 1.jpg »), dans la limite de 18 Mo.
-      const att: { filename: string; content: Uint8Array; type?: string }[] = pdf ? [{ filename: pdfName(c, now), content: pdf }] : [];
-      let size = pdf ? pdf.length : 0;
-      for (const k of KEYS) (answers[k]?.photos || []).forEach((ph: string, i: number) => {
-        const b = photos[ph]; if (!b || size + b.length > 18e6) return;
-        size += b.length; att.push({ filename: `Exigence ${k} - photo ${i + 1}.jpg`, content: b, type: "image/jpeg" });
-      });
-      await sendMail(ADMIN_TO, `Rapport d'audit · ${c.name}`, html, att.length ? att : undefined);
-    })());
+    sendReport(db, { ...au, answers, auditor, verdict, submitted_at: now }, c, `${PAGES}/rapport.html?d=${dtok}`);
     return json({ ok: true, submitted_at: now });
   }
 
   // ---- Rapport et décision MatSafe ----
-  if (["report", "decide", "reaudit", "pdf"].includes(b.action)) {
+  if (["report", "decide", "reaudit", "pdf", "resend"].includes(b.action)) {
     const d = String(b.d || ""), r = String(b.r || "");
     const key = HEX64.test(d) ? await sha256(d) : HEX64.test(r) ? r : null;
     if (!key) return json({ error: "bad_link" }, 400);
@@ -308,6 +313,11 @@ Deno.serve(async (req) => {
     if (b.action === "report") {
       return json({ ok: true, club: { name: c.name, address: nice(c.address), postal: c.postal_code, city: nice(c.city), status: c.status }, auditor: au.auditor,
         submitted_at: au.submitted_at, verdict: au.verdict, answers: await withUrls(db, au.answers), ref: REF, decision: au.decision, decided_at: au.decided_at });
+    }
+    if (b.action === "resend") {
+      if (!au.submitted_at) return json({ error: "not_submitted" }, 409);
+      sendReport(db, au, c, `${PAGES}/rapport.html?r=${au.decision_hash}`);
+      return json({ ok: true, to: ADMIN_TO });
     }
     if (b.action === "pdf") {
       try { await makePdf(db, au, c); } catch (e) { console.error("pdf", String(e)); return json({ error: "pdf_failed" }, 500); }
