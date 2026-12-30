@@ -339,9 +339,11 @@
   function daysAgoISO(d){ var x=new Date(NOW); x.setDate(x.getDate()-d); return x.toISOString(); }
   // Illustration Salle de démo — en mémoire, jamais écrite dans le stockage réel.
   var DEMO_RETOURS=[
-    {ts:daysAgoISO(1), cat:'proprete', feeling:'improve', description:'Les tatamis étaient un peu glissants après le cours de 19h.', status:'taken', code:'MS-7K4P-X9Q2'},
+    {ts:daysAgoISO(0), cat:'douches', feeling:'improve', description:'L\u2019eau des douches reste froide depuis deux jours.', status:'transmis', code:'MS-2D8F-Q4LM'},
+    {ts:daysAgoISO(1), cat:'proprete', feeling:'improve', description:'Les tatamis étaient un peu glissants après le cours de 19h.', status:'taken', code:'MS-7K4P-X9Q2', reply:'Merci pour le signalement. Le nettoyage après le cours de 19h est renforcé à partir de ce soir.'},
     {ts:daysAgoISO(4), cat:'consommable', feeling:'ok', description:'Plus de savon dans les douches ce matin.', status:'transmis', code:'MS-3M2A-P7QD'},
-    {ts:daysAgoISO(9), cat:'materiel', feeling:'clean', description:'Super propreté du matériel partagé, merci à l’équipe !', status:'done', code:'MS-9X1C-K4RB'}
+    {ts:daysAgoISO(9), cat:'materiel', feeling:'clean', description:'Super propreté du matériel partagé, merci à l\u2019équipe !', status:'done', code:'MS-9X1C-K4RB', reply:'Merci beaucoup, c\u2019est transmis à toute l\u2019équipe.'},
+    {ts:daysAgoISO(15), cat:'sanitaires', feeling:'ok', description:'Le distributeur de papier des vestiaires était vide.', status:'done', code:'MS-5H7N-T2WC', reply:'Distributeur rechargé, et vérifié désormais chaque matin.'}
   ];
   function myStore(){ return loadStore().filter(function(r){ return !r.slug || r.slug===CLUB_SLUG; }); }
   // Retours du compte (adhérent connecté) : retrouvés sur n'importe quel téléphone.
