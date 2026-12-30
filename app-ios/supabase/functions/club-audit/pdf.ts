@@ -1,4 +1,4 @@
-// MatSafe — compte rendu d'audit en PDF (A4), dans la DA de l'app :
+// MATSAFE — compte rendu d'audit en PDF (A4), dans la DA de l'app :
 // logo MATSAFE centré en haut, Archivo pour les titres, IBM Plex Sans pour le texte, écru #F2F0EC, encre #161718.
 // Le titre n'apparaît qu'une fois ; les pages suivantes sont la suite du document (seul le numéro de page est répété).
 import { PDFDocument, rgb, popGraphicsState, pushGraphicsState, setCharacterSpacing } from "npm:pdf-lib@1.17.1";
@@ -51,10 +51,10 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   const name = doc.club?.name || "Salle";
-  pdf.setTitle(`Compte rendu d'audit MatSafe · ${name}`);
-  pdf.setAuthor("MatSafe");
-  pdf.setCreator("MatSafe");
-  pdf.setProducer("MatSafe");
+  pdf.setTitle(`Compte rendu d'audit MATSAFE · ${name}`);
+  pdf.setAuthor("MATSAFE");
+  pdf.setCreator("MATSAFE");
+  pdf.setProducer("MATSAFE");
   pdf.setLanguage("fr-FR");
 
   const F = {
@@ -112,12 +112,12 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   function eyebrow(t: string, x: number, yy: number, color = MUTED) { text(clean(t, dispSet).toUpperCase(), x, yy, F.d8, 8.5, color, 0.7); }
   function center(t: string, f: PDFFont, s: number, yy: number, color = INK, sp = 0) { text(t, (W - width(t, f, s, sp)) / 2, yy, f, s, color, sp); }
 
-  // Chiffres de l'app MatSafe figés à l'envoi du rapport (exigences 14 et 16).
+  // Chiffres de l'app MATSAFE figés à l'envoi du rapport (exigences 14 et 16).
   const D = (doc.answers || {})._data || null;
   const dataLine = (k: string) => {
     if (!D) return "";
-    if (k === "14") return `Dans l'app MatSafe, 30 derniers jours : ${D.cleanings30} nettoyage${D.cleanings30 > 1 ? "s" : ""} validé${D.cleanings30 > 1 ? "s" : ""}${D.lastCleaning ? `, dernier le ${frDate(D.lastCleaning)}` : ""}.`;
-    if (k === "16") return `Dans l'app MatSafe, 30 derniers jours : ${D.sig30} signalement${D.sig30 > 1 ? "s" : ""} reçu${D.sig30 > 1 ? "s" : ""}, ${D.sigResolved} traité${D.sigResolved > 1 ? "s" : ""}.`;
+    if (k === "14") return `Dans l'app MATSAFE, 30 derniers jours : ${D.cleanings30} nettoyage${D.cleanings30 > 1 ? "s" : ""} validé${D.cleanings30 > 1 ? "s" : ""}${D.lastCleaning ? `, dernier le ${frDate(D.lastCleaning)}` : ""}.`;
+    if (k === "16") return `Dans l'app MATSAFE, 30 derniers jours : ${D.sig30} signalement${D.sig30 > 1 ? "s" : ""} reçu${D.sig30 > 1 ? "s" : ""}, ${D.sigResolved} traité${D.sigResolved > 1 ? "s" : ""}.`;
     return "";
   };
   const REF = doc.ref || {};
@@ -155,7 +155,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   y -= bh + 22;
   if (n.na) { const t = `${n.na} exigence${n.na > 1 ? "s" : ""} non applicable${n.na > 1 ? "s" : ""}`; center(t, F.reg, 9.5, y + 6, INK2); y -= 16; }
 
-  // ---- Avis de l'auditeur et décision MatSafe ----
+  // ---- Avis de l'auditeur et décision MATSAFE ----
   function block(label: string, title: string, body?: string) {
     const lines = body ? wrap(clean(body), F.reg, 10, CW - 36) : [];
     const h = 18 + 12 + 20 + (lines.length ? 6 + lines.length * 14 : 0) + 12;
@@ -170,7 +170,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     y -= h + 10;
   }
   block("Avis de l'auditeur", VERDICTS[doc.verdict || ""] || "—", A._c?.note || "");
-  if (doc.decision && DECISIONS[doc.decision]) block("Décision MatSafe", `${DECISIONS[doc.decision]}${doc.decided_at ? ` le ${frDate(doc.decided_at)}` : ""}`);
+  if (doc.decision && DECISIONS[doc.decision]) block("Décision MATSAFE", `${DECISIONS[doc.decision]}${doc.decided_at ? ` le ${frDate(doc.decided_at)}` : ""}`);
   y -= 10;
 
   // ---- Points à corriger ----

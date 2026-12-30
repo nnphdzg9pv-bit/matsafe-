@@ -1,13 +1,13 @@
-// MatSafe — club-audit : audit d'une salle par lien e-mail, hors de l'app.
+// MATSAFE — club-audit : audit d'une salle par lien e-mail, hors de l'app.
 //   POST { action:"send", t, email, name }       t = jeton de validation de la salle → lien d'audit envoyé à l'auditeur
 //   POST { action:"get", t }                     t = jeton d'audit → salle, référentiel, réponses (photos en liens temporaires)
 //   POST { action:"photo", t, item, data }       photo JPEG (base64) d'une exigence → stockage privé « audits »
 //   POST { action:"save", t, answers, auditor }  brouillon, enregistré au fil de l'eau
-//   POST { action:"submit", t, answers, verdict, auditor } → rapport figé, e-mail à MatSafe avec le lien de décision
+//   POST { action:"submit", t, answers, verdict, auditor } → rapport figé, e-mail à MATSAFE avec le lien de décision
 //   POST { action:"report", d }                  d = jeton de décision → rapport complet
 //   POST { action:"decide", d, a, confirm }      a = label | corrections | refus → statut de la salle, e-mail au gérant
 //   POST { action:"reaudit", d }                 nouvel audit de la même salle, envoyé au même auditeur
-//   POST { action:"pdf", d }                     compte rendu PDF (A4, DA MatSafe) refait et renvoyé en lien temporaire
+//   POST { action:"pdf", d }                     compte rendu PDF (A4, DA MATSAFE) refait et renvoyé en lien temporaire
 //   Partout où « d » est accepté, « r » (empreinte du jeton, lue par le CRM) l'est aussi.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
@@ -27,7 +27,7 @@ const HEX64 = /^[a-f0-9]{64}$/;
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const clean = (s: unknown, max = 160) => String(s ?? "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 const cap = (s: string) => { const x = s.toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
-const REF: Record<string, [string, string, string]> = {"10": ["o", "ASSAINIR LE MATÉRIEL DE PRÊT DU CLUB", "Gants et protections nettoyés et mis à sécher après chaque usage. Sacs de frappe nettoyés régulièrement."], "11": ["o", "PRÉSERVER L'INTÉGRITÉ DU TATAMI", "Toute zone déchirée ou fissurée est réparée, recouverte ou mise hors d'usage."], "12": ["o", "AÉRER LA SALLE DE COMBAT", "L'air est renouvelé pendant et après les séances, et le tatami sèche après le nettoyage : la chaleur et l'humidité favorisent la prolifération des bactéries et des champignons."], "13": ["o", "DÉSIGNER UN RÉFÉRENT HYGIÈNE", "Une personne identifiée du club est responsable de l'application du protocole d'hygiène, du suivi des nettoyages et de la réponse aux signalements."], "14": ["o", "VALIDER LES NETTOYAGES DU TATAMI", "Enregistrer les nettoyages du tatami dans MatSafe Club, pour que les pratiquants les voient."], "15": ["o", "AFFICHER LES RÈGLES D'HYGIÈNE DES PRATIQUANTS", "Douche à l'eau et au savon avant et après chaque séance, serviette individuelle, textiles lavés à 60 °C, tenue propre et sèche, ongles courts, cheveux attachés, claquettes hors du tatami, effets personnels non partagés, signalement des lésions."], "16": ["o", "RÉPONDRE AUX SIGNALEMENTS", "Chaque signalement d'un pratiquant reçoit une réponse et, si nécessaire, une correction."], "17": ["g", "MAINTENIR LA PROPRETÉ DE L'ACCUEIL ET DES ESPACES COMMUNS", "Entrée et circulations propres, rangées et dégagées, poubelles vidées selon l'usage."], "01": ["r", "GARANTIR L'HYGIÈNE DES MAINS", "Points d'eau équipés de savon et d'un moyen de séchage, et gel hydroalcoolique disponible en permanence à plusieurs endroits du club. Les points de contact (poignées, interrupteurs, robinets) sont nettoyés fréquemment."], "02": ["r", "DÉSINFECTER LE TATAMI APRÈS CHAQUE SÉANCE", "La surface de combat est nettoyée puis désinfectée après chaque séance, et sans délai en cas de souillure."], "03": ["r", "TRAITER SANS DÉLAI TOUTE EXPOSITION AU SANG", "Arrêt du combat, isolement de la zone, retrait du sang, nettoyage puis désinfection : toujours les deux étapes, toujours dans cet ordre. Le pratiquant qui saigne arrête l'entraînement et ne reprend pas la séance."], "04": ["r", "UTILISER UN DÉSINFECTANT ADAPTÉ", "Un produit bactéricide, fongicide et virucide, utilisé à la bonne dilution et en respectant son temps de pause."], "05": ["r", "DÉDIER UN MATÉRIEL D'ENTRETIEN AU TATAMI", "Serpillière, raclette et seau réservés au tatami, identifiés et jamais utilisés ailleurs."], "06": ["r", "ÉCARTER TOUT PRATIQUANT À RISQUE INFECTIEUX", "En cas de plaie non cicatrisée, de lésion cutanée suspecte d'être de nature infectieuse, de fièvre ou de fatigue inhabituelle, le pratiquant ne s'entraîne pas et est orienté vers une consultation médicale. Reprise à la résolution des symptômes ou après avis médical. Le club ne pose aucun diagnostic."], "07": ["r", "FORMER LES COACHS À LA GESTION DU RISQUE INFECTIEUX", "Chaque coach sait réagir face au sang, à une lésion suspecte ou à une surface souillée."], "08": ["o", "ENTRETENIR LES DOUCHES ET SANITAIRES", "Nettoyage régulier, détartrage si nécessaire et séchage des zones humides."], "09": ["o", "MAINTENIR L'HYGIÈNE DES VESTIAIRES", "Sols, bancs et casiers nettoyés selon la fréquentation."]};
+const REF: Record<string, [string, string, string]> = {"10": ["o", "ASSAINIR LE MATÉRIEL DE PRÊT DU CLUB", "Gants et protections nettoyés et mis à sécher après chaque usage. Sacs de frappe nettoyés régulièrement."], "11": ["o", "PRÉSERVER L'INTÉGRITÉ DU TATAMI", "Toute zone déchirée ou fissurée est réparée, recouverte ou mise hors d'usage."], "12": ["o", "AÉRER LA SALLE DE COMBAT", "L'air est renouvelé pendant et après les séances, et le tatami sèche après le nettoyage : la chaleur et l'humidité favorisent la prolifération des bactéries et des champignons."], "13": ["o", "DÉSIGNER UN RÉFÉRENT HYGIÈNE", "Une personne identifiée du club est responsable de l'application du protocole d'hygiène, du suivi des nettoyages et de la réponse aux signalements."], "14": ["o", "VALIDER LES NETTOYAGES DU TATAMI", "Enregistrer les nettoyages du tatami dans MATSAFE Club, pour que les pratiquants les voient."], "15": ["o", "AFFICHER LES RÈGLES D'HYGIÈNE DES PRATIQUANTS", "Douche à l'eau et au savon avant et après chaque séance, serviette individuelle, textiles lavés à 60 °C, tenue propre et sèche, ongles courts, cheveux attachés, claquettes hors du tatami, effets personnels non partagés, signalement des lésions."], "16": ["o", "RÉPONDRE AUX SIGNALEMENTS", "Chaque signalement d'un pratiquant reçoit une réponse et, si nécessaire, une correction."], "17": ["g", "MAINTENIR LA PROPRETÉ DE L'ACCUEIL ET DES ESPACES COMMUNS", "Entrée et circulations propres, rangées et dégagées, poubelles vidées selon l'usage."], "01": ["r", "GARANTIR L'HYGIÈNE DES MAINS", "Points d'eau équipés de savon et d'un moyen de séchage, et gel hydroalcoolique disponible en permanence à plusieurs endroits du club. Les points de contact (poignées, interrupteurs, robinets) sont nettoyés fréquemment."], "02": ["r", "DÉSINFECTER LE TATAMI APRÈS CHAQUE SÉANCE", "La surface de combat est nettoyée puis désinfectée après chaque séance, et sans délai en cas de souillure."], "03": ["r", "TRAITER SANS DÉLAI TOUTE EXPOSITION AU SANG", "Arrêt du combat, isolement de la zone, retrait du sang, nettoyage puis désinfection : toujours les deux étapes, toujours dans cet ordre. Le pratiquant qui saigne arrête l'entraînement et ne reprend pas la séance."], "04": ["r", "UTILISER UN DÉSINFECTANT ADAPTÉ", "Un produit bactéricide, fongicide et virucide, utilisé à la bonne dilution et en respectant son temps de pause."], "05": ["r", "DÉDIER UN MATÉRIEL D'ENTRETIEN AU TATAMI", "Serpillière, raclette et seau réservés au tatami, identifiés et jamais utilisés ailleurs."], "06": ["r", "ÉCARTER TOUT PRATIQUANT À RISQUE INFECTIEUX", "En cas de plaie non cicatrisée, de lésion cutanée suspecte d'être de nature infectieuse, de fièvre ou de fatigue inhabituelle, le pratiquant ne s'entraîne pas et est orienté vers une consultation médicale. Reprise à la résolution des symptômes ou après avis médical. Le club ne pose aucun diagnostic."], "07": ["r", "FORMER LES COACHS À LA GESTION DU RISQUE INFECTIEUX", "Chaque coach sait réagir face au sang, à une lésion suspecte ou à une surface souillée."], "08": ["o", "ENTRETENIR LES DOUCHES ET SANITAIRES", "Nettoyage régulier, détartrage si nécessaire et séchage des zones humides."], "09": ["o", "MAINTENIR L'HYGIÈNE DES VESTIAIRES", "Sols, bancs et casiers nettoyés selon la fréquentation."]};
 const KEYS = Object.keys(REF).sort(); // "01" … "17" (les clés "10"–"17" passeraient sinon devant)
 const STATES: Record<string, string> = { ok: "Conforme", fix: "À corriger", ko: "Non conforme", na: "Non applicable" };
 const S_OK = ["ok", "fix", "ko", "na"];
@@ -42,11 +42,11 @@ function randToken() { const a = new Uint8Array(32); crypto.getRandomValues(a); 
 async function sendMail(to: string, subject: string, html: string, attachments?: { filename: string; content: Uint8Array; type?: string }[]) {
   const user = Deno.env.get("SMTP_USER") || "contact@matsafe.fr";
   const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.zoho.eu", port: Number(Deno.env.get("SMTP_PORT") || 465), secure: true, auth: { user, pass: env("SMTP_PASS") } });
-  await tr.sendMail({ from: `MatSafe <${user}>`, to, subject, html,
+  await tr.sendMail({ from: `MATSAFE <${user}>`, to, subject, html,
     attachments: (attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.type || "application/pdf" })) });
 }
 
-// ---- Compte rendu PDF : polices de l'app (Archivo, IBM Plex Sans) et logo, servis par les pages MatSafe ----
+// ---- Compte rendu PDF : polices de l'app (Archivo, IBM Plex Sans) et logo, servis par les pages MATSAFE ----
 let assetsP: Promise<any> | null = null;
 function pdfAssets() {
   if (!assetsP) {
@@ -61,7 +61,7 @@ function pdfAssets() {
 const pdfPath = (id: string) => `${id}/compte-rendu.pdf`;
 function pdfName(c: any, at?: string | null) {
   const n = String(c?.name || "Salle").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
-  return `Compte rendu d’audit MatSafe - ${n} - ${String(at || new Date().toISOString()).slice(0, 10)}.pdf`; // apostrophe typographique : l'apostrophe droite disparaît dans certains logiciels de mail
+  return `Compte rendu d’audit MATSAFE - ${n} - ${String(at || new Date().toISOString()).slice(0, 10)}.pdf`; // apostrophe typographique : l'apostrophe droite disparaît dans certains logiciels de mail
 }
 async function loadPhotos(db: any, answers: any) {
   const photos: Record<string, Uint8Array> = {};
@@ -81,7 +81,7 @@ async function makePdf(db: any, au: any, c: any, preloaded?: Record<string, Uint
   return bytes;
 }
 
-// ---- E-mails dans la DA MatSafe : fond écru, logo centré, carte blanche, bouton noir arrondi ----
+// ---- E-mails dans la DA MATSAFE : fond écru, logo centré, carte blanche, bouton noir arrondi ----
 const FONT = "'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif";
 function mail(inner: string) {
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -89,7 +89,7 @@ function mail(inner: string) {
 <div style="max-width:520px;margin:0 auto;padding:32px 18px 28px">
 <div style="text-align:center;margin:0 0 22px"><img src="${PAGES}/logo-matsafe.png" alt="MATSAFE" width="110" style="width:110px;height:auto;border:0"></div>
 <div style="background:#FFFFFF;border-radius:20px;padding:24px 22px">${inner}</div>
-<p style="text-align:center;color:#9A9D97;font-size:12px;margin:18px 0 0">MatSafe · contact@matsafe.fr</p>
+<p style="text-align:center;color:#9A9D97;font-size:12px;margin:18px 0 0">MATSAFE · contact@matsafe.fr</p>
 </div></body></html>`;
 }
 const h1 = (s: string) => `<p style="margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2;color:#161718">${s}</p>`;
@@ -153,7 +153,7 @@ function counts(answers: any) {
   KEYS.forEach((k) => { const s = answers?.[k]?.s; if (s && n[s] !== undefined) n[s]++; });
   return n;
 }
-// Chiffres de l'app MatSafe pour les exigences 14 (nettoyages validés) et 16 (signalements) : 30 derniers jours.
+// Chiffres de l'app MATSAFE pour les exigences 14 (nettoyages validés) et 16 (signalements) : 30 derniers jours.
 async function clubData(db: any, clubId: string) {
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const [cl, last, sig, res] = await Promise.all([
@@ -184,14 +184,14 @@ function mailAudit(c: any, tok: string, email: string, name: string) {
   const url = `${PAGES}/audit.html?t=${tok}`;
   // Date et heure dans l'objet : chaque lien arrive dans son propre e-mail, jamais regroupé ni masqué avec un audit précédent.
   const when = `${frDate(new Date().toISOString())} à ${parisTime()}`;
-  later(sendMail(email, `Audit MatSafe · ${c.name} · ${when}`, mail(
-    eb("Audit MatSafe") + h1(esc(c.name)) + p(addr(c) + `<br><span style="color:#9A9D97">Lien d'audit du ${esc(when)}</span>`)
+  later(sendMail(email, `Audit MATSAFE · ${c.name} · ${when}`, mail(
+    eb("Audit MATSAFE") + h1(esc(c.name)) + p(addr(c) + `<br><span style="color:#9A9D97">Lien d'audit du ${esc(when)}</span>`)
     + p(`${name ? "Bonjour " + esc(name) + ",<br>" : ""}Ouvrez ce lien sur votre téléphone le jour de l'audit. Les 17 exigences du référentiel s'y trouvent ; vos réponses et vos photos sont enregistrées au fur et à mesure.<br><br>Si le réseau est faible dans la salle, ouvrez le lien avant d'entrer : vos réponses restent gardées sur le téléphone et partent dès le retour du réseau.`)
     + button(url, "Ouvrir l'audit"))));
   return url;
 }
 
-// E-mail du rapport à MatSafe : résumé, compte rendu PDF et toutes les photos en pièces jointes.
+// E-mail du rapport à MATSAFE : résumé, compte rendu PDF et toutes les photos en pièces jointes.
 function sendReport(db: any, au: any, c: any, link: string) {
   const answers = au.answers || {}, auditor = au.auditor, verdict = au.verdict, now = au.submitted_at;
   const n = counts(answers);
@@ -241,7 +241,7 @@ Deno.serve(async (req) => {
     catch { return json({ error: "server" }, 500); }
   }
 
-  // ---- Audit créé depuis le CRM (insertion SQL faite par MatSafe) : envoi de l'e-mail à l'auditrice ----
+  // ---- Audit créé depuis le CRM (insertion SQL faite par MATSAFE) : envoi de l'e-mail à l'auditrice ----
   // Ne fonctionne que dans les 10 minutes qui suivent la création et tant que le rapport n'est pas envoyé.
   if (b.action === "mail") {
     const au: any = await audByToken(db, String(b.t || ""));
@@ -301,7 +301,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, submitted_at: now });
   }
 
-  // ---- Rapport et décision MatSafe ----
+  // ---- Rapport et décision MATSAFE ----
   if (["report", "decide", "reaudit", "pdf", "resend"].includes(b.action)) {
     const d = String(b.d || ""), r = String(b.r || "");
     const key = HEX64.test(d) ? await sha256(d) : HEX64.test(r) ? r : null;
@@ -343,11 +343,11 @@ Deno.serve(async (req) => {
     const fixes = KEYS.filter((k) => ["fix", "ko"].includes(au.answers?.[k]?.s))
       .map((k) => `<li style="margin:0 0 8px">${esc(cap(REF[k][1]))}${au.answers[k].note ? `<br><span style="color:#5C5F5B">${br(au.answers[k].note)}</span>` : ""}</li>`).join("");
     const body = a === "label"
-      ? eb("Label MatSafe") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MatSafe est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + p("L'équipe MatSafe")
+      ? eb("Label MATSAFE") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MATSAFE est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + p("L'équipe MATSAFE")
       : a === "corrections"
-      ? eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label${fixes ? " :" : "."}`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "") + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MatSafe")
-      : eb("Audit MatSafe") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MatSafe n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + p("L'équipe MatSafe");
-    if (to) later(sendMail(to, a === "label" ? `${c.name} est labellisée MatSafe` : `Audit MatSafe · ${c.name}`, mail(body)));
+      ? eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label${fixes ? " :" : "."}`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "") + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MATSAFE")
+      : eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MATSAFE n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + p("L'équipe MATSAFE");
+    if (to) later(sendMail(to, a === "label" ? `${c.name} est labellisée MATSAFE` : `Audit MATSAFE · ${c.name}`, mail(body)));
     later(makePdf(db, { ...au, decision: a, decided_at: now }, c).catch((e) => console.error("pdf", String(e))));
     return json({ ok: true, state: a, decided_at: now, club: c.name, to: to || null });
   }
