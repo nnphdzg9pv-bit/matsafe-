@@ -51,9 +51,10 @@ let assetsP: Promise<any> | null = null;
 function pdfAssets() {
   if (!assetsP) {
     const get = (p: string) => fetch(`${PAGES}/${p}`).then((r) => { if (!r.ok) throw new Error("asset " + p); return r.arrayBuffer(); }).then((b) => new Uint8Array(b));
-    assetsP = Promise.all([get("fonts/pdf/IBMPlexSans-400.ttf"), get("fonts/pdf/IBMPlexSans-600.ttf"), get("fonts/pdf/IBMPlexSans-700.ttf"),
-      get("fonts/pdf/Archivo-800.ttf"), get("fonts/pdf/Archivo-900.ttf"), get("logo-matsafe.png")])
-      .then(([regular, semibold, bold, disp800, disp900, logo]) => ({ fonts: { regular, semibold, bold, disp800, disp900 }, logo }))
+    // Poppins : la police des documents MATSAFE validés (convention, grille tarifaire, présentation).
+    assetsP = Promise.all([get("fonts/pdf/Poppins-Regular.ttf"), get("fonts/pdf/Poppins-Medium.ttf"), get("fonts/pdf/Poppins-SemiBold.ttf"),
+      get("fonts/pdf/Poppins-Bold.ttf"), get("logo-matsafe.png")])
+      .then(([regular, medium, semibold, bold, logo]) => ({ fonts: { regular, medium, semibold, bold }, logo }))
       .catch((e) => { assetsP = null; throw e; });
   }
   return assetsP;
