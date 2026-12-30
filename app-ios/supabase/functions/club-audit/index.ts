@@ -173,6 +173,10 @@ async function newAudit(db: any, c: any, email: string, name: string) {
   const tok = randToken();
   const { error } = await db.from("club_audits").insert({ club_id: c.id, token_hash: await sha256(tok), auditor: name || null, auditor_email: email });
   if (error) throw new Error("insert_failed");
+  return mailAudit(c, tok, email, name);
+}
+// E-mail du lien d'audit (audit déjà créé, token en clair connu de l'appelant seulement).
+function mailAudit(c: any, tok: string, email: string, name: string) {
   const url = `${PAGES}/audit.html?t=${tok}`;
   // Date et heure dans l'objet : chaque lien arrive dans son propre e-mail, jamais regroupé ni masqué avec un audit précédent.
   const when = `${frDate(new Date().toISOString())} à ${parisTime()}`;
@@ -200,6 +204,20 @@ Deno.serve(async (req) => {
     if (!club) return json({ error: "bad_link" }, 404);
     try { const url = await newAudit(db, club, email, name); return json({ ok: true, club: (club as any).name, url }); }
     catch { return json({ error: "server" }, 500); }
+  }
+
+  // ---- Audit créé depuis le CRM (insertion SQL faite par MatSafe) : envoi de l'e-mail à l'auditrice ----
+  // Ne fonctionne que dans les 10 minutes qui suivent la création et tant que le rapport n'est pas envoyé.
+  if (b.action === "mail") {
+    const au: any = await audByToken(db, String(b.t || ""));
+    if (!au) return json({ error: "bad_link" }, 404);
+    if (au.submitted_at || Date.now() - Date.parse(au.created_at) > 10 * 60e3) return json({ error: "expired" }, 409);
+    const email = clean(au.auditor_email).toLowerCase();
+    if (!EMAIL_RE.test(email)) return json({ error: "bad_email" }, 400);
+    const { data: club } = await db.from("clubs").select("id, name, address, postal_code, city").eq("id", au.club_id).maybeSingle();
+    if (!club) return json({ error: "bad_link" }, 404);
+    mailAudit(club, String(b.t), email, au.auditor || "");
+    return json({ ok: true, club: (club as any).name, email });
   }
 
   // ---- Formulaire d'audit ----
