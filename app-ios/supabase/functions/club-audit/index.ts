@@ -214,7 +214,7 @@ function sendReport(db: any, au: any, c: any, link: string) {
   const nPh = KEYS.reduce((t, k) => t + ((answers[k]?.photos || []).length), 0);
   const html = mail(
       eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${answers._t?.start && hm(answers._t.start) !== hm(now) ? "<br>Audit de " + hm(answers._t.start) + " à " + hm(now) : ""}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}${answers._p ? "<br>Personne rencontrée : " + esc(answers._p.note) : ""}${answers._s ? "<br>Signé par " + esc(answers._s.name || "le gérant") : "<br>Sans signature du gérant"}`)
-      + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes${n.na ? " · " + n.na + " non applicable" + (n.na > 1 ? "s" : "") : ""}</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
+      + p(`<b style="color:#161718">${n.ok} conforme${n.ok > 1 ? "s" : ""} · ${n.fix} à corriger · ${n.ko} non conforme${n.ko > 1 ? "s" : ""}${n.na ? " · " + n.na + " non applicable" + (n.na > 1 ? "s" : "") : ""}</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
       + (answers._c ? p(br(answers._c.note)) : "")
       + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
       + p(nPh ? `Le compte rendu complet est joint en PDF, avec les ${nPh} photo${nPh > 1 ? "s" : ""} de l'audit.` : "Le compte rendu complet est joint en PDF. Aucune photo n'a été prise pendant l'audit.")
