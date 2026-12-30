@@ -33,8 +33,11 @@ function rand(n = 5) { const a = new Uint8Array(n); crypto.getRandomValues(a); r
 async function sendMail(to: string, subject: string, html: string, attachments?: { filename: string; content: Uint8Array; type?: string }[]) {
   const user = Deno.env.get("SMTP_USER") || "contact@matsafe.fr";
   const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.zoho.eu", port: Number(Deno.env.get("SMTP_PORT") || 465), secure: true, auth: { user, pass: env("SMTP_PASS") } });
-  await tr.sendMail({ from: `MATSAFE <${user}>`, to, subject, html,
-    attachments: (attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.type || "application/pdf" })) });
+  const msg = { from: `MATSAFE <${user}>`, to, subject, html,
+    attachments: (attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.type || "application/pdf" })) };
+  // La première connexion au serveur d'envoi se coupe parfois (fin de fichier inattendue) : une seconde tentative suffit.
+  try { await tr.sendMail(msg); }
+  catch (e) { console.error("smtp retry", String(e)); await new Promise((r) => setTimeout(r, 1500)); await tr.sendMail(msg); }
 }
 const FONT = "'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif";
 function mail(inner: string) {
