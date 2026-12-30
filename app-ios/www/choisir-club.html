@@ -289,7 +289,13 @@
   // ---------- Événements ----------
   $('q').addEventListener('input', function(){ renderSearch(); searchPlaces(); });
   $('q').addEventListener('focus', function(){ if($('q').value.trim()) document.body.classList.add('typing'); });
-  $('locBtn').addEventListener('click', function(){ hap('light'); if(me){ frame(true); } else locate(true); });
+  // Localisation refusée ou indisponible : on le dit au lieu de ne rien faire.
+  function locMsg(){ var m=$('locMsg'); if(!m){ m=document.createElement('div'); m.id='locMsg'; m.setAttribute('role','status');
+      m.style.cssText='position:fixed;left:16px;right:16px;top:calc(var(--safe-t) + 124px);z-index:501;background:#fff;color:#161718;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 12px 30px -16px rgba(20,25,20,.42);transition:opacity .3s';
+      document.body.appendChild(m); }
+    m.textContent='Localisation indisponible. Autorisez-la dans Réglages › MATSAFE, ou cherchez votre club par nom ou ville.';
+    m.style.opacity='1'; clearTimeout(locMsg.t); locMsg.t=setTimeout(function(){ m.style.opacity='0'; }, 4500); }
+  $('locBtn').addEventListener('click', function(){ hap('light'); if(me){ frame(true); } else locate(true, function(ok){ if(!ok) locMsg(); }); });
   $('confirmBtn').addEventListener('click', confirmClub);
   $('otherBtn').addEventListener('click', closeSheet);
   $('dim').addEventListener('click', closeSheet);

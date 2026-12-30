@@ -148,7 +148,7 @@
     var p= S ? S.share({ title:'Club labellisé MATSAFE', text:text, url:url, dialogTitle:'Partager le label' })
          : (navigator.share ? navigator.share({ title:'Club labellisé MATSAFE', text:text, url:url }) : null);
     if(p){ p.catch(function(){}); return; }
-    try{ navigator.clipboard.writeText(text+' '+url).then(function(){ t.textContent='Texte copié'; setTimeout(function(){ t.textContent='Partager le label'; },2200); }); }catch(_){ }
+    try{ navigator.clipboard.writeText(text+' '+url).then(function(){ t.textContent='Texte copié'; setTimeout(function(){ t.textContent='Partager le label'; },2200); }).catch(function(){}); }catch(_){ }
   });
 })();
 </script>
