@@ -243,3 +243,7 @@ body.ms-skin .home-hero.hh-center .hh-row{justify-content:center}
 body.ms-skin .home-hero.hh-center .hh-title{text-align:center;width:100%}
 body.ms-skin .home-hero.hh-center.has-photo .hh-row{justify-content:flex-start;margin-top:14px}
 body.ms-skin .home-hero.hh-center.has-photo .hh-title{text-align:left;width:auto}
+
+/* Accueil sans titre tant qu'il n'y a pas de prénom : logo seul, icônes de part et d'autre */
+body.ms-skin .home-hero .hh-title:empty{display:none}
+body.ms-skin .home-hero .hh-row:has(> .hh-title:empty){margin-top:0}

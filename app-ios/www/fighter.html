@@ -42,7 +42,7 @@
       <div class="home-hero glass hh-center">
         <span class="hh-app hh-app-logo">MATSAFE</span>
         <div class="hh-row">
-          <h1 class="hh-title">Ready to fight safe</h1>
+          <h1 class="hh-title"></h1>
           <div class="hh-actions">
             <button class="rbtn ghost" type="button" id="infoBtn" aria-label="Infos du club"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 6 2.5 8.5h-17C3.5 15 6 15 6 9"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
             <button class="rbtn ghost" type="button" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8 2 2 0 1 1-2.8 2.8 1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0A1.6 1.6 0 0 0 7 19.6a2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4.4 14a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7A2 2 0 1 1 8.3 4.5 1.6 1.6 0 0 0 11 4.4a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 19.6 11"/></svg></button>
@@ -425,7 +425,7 @@
   function paintHero(){ try{
     var h=document.querySelector('.home-hero'), t=h&&h.querySelector('.hh-title'); if(!h||!t) return;
     var fn=(localStorage.getItem('matsafe_user_first_name')||'').trim(), ph=localStorage.getItem('matsafe_user_photo')||'';
-    if(fn) t.textContent='Bonjour '+fn.charAt(0).toUpperCase()+fn.slice(1); else t.textContent='Ready to fight safe';
+    if(fn) t.textContent='Bonjour '+fn.charAt(0).toUpperCase()+fn.slice(1); else t.textContent='';
     var img=h.querySelector('.hh-photo');
     if(ph){ if(!img){ img=document.createElement('img'); img.className='hh-photo'; img.alt='Photo de profil'; t.parentNode.insertBefore(img,t); } img.src=ph; h.classList.add('has-photo'); }
     else { if(img) img.remove(); h.classList.remove('has-photo'); }
