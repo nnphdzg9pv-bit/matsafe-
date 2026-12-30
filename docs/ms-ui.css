@@ -160,3 +160,4 @@ body.typing .bar{display:none}
 .sigv img{display:block;max-width:100%;height:auto;max-height:120px}
 .ph figure{height:auto;min-height:76px}
 .ph figure:has(figcaption){background:none}
+.list figcaption{font-family:var(--font);text-transform:none;font-weight:400;letter-spacing:0}
