@@ -47,6 +47,23 @@ export function frDate(iso?: string | null) {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
+// Heure de Paris « 10 h 06 » et date courte « 30/12 ».
+export function hm(iso?: string | null) {
+  if (!iso) return ""; const d = new Date(iso); if (isNaN(d.getTime())) return "";
+  try { return new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(d).replace(":", " h "); }
+  catch (_) { return d.toISOString().slice(11, 16).replace(":", " h "); }
+}
+function dm(iso: string) {
+  try { return new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit" }).format(new Date(iso)); }
+  catch (_) { return iso.slice(8, 10) + "/" + iso.slice(5, 7); }
+}
+// Heure de prise d'une photo, inscrite dans son nom de fichier : « 03-abcdef0123-20261230091205.jpg ».
+export function photoAt(path: string) {
+  const m = /-(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\.jpg$/.exec(path || "");
+  return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : null;
+}
+export const photoCaption = (path: string) => { const t = photoAt(path); return t ? `Photo du ${dm(t)} à ${hm(t)}` : ""; };
+
 export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -138,7 +155,9 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   y += 6;
   const addr = clean([doc.club?.address, [doc.club?.postal, doc.club?.city].filter(Boolean).join(" ")].filter(Boolean).join(", "));
   if (addr) { for (const l of wrap(addr, F.reg, 10.5, CW)) { center(l, F.reg, 10.5, y, INK2); y -= 15; } }
-  const meta = clean([doc.submitted_at ? `Audit du ${frDate(doc.submitted_at)}` : "", doc.auditor ? `Auditeur : ${doc.auditor}` : ""].filter(Boolean).join("  ·  "));
+  const start = (A._t && A._t.start) || null;
+  const when = doc.submitted_at ? `Audit du ${frDate(doc.submitted_at)}${start && hm(start) && hm(start) !== hm(doc.submitted_at) ? `, de ${hm(start)} à ${hm(doc.submitted_at)}` : ""}` : "";
+  const meta = clean([when, doc.auditor ? `Auditeur : ${doc.auditor}` : ""].filter(Boolean).join("  ·  "));
   if (meta) { center(meta, F.reg, 10, y, INK2); y -= 15; }
   const met = clean(A._p?.note || "");
   if (met) { center(`Personne rencontrée : ${met}`, F.reg, 10, y, INK2); y -= 15; }
@@ -170,7 +189,11 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     y -= h + 10;
   }
   block("Avis de l'auditeur", VERDICTS[doc.verdict || ""] || "—", A._c?.note || "");
-  if (doc.decision && DECISIONS[doc.decision]) block("Décision MATSAFE", `${DECISIONS[doc.decision]}${doc.decided_at ? ` le ${frDate(doc.decided_at)}` : ""}`);
+  if (doc.decision && DECISIONS[doc.decision]) {
+    const Dd = A._d || {};
+    const body = [Dd.due && doc.decision === "corrections" ? `Corrections à faire avant le ${frDate(Dd.due + "T12:00:00Z")}.` : "", Dd.msg || ""].filter(Boolean).join("\n");
+    block("Décision MATSAFE", `${DECISIONS[doc.decision]}${doc.decided_at ? ` le ${frDate(doc.decided_at)}` : ""}`, body);
+  }
   y -= 10;
 
   // ---- Points à corriger ----
@@ -178,7 +201,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   function section(label: string, count: number, minNext: number) {
     ensure(30 + minNext);
     eyebrow(label, ML, y, INK2);
-    const c = String(count); text(c, W - MR - width(c, F.d8, 8.5), y, F.d8, 8.5, MUTED);
+    if (count >= 0) { const c = String(count); text(c, W - MR - width(c, F.d8, 8.5), y, F.d8, 8.5, MUTED); }
     y -= 9; page.drawLine({ start: { x: ML, y }, end: { x: W - MR, y }, thickness: 0.8, color: LINE }); y -= 20;
   }
   // Mise en page des photos : rangées de hauteur fixe, largeur selon le format.
@@ -190,16 +213,16 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     return imgCache[path];
   }
   async function photoRows(paths: string[], maxW: number) {
-    const PH = 104, G = 8, rows: { im: PDFImage; w: number }[][] = [];
-    let row: { im: PDFImage; w: number }[] = [], rw = 0;
+    const PH = 104, G = 8, rows: { im: PDFImage; w: number; cap: string }[][] = [];
+    let row: { im: PDFImage; w: number; cap: string }[] = [], rw = 0;
     for (const p of paths) {
       const im = await img(p); if (!im) continue;
       const w = Math.min(PH * im.width / im.height, maxW);
       if (row.length && rw + G + w > maxW) { rows.push(row); row = []; rw = 0; }
-      row.push({ im, w }); rw += (row.length > 1 ? G : 0) + w;
+      row.push({ im, w, cap: clean(photoCaption(p)) }); rw += (row.length > 1 ? G : 0) + w;
     }
     if (row.length) rows.push(row);
-    return { rows, PH, G };
+    return { rows, PH, G, CAP: rows.some((r) => r.some((it) => it.cap)) ? 12 : 0 };
   }
   const tx = ML + 46, tw = CW - 46;
   async function measure(k: string) {
@@ -210,7 +233,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     const mLines = dataLine(k) ? wrap(clean(dataLine(k)), F.reg, 9.2, tw) : [];
     const pr = await photoRows(x.photos || [], tw);
     const hText = tLines.length * 14 + 6 + dLines.length * 11.5 + 10 + nLines.length * 14.5 + (mLines.length ? 6 + mLines.length * 12 : 0);
-    const hPhotos = pr.rows.length ? 10 + pr.rows.length * (pr.PH + pr.G) : 0;
+    const hPhotos = pr.rows.length ? 10 + pr.rows.length * (pr.PH + pr.CAP + pr.G) : 0;
     return { r, x, tLines, dLines, nLines, mLines, pr, h: Math.min(hText + hPhotos + 18, H - MT - MB - 40) };
   }
   if (gaps.length) {
@@ -238,15 +261,16 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
       if (pr.rows.length) {
         yy -= 4;
         for (const row of pr.rows) {
-          if (yy - pr.PH < MB) { newPage(); yy = y; }
+          if (yy - pr.PH - pr.CAP < MB) { newPage(); yy = y; }
           let px = tx;
           for (const it of row) {
             const ih = it.w * it.im.height / it.im.width > pr.PH ? pr.PH : it.w * it.im.height / it.im.width;
             const iw = ih * it.im.width / it.im.height;
             page.drawImage(it.im, { x: px, y: yy - ih, width: iw, height: ih });
+            if (it.cap) text(it.cap, px, yy - pr.PH - 9, F.reg, 7.4, MUTED);
             px += iw + pr.G;
           }
-          yy -= pr.PH + pr.G;
+          yy -= pr.PH + pr.CAP + pr.G;
         }
       }
       y = yy - 10;
@@ -265,7 +289,7 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
       const nLines = note ? wrap(clean(note), F.reg, 9.2, CW - 46) : [];
       const mLines = dataLine(k) ? wrap(clean(dataLine(k)), F.reg, 9.2, CW - 46) : [];
       const pr = await photoRows(A[k].photos || [], CW - 46);
-      const PHs = 70, hPh = pr.rows.length ? 6 + pr.rows.length * (PHs + pr.G) : 0;
+      const PHs = 70, hPh = pr.rows.length ? 6 + pr.rows.length * (PHs + pr.CAP + pr.G) : 0;
       const h = lines.length * 12.5 + (nLines.length ? 2 + nLines.length * 12 : 0) + (mLines.length ? 2 + mLines.length * 12 : 0) + hPh + 9;
       ensure(Math.min(h, H - MT - MB - 40));
       page.drawCircle({ x: ML + 5, y: y + 3.2, size: 3.4, color: DOT[r[0]] || MUTED });
@@ -277,10 +301,14 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
       if (pr.rows.length) {
         yy -= 2;
         for (const row of pr.rows) {
-          if (yy - PHs < MB) { newPage(); yy = y; }
+          if (yy - PHs - pr.CAP < MB) { newPage(); yy = y; }
           let px = ML + 46;
-          for (const it of row) { const iw = PHs * it.im.width / it.im.height; page.drawImage(it.im, { x: px, y: yy - PHs, width: iw, height: PHs }); px += iw + pr.G; }
-          yy -= PHs + pr.G;
+          for (const it of row) {
+            const iw = PHs * it.im.width / it.im.height; page.drawImage(it.im, { x: px, y: yy - PHs, width: iw, height: PHs });
+            if (it.cap) text(it.cap, px, yy - PHs - 9, F.reg, 7.4, MUTED);
+            px += Math.max(iw, it.cap ? width(it.cap, F.reg, 7.4) : 0) + pr.G;
+          }
+          yy -= PHs + pr.CAP + pr.G;
         }
         yy += 4;
       }
@@ -295,6 +323,23 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
   if (unanswered.length) {
     section("Exigences non renseignées", unanswered.length, 20);
     for (const k of unanswered) { ensure(22); text(`${k}  ${clean(REF[k][1], dispSet)}`, ML, y, F.d8, 9.6, MUTED); y -= 21; }
+  }
+
+  // ---- Signature du gérant (attestation de passage) ----
+  const S = A._s;
+  if (S && S.path && a.photos[S.path]) {
+    let sig: PDFImage | null = null; try { sig = await pdf.embedPng(a.photos[S.path]); } catch (_) { sig = null; }
+    if (sig) {
+      const sh = 64, sw = Math.min(sh * sig.width / sig.height, 240);
+      const nm = clean(S.name || "Le gérant");
+      const att = `${nm} atteste avoir assisté à l'audit.`;
+      y -= 10; section("Signature du gérant", -1, 24 + sh + 30);
+      text(att, ML, y, F.reg, 10.2, INK); y -= 10;
+      roundRect(ML, y - sh - 12, sw + 24, sh + 12, 10, ECRU);
+      page.drawImage(sig, { x: ML + 12, y: y - sh - 6, width: sw, height: sw * sig.height / sig.width > sh ? sh : sw * sig.height / sig.width });
+      y -= sh + 28;
+      if (S.at) { text(clean(`Signé le ${frDate(S.at)} à ${hm(S.at)}`), ML, y, F.reg, 9.2, INK2); y -= 14; }
+    }
   }
 
   // ---- Numéros de page ----

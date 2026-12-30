@@ -12,7 +12,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
 import { Buffer } from "node:buffer";
-import { buildAuditPdf, frDate } from "./pdf.ts";
+import { buildAuditPdf, frDate, hm } from "./pdf.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const later = (p: Promise<unknown>) => { const q = p.catch((e) => console.error("mail", String(e))); try { EdgeRuntime?.waitUntil(q); } catch (_) { /* local */ } };
@@ -65,7 +65,9 @@ function pdfName(c: any, at?: string | null) {
 }
 async function loadPhotos(db: any, answers: any) {
   const photos: Record<string, Uint8Array> = {};
-  for (const k of KEYS) for (const p of (answers?.[k]?.photos || [])) {
+  const all: string[] = []; for (const k of KEYS) for (const p of (answers?.[k]?.photos || [])) all.push(p);
+  if (answers?._s?.path) all.push(answers._s.path);
+  for (const p of all) {
     try { const { data } = await db.storage.from("audits").download(p); if (data) photos[p] = new Uint8Array(await data.arrayBuffer()); } catch (_) { /* photo ignorée */ }
   }
   return photos;
@@ -118,7 +120,7 @@ function cleanAnswers(a: any, auditId: string) {
   for (const k of KEYS) {
     const x = a && a[k]; if (!x) continue;
     const s = S_OK.includes(x.s) ? x.s : null; if (!s) continue;
-    const photos = Array.isArray(x.photos) ? x.photos.filter((v: any) => typeof v === "string" && v.startsWith(auditId + "/") && /^[0-9a-f-]{36}\/\d{2}-[0-9a-f]{10}\.jpg$/.test(v)).slice(0, 6) : [];
+    const photos = Array.isArray(x.photos) ? x.photos.filter((v: any) => typeof v === "string" && v.startsWith(auditId + "/") && /^[0-9a-f-]{36}\/\d{2}-[0-9a-f]{10}(-\d{14})?\.jpg$/.test(v)).slice(0, 6) : [];
     out[k] = { s, note: clean(x.note, 1000), photos }; // note et photos possibles sur toute exigence
   }
   const c = clean(a && a._c && a._c.note, 2000); if (c) out._c = { note: c };
@@ -135,6 +137,13 @@ function mergeAnswers(stored: any, incoming: Record<string, any>, raw: any) {
     if (!sent && stored?.[f]) out[f] = stored[f];
   }
   if (stored?._data && !out._data) out._data = stored._data;
+  for (const f of ["_s", "_d"]) if (stored?.[f]) out[f] = stored[f];
+  // Début de l'audit : première réponse (heure du téléphone si plausible), jamais modifié ensuite.
+  if (stored?._t?.start) out._t = stored._t;
+  else if (KEYS.some((k) => out[k])) {
+    const t = Date.parse(raw?._t?.start || ""), now = Date.now();
+    out._t = { start: new Date(Number.isFinite(t) && t > now - 2 * 864e5 && t < now + 5 * 60e3 ? t : now).toISOString() };
+  }
   return out;
 }
 async function withUrls(db: any, answers: any) {
@@ -146,6 +155,7 @@ async function withUrls(db: any, answers: any) {
     (data || []).forEach((r: any) => { if (r.path && r.signedUrl) map[r.path] = r.signedUrl; });
   }
   KEYS.forEach((k) => { if (a[k]) a[k].urls = (a[k].photos || []).map((v: string) => map[v] || null); });
+  if (a._s?.path) { const { data: s } = await db.storage.from("audits").createSignedUrl(a._s.path, 3600); a._s.url = s?.signedUrl || null; }
   return a;
 }
 function counts(answers: any) {
@@ -201,7 +211,7 @@ function sendReport(db: any, au: any, c: any, link: string) {
        <td style="padding:9px 0;border-top:1px solid #ECECE8;font-size:14px;line-height:1.45;color:#161718"><b>${esc(cap(REF[k][1]))}</b><br><span style="color:#5C5F5B">${STATES[answers[k].s]}${answers[k].note ? " · " + br(answers[k].note) : ""}</span></td></tr>`).join("");
   const nPh = KEYS.reduce((t, k) => t + ((answers[k]?.photos || []).length), 0);
   const html = mail(
-      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}${answers._p ? "<br>Personne rencontrée : " + esc(answers._p.note) : ""}`)
+      eb("Rapport d'audit") + h1(esc(c.name)) + p(`${addr(c)}${answers._t?.start && hm(answers._t.start) !== hm(now) ? "<br>Audit de " + hm(answers._t.start) + " à " + hm(now) : ""}${auditor ? "<br>Auditeur : " + esc(auditor) : ""}${answers._p ? "<br>Personne rencontrée : " + esc(answers._p.note) : ""}${answers._s ? "<br>Signé par " + esc(answers._s.name || "le gérant") : "<br>Sans signature du gérant"}`)
       + p(`<b style="color:#161718">${n.ok} conformes · ${n.fix} à corriger · ${n.ko} non conformes${n.na ? " · " + n.na + " non applicable" + (n.na > 1 ? "s" : "") : ""}</b><br>Avis de l'auditeur : <b style="color:#161718">${VERDICTS[verdict]}</b>`)
       + (answers._c ? p(br(answers._c.note)) : "")
       + (rows ? `<table style="width:100%;border-collapse:collapse;margin:4px 0 6px">${rows}</table>` : "")
@@ -218,7 +228,7 @@ function sendReport(db: any, au: any, c: any, link: string) {
         const b = photos[ph]; if (!b || size + b.length > 18e6) return;
         size += b.length; att.push({ filename: `Exigence ${k} - photo ${i + 1}.jpg`, content: b, type: "image/jpeg" });
       });
-      await sendMail(ADMIN_TO, `Rapport d'audit · ${c.name}`, html, att.length ? att : undefined);
+      await sendMail(ADMIN_TO, `Rapport d'audit · ${c.name} · ${VERDICTS[verdict] || ""}`, html, att.length ? att : undefined);
   })());
 }
 
@@ -272,7 +282,11 @@ Deno.serve(async (req) => {
       const raw = String(b.data || "").replace(/^data:image\/\w+;base64,/, "");
       let bytes: Uint8Array; try { bytes = Uint8Array.from(atob(raw), (ch) => ch.charCodeAt(0)); } catch { return json({ error: "bad_photo" }, 400); }
       if (bytes.length < 100 || bytes.length > 4_000_000 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) return json({ error: "bad_photo" }, 400);
-      const path = `${au.id}/${item}-${randToken().slice(0, 10)}.jpg`;
+      // Heure de prise (téléphone de l'auditrice, si plausible) inscrite dans le nom du fichier.
+      const now0 = Date.now(), at0 = Number(b.at);
+      const at = Number.isFinite(at0) && at0 > now0 - 3 * 864e5 && at0 < now0 + 5 * 60e3 ? at0 : now0;
+      const stamp = new Date(at).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+      const path = `${au.id}/${item}-${randToken().slice(0, 10)}-${stamp}.jpg`;
       const { error } = await db.storage.from("audits").upload(path, bytes, { contentType: "image/jpeg" });
       if (error) return json({ error: "upload_failed" }, 500);
       const { data: s } = await db.storage.from("audits").createSignedUrl(path, 3600);
@@ -291,6 +305,18 @@ Deno.serve(async (req) => {
     const verdict = ["ok", "fix", "ko"].includes(b.verdict) ? b.verdict : null;
     if (!verdict) return json({ error: "no_verdict" }, 400);
     try { answers._data = await clubData(db, au.club_id); } catch (_) { /* chiffres facultatifs */ }
+    // Signature du gérant (facultative) : image dessinée au doigt sur le téléphone de l'auditrice.
+    const sg0 = b.sign && typeof b.sign === "object" ? b.sign : null;
+    if (sg0 && typeof sg0.data === "string") {
+      try {
+        const bytes = Uint8Array.from(atob(sg0.data.replace(/^data:image\/png;base64,/, "")), (ch) => ch.charCodeAt(0));
+        if (bytes.length > 200 && bytes.length < 400_000 && bytes[0] === 0x89 && bytes[1] === 0x50) {
+          const spath = `${au.id}/signature.png`;
+          const { error: se } = await db.storage.from("audits").upload(spath, bytes, { contentType: "image/png", upsert: true });
+          if (!se) answers._s = { name: clean(sg0.name, 80) || answers._p?.note || "", path: spath, at: new Date().toISOString() };
+        }
+      } catch (_) { /* signature ignorée */ }
+    }
     const dtok = randToken(); const now = new Date().toISOString();
     const { data: upd, error } = await db.from("club_audits").update({ answers, auditor, verdict, submitted_at: now, decision_hash: await sha256(dtok) })
       .eq("id", au.id).is("submitted_at", null).select("id");
@@ -333,7 +359,11 @@ Deno.serve(async (req) => {
     if (au.decision) return json({ ok: true, state: au.decision, decided_at: au.decided_at, club: c.name });
     if (!b.confirm) return json({ ok: true, state: "pending", club: c.name });
     const now = new Date().toISOString(), today = now.slice(0, 10);
-    const { data: done } = await db.from("club_audits").update({ decision: a, decided_at: now }).eq("id", au.id).is("decision", null).select("id");
+    // Message de MATSAFE au gérant et délai de corrections (15, 30 ou 60 jours).
+    const msg = clean(b.msg, 2000), delay = a === "corrections" && [15, 30, 60].includes(Number(b.delay)) ? Number(b.delay) : 0;
+    const dd: any = {}; if (msg) dd.msg = msg; if (delay) { dd.delay = delay; dd.due = new Date(Date.now() + delay * 864e5).toISOString().slice(0, 10); }
+    const answers2 = { ...(au.answers || {}), ...(Object.keys(dd).length ? { _d: dd } : {}) };
+    const { data: done } = await db.from("club_audits").update({ decision: a, decided_at: now, answers: answers2 }).eq("id", au.id).is("decision", null).select("id");
     if (!done || !done.length) return json({ ok: true, state: "already" });
     const status = a === "label" ? "labelled" : a === "corrections" ? "corrective_action" : "suspended";
     const upd: any = { status, last_control_on: today }; if (a === "label" && c.status !== "labelled") upd.joined_at = now;
@@ -342,13 +372,21 @@ Deno.serve(async (req) => {
     const to = (sg as any)?.email || c.contact_email; const hi = (sg as any)?.first_name ? `Bonjour ${esc((sg as any).first_name)},` : "Bonjour,";
     const fixes = KEYS.filter((k) => ["fix", "ko"].includes(au.answers?.[k]?.s))
       .map((k) => `<li style="margin:0 0 8px">${esc(cap(REF[k][1]))}${au.answers[k].note ? `<br><span style="color:#5C5F5B">${br(au.answers[k].note)}</span>` : ""}</li>`).join("");
+    const msgBox = msg ? `<div style="background:#F2F0EC;border-radius:14px;padding:14px 16px;margin:0 0 14px"><p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9A9D97">Message de MATSAFE</p><p style="margin:0;font-size:15px;line-height:1.55;color:#161718">${br(msg)}</p></div>` : "";
     const body = a === "label"
-      ? eb("Label MATSAFE") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MATSAFE est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + p("L'équipe MATSAFE")
+      ? eb("Label MATSAFE") + h1(`${esc(c.name)} est labellisée`) + p(`${hi}<br>L'audit est validé : le label MATSAFE est attribué à votre salle. Elle apparaît maintenant dans l'app MATSAFE, et le suivi des nettoyages par QR code est actif.`) + msgBox + "__CR__" + p("L'équipe MATSAFE")
       : a === "corrections"
-      ? eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label${fixes ? " :" : "."}`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "") + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MATSAFE")
-      : eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MATSAFE n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + p("L'équipe MATSAFE");
-    if (to) later(sendMail(to, a === "label" ? `${c.name} est labellisée MATSAFE` : `Audit MATSAFE · ${c.name}`, mail(body)));
-    later(makePdf(db, { ...au, decision: a, decided_at: now }, c).catch((e) => console.error("pdf", String(e))));
+      ? eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>L'audit demande des corrections avant l'attribution du label${fixes ? " :" : "."}`) + (fixes ? `<ul style="margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5;color:#161718">${fixes}</ul>` : "")
+        + (dd.due ? p(`<b style="color:#161718">Corrections à faire avant le ${frDate(dd.due + "T12:00:00Z")}.</b>`) : "") + msgBox + "__CR__" + p("Nous vous recontactons pour un nouveau contrôle.<br>L'équipe MATSAFE")
+      : eb("Audit MATSAFE") + h1(esc(c.name)) + p(`${hi}<br>À la suite de l'audit, le label MATSAFE n'est pas attribué à votre salle. Nous restons disponibles pour en parler.`) + msgBox + "__CR__" + p("L'équipe MATSAFE");
+    const bodyPdf = body.replace("__CR__", p("Le compte rendu d'audit est joint en PDF."));
+    // Compte rendu final (avec la décision et le message) refait, puis joint à l'e-mail du gérant.
+    later((async () => {
+      let pdf: Uint8Array | null = null;
+      try { pdf = await makePdf(db, { ...au, answers: answers2, decision: a, decided_at: now }, c); } catch (e) { console.error("pdf", String(e)); }
+      if (to) await sendMail(to, a === "label" ? `${c.name} est labellisée MATSAFE` : `Audit MATSAFE · ${c.name}`, mail(pdf ? bodyPdf : body.replace("__CR__", "")),
+        pdf ? [{ filename: pdfName(c, au.submitted_at), content: pdf }] : undefined);
+    })());
     return json({ ok: true, state: a, decided_at: now, club: c.name, to: to || null });
   }
   return json({ error: "bad_action" }, 400);
