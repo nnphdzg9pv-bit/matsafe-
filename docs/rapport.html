@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2F0EC">
 <title>MATSAFE · Rapport d'audit</title>
-<link rel="stylesheet" href="ms-ui.css?v=20261230b">
+<link rel="stylesheet" href="ms-ui.css?v=20261230c">
 </head>
 <body>
 <div class="wrap">
@@ -135,13 +135,16 @@
     if(nas.length){ h += '<div class="sec">Non applicables<b>' + nas.length + '</b></div>' + compact(nas); }
 
     if(R.submitted_at){
-      var S = A._s;
-      h += '<div class="sec">Signature du gérant</div><div class="card">'
-        + (S && S.path
-          ? '<p class="note">' + esc((S.name || 'Le gérant') + ' atteste avoir assisté à l\u2019audit.') + '</p>'
-            + (S.url ? '<div class="sigv"><img src="' + esc(S.url) + '" alt="Signature"></div>' : '')
-            + (S.at ? '<p class="meta" style="margin-top:8px">Signé le ' + esc(frDate(S.at)) + ' à ' + esc(hm(S.at)) + '</p>' : '')
-          : '<p class="note" style="color:var(--muted)">Le rapport n\u2019a pas été signé par le gérant.</p>')
+      var sigBlock = function(o, label, who, verb){
+        return '<div class="sigc"><span class="sigl">' + label + '</span>'
+          + (o && o.path ? '<p class="note"><b>' + esc(o.name || who) + '</b></p>'
+              + (o.url ? '<div class="sigv"><img src="' + esc(o.url) + '" alt="Signature"></div>' : '')
+              + (o.at ? '<p class="meta" style="margin-top:6px">' + verb + ' le ' + esc(frDate(o.at)) + ' à ' + esc(hm(o.at)) + '</p>' : '')
+            : '<p class="note" style="color:var(--muted)">Non signé</p>') + '</div>';
+      };
+      h += '<div class="sec">Signatures</div><div class="card">'
+        + sigBlock(A._s, 'Gérant ou personne rencontrée', 'Le gérant', 'Audit attesté')
+        + sigBlock(A._sa, 'Auditeur', R.auditor || 'L\u2019auditeur', 'Prestation signée')
         + '</div>';
     }
     h += '<div class="sec">Décision</div><div class="card" id="dec"></div>';

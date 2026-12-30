@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2F0EC">
 <title>MATSAFE · Audit</title>
-<link rel="stylesheet" href="ms-ui.css?v=20261230b">
+<link rel="stylesheet" href="ms-ui.css?v=20261230c">
 </head>
 <body>
 <div class="wrap" id="wrap">
@@ -174,11 +174,16 @@
       + '</div>';
     html += '<div class="card" id="scard">'
       + '<span class="eb">Fin de l\u2019audit</span>'
-      + '<h2>Signature du gérant</h2>'
-      + '<p class="lead">La personne rencontrée atteste avoir assisté à l\u2019audit. Facultatif.</p>'
+      + '<h2>Signatures</h2>'
+      + '<p class="lead">Le gérant (ou la personne rencontrée) atteste l\u2019audit, et l\u2019auditeur signe la prestation. Les deux signatures sont obligatoires pour envoyer le rapport.</p>'
+      + '<p class="sigt">Gérant ou personne rencontrée</p>'
       + '<label class="field"><span>Nom</span><input class="inp" id="sgn" autocomplete="off" maxlength="80" placeholder="Prénom Nom"></label>'
-      + '<div class="sigw"><canvas id="sig" aria-label="Zone de signature"></canvas><span class="sigh" id="sigh">Signez ici avec le doigt</span></div>'
-      + '<button class="pbtn" type="button" id="sigClr">Effacer la signature</button>'
+      + '<div class="sigw"><canvas id="sig" aria-label="Signature du gérant"></canvas><span class="sigh" id="sigh">Signature du gérant</span></div>'
+      + '<button class="pbtn" type="button" id="sigClr">Effacer</button>'
+      + '<p class="sigt" style="margin-top:22px">Auditeur</p>'
+      + '<p class="meta" id="sgaN" style="margin:0 0 2px"></p>'
+      + '<div class="sigw"><canvas id="siga" aria-label="Signature de l\u2019auditeur"></canvas><span class="sigh" id="sigah">Signature de l\u2019auditeur</span></div>'
+      + '<button class="pbtn" type="button" id="sigaClr">Effacer</button>'
       + '</div>';
     $('body').innerHTML = html;
 
@@ -280,7 +285,7 @@
     $('cntN').textContent = ' / ' + N;
     var gap = firstGap();
     var narrow = window.innerWidth < 360;
-    $('next').textContent = gap ? (n === 0 ? 'Commencer' : (A[gap] && A[gap].s ? (narrow ? 'Compléter ' : 'Compléter l\u2019exigence ') + gap : 'Exigence suivante')) : (verdict ? 'Envoyer le rapport' : (narrow ? 'Votre avis' : 'Donner votre avis'));
+    $('next').textContent = gap ? (n === 0 ? 'Commencer' : (A[gap] && A[gap].s ? (narrow ? 'Compléter ' : 'Compléter l\u2019exigence ') + gap : 'Exigence suivante')) : (!verdict ? (narrow ? 'Votre avis' : 'Donner votre avis') : (!signed() ? (narrow ? 'Signatures' : 'Faire signer le rapport') : 'Envoyer le rapport'));
   }
   function go(el){
     var y = el.getBoundingClientRect().top + window.pageYOffset - 16;
@@ -291,16 +296,16 @@
     var gap = firstGap();
     if(gap){ go($('i' + gap)); return; }
     if(!verdict){ go($('vcard')); return; }
+    if(!signed()){ go($('scard')); return; }
     var c = { ok:0, fix:0, ko:0, na:0 }; KEYS.forEach(function(k){ c[A[k].s]++; });
     $('sStats').innerHTML = '<div class="stat"><b>' + c.ok + '</b><span>Conformes</span></div><div class="stat"><b>' + c.fix + '</b><span>À corriger</span></div><div class="stat"><b>' + c.ko + '</b><span>Non conformes</span></div>';
     var gaps = KEYS.filter(function(k){ return A[k].s === 'ko' || A[k].s === 'fix'; }).sort(function(x, y){ return (A[x].s === 'ko' ? 0 : 1) - (A[y].s === 'ko' ? 0 : 1); });
     $('sVerdict').innerHTML = (gaps.length ? '<ul class="glist">' + gaps.map(function(k){ return '<li><i class="dot ' + esc(REF[k][0]) + '"></i><b>' + esc(k) + '</b><span>' + esc(REF[k][1]) + '</span><em>' + (A[k].s === 'ko' ? 'Non conforme' : 'À corriger') + '</em></li>'; }).join('') + '</ul>' : '')
       + (c.na ? '<span style="display:block;margin-bottom:6px">' + c.na + ' exigence' + (c.na > 1 ? 's' : '') + ' non applicable' + (c.na > 1 ? 's' : '') + '</span>' : '')
       + 'Avis de l\u2019auditeur : <b style="color:var(--ink)">' + esc(VERDICTS.filter(function(v){ return v[0] === verdict; })[0][1]) + '</b>'
-      + '<span style="display:block;margin-top:4px">' + (SIG.data ? 'Signé par <b style="color:var(--ink)">' + esc(SIG.name || 'le gérant') + '</b>' : 'Sans signature du gérant · <button class="link" type="button" id="goSig" style="display:inline;margin:0;font-size:inherit">Faire signer</button>') + '</span>'
+      + '<span style="display:block;margin-top:4px">Signé par <b style="color:var(--ink)">' + esc(SIG.name || 'le gérant') + '</b> et par <b style="color:var(--ink)">' + esc(auditor || 'l\u2019auditeur') + '</b></span>'
       + (alertText() ? '<span class="alert" style="display:block;margin-top:10px">' + esc(alertText()) + '</span>' : '');
     $('sErr').textContent = ''; $('sGo').disabled = false; $('sGo').textContent = 'Envoyer le rapport';
-    var gs = $('goSig'); if(gs) gs.onclick = function(){ $('sheet').classList.add('hide'); go($('scard')); };
     $('sheet').classList.remove('hide');
   }
 
@@ -396,19 +401,27 @@
   }
   function retryPhotos(){ PEND.forEach(function(p){ if(p.state === 'wait' && p.data) sendPhoto(p); }); }
 
-  /* ---------- Signature du gérant : dessin au doigt, gardé sur le téléphone jusqu'à l'envoi ---------- */
-  var SIG = (function(){ try{ return JSON.parse(localStorage.getItem(KEY + '-sig') || 'null') || {}; }catch(_){ return {}; } })();
-  function saveSig(){ try{ localStorage.setItem(KEY + '-sig', JSON.stringify(SIG)); }catch(_){ } }
+  /* ---------- Signatures (gérant et auditeur) : dessin au doigt, gardé sur le téléphone jusqu'à l'envoi ---------- */
+  function signed(){ return !!(SIG && SIG.data && SIGA && SIGA.data); }
+  function loadSig(sfx){ try{ return JSON.parse(localStorage.getItem(KEY + sfx) || 'null') || {}; }catch(_){ return {}; } }
+  var SIG = loadSig('-sig'), SIGA = loadSig('-siga');
+  function saveSig(){ try{ localStorage.setItem(KEY + '-sig', JSON.stringify(SIG)); localStorage.setItem(KEY + '-siga', JSON.stringify(SIGA)); }catch(_){ } }
   function initSig(){
-    var cv = $('sig'), hint = $('sigh'), ctx = cv.getContext('2d'), drawing = false, last = null, dirtySig = false;
     $('sgn').value = SIG.name || '';
     $('sgn').addEventListener('input', function(){ SIG.name = this.value.trim(); saveSig(); });
+    var an = function(){ $('sgaN').textContent = auditor ? auditor : 'Indiquez votre nom en haut de la grille.'; };
+    an(); $('aud').addEventListener('input', an);
+    pad($('sig'), $('sigh'), $('sigClr'), SIG);
+    pad($('siga'), $('sigah'), $('sigaClr'), SIGA);
+  }
+  function pad(cv, hint, clr, S){
+    var ctx = cv.getContext('2d'), drawing = false, last = null, dirtySig = false;
     function size(){
       var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
       ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = '#161718';
-      if(SIG.data){ var im = new Image(); im.onload = function(){ ctx.drawImage(im, 0, 0, r.width, r.height); }; im.src = SIG.data; }
-      hint.classList.toggle('hide', !!SIG.data);
+      if(S.data){ var im = new Image(); im.onload = function(){ ctx.drawImage(im, 0, 0, r.width, r.height); }; im.src = S.data; }
+      hint.classList.toggle('hide', !!S.data);
     }
     function pt(e){ var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     // La zone a pu changer de taille depuis son préparation (feuille de style arrivée après, rotation) : on la recale avant de dessiner.
@@ -418,9 +431,9 @@
       ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = '#161718'; ctx.fill(); dirtySig = true; });
     cv.addEventListener('pointermove', function(e){ if(!drawing) return; e.preventDefault(); var p = pt(e);
       ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; dirtySig = true; });
-    function end(){ if(!drawing) return; drawing = false; if(dirtySig){ SIG.data = cv.toDataURL('image/png'); saveSig(); } }
+    function end(){ if(!drawing) return; drawing = false; if(dirtySig){ S.data = cv.toDataURL('image/png'); saveSig(); progress(); } }
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
-    $('sigClr').addEventListener('click', function(){ SIG.data = null; saveSig(); dirtySig = false; ctx.clearRect(0, 0, cv.width, cv.height); hint.classList.remove('hide'); });
+    clr.addEventListener('click', function(){ S.data = null; saveSig(); dirtySig = false; ctx.clearRect(0, 0, cv.width, cv.height); hint.classList.remove('hide'); progress(); });
     size();
     var rt = null; window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ if(!drawing) size(); }, 200); });
   }
@@ -431,11 +444,11 @@
     if(PEND.length){ retryPhotos(); $('sErr').textContent = PEND.length > 1 ? PEND.length + ' photos sont encore en cours d\u2019envoi. Réessayez dans un instant.' : 'Une photo est encore en cours d\u2019envoi. Réessayez dans un instant.'; return; }
     b.disabled = true; b.textContent = 'Envoi…'; $('sErr').textContent = '';
     clearTimeout(saveT); store();
-    api({ action:'submit', answers:payload(), auditor:auditor, verdict:verdict, sign: SIG.data ? { name: SIG.name, data: SIG.data } : null }).then(function(r){
-      if(r && r.ok){ sent = true; try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-sig'); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
+    api({ action:'submit', answers:payload(), auditor:auditor, verdict:verdict, sign: SIG.data ? { name: SIG.name, data: SIG.data } : null, signA: SIGA.data ? { data: SIGA.data } : null }).then(function(r){
+      if(r && r.ok){ sent = true; try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-sig'); localStorage.removeItem(KEY + '-siga'); }catch(_){ } $('sheet').classList.add('hide'); done(r.submitted_at); window.scrollTo(0, 0); return; }
       if(r && r.error === 'already_submitted'){ location.reload(); return; }
       b.disabled = false; b.textContent = 'Envoyer le rapport';
-      $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : 'L\u2019envoi n\u2019a pas abouti. Vos réponses restent enregistrées : réessayez dans un instant.';
+      $('sErr').textContent = r && r.error === 'incomplete' ? 'Certaines exigences ne sont pas renseignées.' : r && r.error === 'unsigned' ? 'Il manque une signature (gérant ou auditeur).' : 'L\u2019envoi n\u2019a pas abouti. Vos réponses restent enregistrées : réessayez dans un instant.';
     }).catch(function(){ b.disabled = false; b.textContent = 'Envoyer le rapport'; $('sErr').textContent = 'Pas de connexion. Vos réponses restent enregistrées : réessayez dès le retour du réseau.'; });
   }
   function done(at){

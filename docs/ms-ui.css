@@ -161,3 +161,6 @@ body.typing .bar{display:none}
 .ph figure{height:auto;min-height:76px}
 .ph figure:has(figcaption){background:none}
 .list figcaption{font-family:var(--font);text-transform:none;font-weight:400;letter-spacing:0}
+.sigt{font-family:var(--disp);font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin:16px 0 0;color:var(--ink)}
+.sigc+.sigc{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.sigl{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
