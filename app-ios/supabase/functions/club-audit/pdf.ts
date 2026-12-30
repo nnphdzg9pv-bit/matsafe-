@@ -234,13 +234,16 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
     const pr = await photoRows(x.photos || [], tw);
     const hText = tLines.length * 14 + 6 + dLines.length * 11.5 + 10 + nLines.length * 14.5 + (mLines.length ? 6 + mLines.length * 12 : 0);
     const hPhotos = pr.rows.length ? 10 + pr.rows.length * (pr.PH + pr.CAP + pr.G) : 0;
-    return { r, x, tLines, dLines, nLines, mLines, pr, h: Math.min(hText + hPhotos + 18, H - MT - MB - 40) };
+    // hHead : texte + première rangée de photos. Les rangées suivantes passent d'elles-mêmes à la page suivante,
+    // donc une exigence commence sur la page en cours dès que ce début y tient (pas de grand blanc en bas de page).
+    const hHead = hText + 18 + (pr.rows.length ? 10 + pr.PH + pr.CAP + pr.G : 0);
+    return { r, x, tLines, dLines, nLines, mLines, pr, h: Math.min(hText + hPhotos + 18, H - MT - MB - 40), hHead: Math.min(hHead, H - MT - MB - 40) };
   }
   if (gaps.length) {
-    section("Points à corriger", gaps.length, (await measure(gaps[0])).h);
+    section("Points à corriger", gaps.length, (await measure(gaps[0])).hHead);
     for (const k of gaps) {
-      const { r, x, tLines, dLines, nLines, mLines, pr, h } = await measure(k);
-      ensure(h);
+      const { r, x, tLines, dLines, nLines, mLines, pr, hHead } = await measure(k);
+      ensure(hHead);
       const top = y;
       // numéro + pastille
       page.drawCircle({ x: ML + 5, y: top - 4, size: 3.6, color: DOT[r[0]] || MUTED });
@@ -291,7 +294,8 @@ export async function buildAuditPdf(doc: AuditDoc, a: PdfAssets): Promise<Uint8A
       const pr = await photoRows(A[k].photos || [], CW - 46);
       const PHs = 70, hPh = pr.rows.length ? 6 + pr.rows.length * (PHs + pr.CAP + pr.G) : 0;
       const h = lines.length * 12.5 + (nLines.length ? 2 + nLines.length * 12 : 0) + (mLines.length ? 2 + mLines.length * 12 : 0) + hPh + 9;
-      ensure(Math.min(h, H - MT - MB - 40));
+      const hHead = h - hPh + (pr.rows.length ? 6 + PHs + pr.CAP + pr.G : 0);
+      ensure(Math.min(hHead, H - MT - MB - 40));
       page.drawCircle({ x: ML + 5, y: y + 3.2, size: 3.4, color: DOT[r[0]] || MUTED });
       text(k, ML + 14, y, F.d8, 9.6, INK);
       let yy = y;
