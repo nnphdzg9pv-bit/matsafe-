@@ -46,13 +46,14 @@
   +'#adhRow .ar-t span{font-size:13.5px;color:#6B6B6B}#adhRow .ar-ch{width:18px;height:18px;fill:none;stroke:#0A0A0A;stroke-width:2.2;stroke-linecap:round;flex:none}'
   +'#adhPanel{background:#F2F0EC;overflow:auto}#adhPanel .ap-top{padding:calc(env(safe-area-inset-top) + 14px) 20px 0}'
   +'#adhPanel .ap-x{width:40px;height:40px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center}#adhPanel .ap-x svg{width:18px;height:18px;fill:none;stroke:#0A0A0A;stroke-width:2.2;stroke-linecap:round}'
-  +'#adhPanel .ap-b{padding:14px 20px 40px}#adhPanel h1{font-family:Archivo,sans-serif;font-weight:900;font-size:34px;line-height:1.02;letter-spacing:-.02em;margin:0}'
+  +'#adhPanel .ap-b{padding:14px 20px 40px}#adhPanel h1{font-family:"IBM Plex Sans",sans-serif;font-weight:800;font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}'
   +'#adhPanel .ap-lead{margin:10px 0 22px;color:#6B6B6B;font-size:15px;line-height:1.4}'
   +'#adhPanel .ap-card{background:#fff;border-radius:22px;padding:4px 18px}'
   +'#adhPanel label{display:block;padding:11px 0}#adhPanel label+label{border-top:1px solid #E8E6E1}'
   +'#adhPanel label span{display:block;font-size:12px;color:#6B6B6B;margin-bottom:3px}'
   +'#adhPanel input{width:100%;border:0;outline:0;background:transparent;font:16px "IBM Plex Sans",system-ui,sans-serif;color:#0A0A0A;padding:2px 0}'
-  +'#adhPanel .ap-go{margin-top:18px;width:100%;height:54px;border-radius:999px;border:0;background:#0A0A0A;color:#fff;font:800 16px Archivo,sans-serif}'
+  +'#adhPanel .ap-go{margin-top:18px;width:100%;height:54px;border-radius:999px;border:0;background:#0A0A0A;color:#fff;font:700 16px "IBM Plex Sans",sans-serif}'
+  +'#adhPanel .ap-go.ap-soft{margin-top:10px;background:rgba(22,23,24,.06);color:#0A0A0A}'
   +'#adhPanel .ap-go[disabled]{opacity:.35}#adhPanel .ap-alt{text-align:center;margin:16px 0 0;font-size:14px;color:#6B6B6B}'
   +'#adhPanel .ap-alt button{border:0;background:none;font:inherit;color:#0A0A0A;font-weight:700;text-decoration:underline;padding:0}'
   +'#adhPanel .ap-err{margin:12px 2px 0;font-size:13.5px;color:#C83E31;min-height:18px}'
@@ -67,10 +68,10 @@
   var fine=document.querySelector('.home-fine');
   var row=document.createElement('a'); row.href='#'; row.id='adhRow'; row.className=fine?fine.className:'home-fine';
   row.innerHTML='<span class="ar-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>'
-    +'<span class="ar-t"><b>Créez votre compte</b><span>Gardez votre photo, recevez les réponses du club</span></span>'
+    +'<span class="ar-t"><b>Créer un compte ou se connecter</b><span>Gardez votre photo, recevez les réponses du club</span></span>'
     +'<svg class="ar-ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
   if(fine) fine.parentNode.insertBefore(row, fine);
-  row.addEventListener('click', function(e){ e.preventDefault(); open('signup'); });
+  row.addEventListener('click', function(e){ e.preventDefault(); open('choose'); });
 
   /* ---------- Lignes du compte dans les Réglages ---------- */
   var list=document.querySelector('#setSheet .card.list');
@@ -81,7 +82,7 @@
   var rDel=mkRow('setDel','Supprimer mon compte','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>');
   if(list){ list.insertBefore(rAcc, list.firstChild); list.appendChild(rOut); list.appendChild(rDel); }
   function closeSettings(){ var s=document.getElementById('setX'); if(s) s.click(); }
-  rAcc.addEventListener('click', function(){ closeSettings(); open('signup'); });
+  rAcc.addEventListener('click', function(){ closeSettings(); open('choose'); });
   rOut.addEventListener('click', function(){
     var s=ses(); if(s) api('/auth/v1/logout',{},s.at).catch(function(){});
     setSes(null); try{ localStorage.removeItem(K_FN); }catch(_){ } repaint(); closeSettings();
@@ -105,6 +106,7 @@
   var EYE='<button type="button" class="ap-eye" aria-label="Afficher le mot de passe">Afficher</button>';
   function pwField(id,label,ac){ return '<label class="ap-pw"><span>'+label+'</span><input id="'+id+'" type="password" autocomplete="'+ac+'">'+EYE+'</label>'; }
   var NOTE='<p class="ap-note">Votre club ne voit ni votre e-mail ni votre mot de passe. Vos retours restent anonymes.</p>';
+  var backTo=null;   // écran de choix à rouvrir avec la flèche retour
   // Écran générique : titre, texte, contenu de la carte, bouton, liens du bas.
   function screen(o){
     P.innerHTML='<div class="ap-top"><button class="ap-x" type="button" aria-label="'+(o.back?'Retour':'Fermer')+'"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>'
@@ -114,7 +116,7 @@
       +'<button class="ap-go" id="apGo" type="button" disabled>'+o.go+'</button>'
       +(o.alt?'<p class="ap-alt">'+o.alt+'</p>':'')+(o.note===false?'':NOTE)+'</div>';
     P.classList.add('on'); P.setAttribute('aria-hidden','false');
-    P.querySelector('.ap-x').onclick=o.back||close;
+    P.querySelector('.ap-x').onclick=o.back||backTo||close;
     P.querySelectorAll('.ap-eye').forEach(function(b){ b.onclick=function(){ var i=b.parentNode.querySelector('input'); var sh=i.type==='password'; i.type=sh?'text':'password'; b.textContent=sh?'Masquer':'Afficher'; b.setAttribute('aria-label',sh?'Masquer le mot de passe':'Afficher le mot de passe'); }; });
     var go=P.querySelector('#apGo'), err=P.querySelector('#apErr');
     function check(){ go.disabled=!o.valid(); }
@@ -205,7 +207,18 @@
       valid:function(){ return $('apPw').length>=8; },
       submit:function(){ return api('/auth/v1/user',{ password:$('apPw') }, s.at, 'PUT').then(function(){ return done(s); }); } });
   }
-  function open(mode, pre){ (mode==='login'?login:signup)(mode==='login'?pre:{ em:pre }); }
+  // 0. Choix : créer un compte ou se connecter, les deux au même niveau
+  function choose(){
+    P.innerHTML='<div class="ap-top"><button class="ap-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>'
+      +'<div class="ap-b"><h1>Votre compte</h1><p class="ap-lead">Gardez votre photo et recevez les réponses de votre club.</p>'
+      +'<button class="ap-go" id="apNew" type="button">Créer un compte</button>'
+      +'<button class="ap-go ap-soft" id="apLog" type="button">Se connecter</button>'+NOTE+'</div>';
+    P.classList.add('on'); P.setAttribute('aria-hidden','false');
+    P.querySelector('.ap-x').onclick=close;
+    P.querySelector('#apNew').onclick=function(){ backTo=choose; signup({}); };
+    P.querySelector('#apLog').onclick=function(){ backTo=choose; login(); };
+  }
+  function open(mode, pre){ backTo=null; if(mode==='choose') return choose(); (mode==='login'?login:signup)(mode==='login'?pre:{ em:pre }); }
   window.msOpenAccount=open;
   window.MatSafeAccount={ connected:connected, fresh:fresh, firstName:function(){ try{ return localStorage.getItem(K_FN)||''; }catch(_){ return ''; } } };
   paintRows();
