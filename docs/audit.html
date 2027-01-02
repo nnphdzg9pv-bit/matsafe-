@@ -243,7 +243,7 @@
     var ph = el.querySelector('.ph');
     ph.innerHTML = (a.photos || []).map(function(p, i){
       var u = URLS[p];
-      return '<figure>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo" onerror="this.parentNode.outerHTML=\'<span class=ni>Photo</span>\'"></a>' : '<span class="ni">Photo</span>')
+      return '<figure>' + (u ? '<a href="' + esc(u) + '"><img src="' + esc(u) + '" alt="Photo" onerror="this.parentNode.outerHTML=\'<span class=ni>Photo</span>\'"></a>' : '<span class="ni">Photo</span>')
         + '<button type="button" data-del="' + i + '" aria-label="Retirer la photo">\u2715</button></figure>';
     }).join('') + PEND.filter(function(x){ return x.k === k; }).map(function(x){
       return '<figure class="' + (x.state === 'wait' ? 'wait' : 'up') + '">' + (x.data ? '<img src="' + x.data + '" alt="">' : '<span class="ni"></span>')
@@ -519,6 +519,28 @@
       + '<p class="meta">Envoyé le ' + esc(frDate(at, true)) + '</p>';
     $('body').innerHTML = '';
   }
+})();
+</script>
+<div id="lbx" class="lbx" hidden role="dialog" aria-label="Photo agrandie"><button type="button" class="lbx-x" id="lbxX" aria-label="Fermer la photo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><img id="lbxImg" alt="Photo agrandie"></div>
+<style>
+.lbx{position:fixed;inset:0;z-index:9999;background:#0A0A0A;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 64px) 12px calc(env(safe-area-inset-bottom) + 24px)}
+.lbx[hidden]{display:none}
+.lbx img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.lbx-x{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);display:grid;place-items:center;cursor:pointer}
+.lbx-x svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
+</style>
+<script>
+/* Photo agrandie dans la page, avec une croix pour revenir au questionnaire (au lieu d'ouvrir un nouvel onglet) */
+(function(){
+  var L=document.getElementById('lbx'), I=document.getElementById('lbxImg');
+  function close(){ L.hidden=true; I.removeAttribute('src'); document.body.style.overflow=''; }
+  document.addEventListener('click', function(e){
+    var a=e.target.closest && e.target.closest('figure a[href]'); if(!a) return;
+    e.preventDefault(); I.src=a.getAttribute('href'); L.hidden=false; document.body.style.overflow='hidden';
+  });
+  document.getElementById('lbxX').addEventListener('click', function(e){ e.stopPropagation(); close(); });
+  L.addEventListener('click', function(e){ if(e.target===L) close(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !L.hidden) close(); });
 })();
 </script>
 </body>
