@@ -37,6 +37,7 @@
     + '.g-pbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:rgba(22,23,24,.06);color:var(--ink);font-family:inherit;font-weight:700;font-size:13px;padding:9px 14px;border-radius:999px;cursor:pointer}'
     + '.g-pbtn.warn{background:rgba(200,63,50,.10);color:var(--accent)}'
     + '.g-pbtn[disabled]{opacity:.45;pointer-events:none}'
+    + '.g-link{display:block;border:0;background:none;font-family:inherit;font-size:15px;color:#6e675d;text-decoration:underline;text-underline-offset:3px;padding:6px 0;cursor:pointer}.g-link[disabled]{opacity:.45;pointer-events:none}'
     + '.g-day{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:18px 2px 10px}'
     + '.g-course{display:flex;align-items:center;gap:12px}'
     + '.g-course .g-c-main{flex:1;min-width:0}'
@@ -148,11 +149,11 @@
     }
     openPanel('Accès gérant', (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
       + '<p class="g-note" style="margin:4px 2px 6px;font-size:16px">Comment souhaitez-vous accéder à l\'espace gérant ?</p>'
-      + accOpt('gOptCode', ICONS.key, 'J\'ai un code d\'activation', 'Code à 6 chiffres fourni par MATSAFE')
-      + accOpt('gOptInv', ICONS.mail, 'J\'ai reçu une invitation', 'Votre club vous a invité par e-mail')
-      + accOpt('gOptSalle', ICONS.building, 'Créer le compte de ma salle', 'Pour une salle qui rejoint MATSAFE'), '');
+      + accOpt('gOptLogin', ICONS.user, 'Se connecter', 'Avec votre adresse e-mail')
+      + accOpt('gOptSalle', ICONS.building, 'Créer le compte de ma salle', 'Pour une salle qui rejoint MATSAFE')
+      + '<button class="g-link" type="button" id="gOptCode" style="margin:22px auto 0">J\'ai un code d\'activation</button>', '');
+    $('gOptLogin').addEventListener('click', function(){ openLogin(reason); });
     $('gOptCode').addEventListener('click', function(){ openCode(reason); });
-    $('gOptInv').addEventListener('click', openJoin);
     $('gOptSalle').addEventListener('click', function(){ openSalle1(); });
   }
   function openCode(reason){
@@ -411,6 +412,84 @@
     if(c.indexOf('rate')>=0 || c.indexOf('over_email')>=0 || c.indexOf('429')>=0) return 'Trop de demandes. Réessayez dans quelques minutes.';
     return 'Connexion impossible. Réessayez dans un instant.';
   }
+  /* Réponse de team-join (invitation ou compte déjà membre) : relie l'appareil au club. */
+  function joinOk(r, emailAt){
+        // La session e-mail ne sert qu'à prouver l'adresse : on la ferme aussitôt.
+        try{ fetch(A.config.url+'/auth/v1/logout',{ method:'POST', headers:{ 'apikey':A.config.publishableKey, 'Authorization':'Bearer '+emailAt } }).catch(function(){}); }catch(_){ }
+        if(!(r && r.ok && r.body && r.body.ok)){ var er=new Error((r&&r.body&&r.body.error)||'http'); er.code=er.message; throw er; }
+        var c=r.body.club||{}, changed=false;
+        try{
+          if(c.slug && c.slug!==localStorage.getItem('matsafe_club_slug')){ localStorage.setItem('matsafe_club_slug', c.slug); changed=true; }
+          if(c.name) localStorage.setItem('matsafe_club_name', c.name);
+          localStorage.setItem('matsafe_club_chosen','1');
+        }catch(_){ }
+        toast('Bienvenue'+(r.body.member&&r.body.member.name?(' '+r.body.member.name):'')+' — appareil relié au club');
+        if(changed){ setTimeout(function(){ location.reload(); }, 900); return; }
+        A.context().then(function(){ refreshHub(); var f=pendingAfterAuth; pendingAfterAuth=null; if(f) f(); else closePanel(); }).catch(function(){ refreshHub(); closePanel(); });
+  }
+  function loginErr(x){
+    var c=String((x&&(x.code||x.message))||'').toLowerCase();
+    if(c.indexOf('invalid_credentials')>=0 || c.indexOf('invalid login')>=0 || c.indexOf('invalid_grant')>=0) return 'E-mail ou mot de passe incorrect.';
+    if(c.indexOf('email_not_confirmed')>=0) return 'Adresse e-mail pas encore confirmée.';
+    if(c.indexOf('no_invitation')>=0) return 'Ce compte n\'est relié à aucun club MATSAFE.';
+    if(c.indexOf('club_inactive')>=0) return 'Ce club n\'est pas encore actif.';
+    return joinErr(x);
+  }
+  /* Se connecter : e-mail + mot de passe ; ou code par e-mail pour un membre invité. */
+  function openLogin(reason, pre){
+    openPanel('Se connecter', (reason?'<p class="g-note"><b>'+e(reason)+'</b></p>':'')
+      +'<div class="fcard"><p class="flabel">E-mail</p><input class="g-inp" id="gLEmail" type="email" maxlength="160" placeholder="prenom@exemple.fr" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email">'
+      +'<p class="flabel" style="margin-top:14px">Mot de passe</p><input class="g-inp" id="gLPw" type="password" maxlength="200" placeholder="Mot de passe" autocomplete="current-password"></div>'
+      +'<div class="g-err" id="gLErr"></div>'
+      +'<button class="g-link" type="button" id="gLForgot" style="margin:4px 2px 0">Mot de passe oublié ?</button>'
+      +'<div class="fcard" style="margin-top:22px"><p class="flabel">Invité par votre club ?</p><p class="g-note" style="margin:0 0 10px">Pas besoin de mot de passe : recevez un code par <span style="white-space:nowrap">e-mail</span>.</p><button class="g-pbtn" type="button" id="gLInv">Recevoir un code</button></div>',
+      '<button class="fsend" id="gLGo" type="button">Se connecter</button>');
+    if(pre) $('gLEmail').value=pre;
+    function mail(){ var em=($('gLEmail').value||'').trim().toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ $('gLErr').textContent='Indiquez votre adresse e-mail.'; return ''; } return em; }
+    $('gLGo').addEventListener('click', function(){
+      var btn=this, em=mail(), pw=$('gLPw').value||''; if(!em) return;
+      if(!pw){ $('gLErr').textContent='Indiquez votre mot de passe.'; return; }
+      btn.disabled=true; $('gLErr').textContent='Connexion…';
+      var emailAt=null;
+      authApi('/token?grant_type=password',{ email:em, password:pw }).then(function(j){
+        emailAt=j&&j.access_token; if(!emailAt) throw new Error('token');
+        return A.callFunction('team-join',{ emailToken:emailAt });
+      }).then(function(r){ joinOk(r, emailAt); }).catch(function(x){ btn.disabled=false; $('gLErr').textContent=loginErr(x); });
+    });
+    $('gLForgot').addEventListener('click', function(){
+      var btn=this, em=mail(); if(!em) return;
+      btn.disabled=true; $('gLErr').textContent='Envoi…';
+      authApi('/recover',{ email:em }).then(function(){ openReset(em); }).catch(function(x){ btn.disabled=false; $('gLErr').textContent=joinErr(x); });
+    });
+    $('gLInv').addEventListener('click', function(){
+      var btn=this, em=mail(); if(!em) return;
+      btn.disabled=true; $('gLErr').textContent='Envoi…';
+      authApi('/otp',{ email:em, create_user:false }).then(function(){ openJoinCode(em); }).catch(function(x){ btn.disabled=false; $('gLErr').textContent=joinErr(x); });
+    });
+  }
+  /* Mot de passe oublié : code reçu par e-mail + nouveau mot de passe, puis connexion. */
+  function openReset(em){
+    openPanel('Nouveau mot de passe', '<div class="fcard"><p class="flabel">Code reçu par e-mail</p><p class="g-note">Nous venons d\'envoyer un code à '+e(em)+'.</p>'
+      +'<input class="g-inp" id="gRCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" style="letter-spacing:.3em;text-align:center;font-size:20px">'
+      +'<p class="flabel" style="margin-top:14px">Nouveau mot de passe</p><input class="g-inp" id="gRPw" type="password" maxlength="200" placeholder="8 caractères minimum" autocomplete="new-password"></div>'
+      +'<div class="g-err" id="gRErr"></div>',
+      '<button class="fsend" id="gRGo" type="button">Enregistrer et se connecter</button>');
+    $('gRGo').addEventListener('click', function(){
+      var btn=this, code=($('gRCode').value||'').replace(/\s+/g,''), pw=$('gRPw').value||'';
+      if(!code){ $('gRErr').textContent='Entrez le code reçu par e-mail.'; return; }
+      if(pw.length<8){ $('gRErr').textContent='Le mot de passe doit faire au moins 8 caractères.'; return; }
+      btn.disabled=true; $('gRErr').textContent='Enregistrement…';
+      var emailAt=null;
+      authApi('/verify',{ type:'recovery', email:em, token:code }).then(function(j){
+        emailAt=j&&j.access_token; if(!emailAt) throw new Error('token');
+        return fetch(A.config.url+'/auth/v1/user',{ method:'PUT', headers:{ 'apikey':A.config.publishableKey, 'Authorization':'Bearer '+emailAt, 'Content-Type':'application/json' }, body:JSON.stringify({ password:pw }) })
+          .then(function(r){ if(!r.ok) return r.json().catch(function(){ return {}; }).then(function(j){ var er=new Error(j.error_code||j.msg||'weak_password'); er.code=er.message; throw er; }); });
+      }).then(function(){ return A.callFunction('team-join',{ emailToken:emailAt }); })
+        .then(function(r){ joinOk(r, emailAt); })
+        .catch(function(x){ btn.disabled=false; var c=String((x&&(x.code||x.message))||'').toLowerCase();
+          $('gRErr').textContent = c.indexOf('weak')>=0||c.indexOf('same_password')>=0 ? 'Choisissez un autre mot de passe (8 caractères minimum).' : loginErr(x); });
+    });
+  }
   function openJoin(){
     openPanel('Rejoindre votre club', '<div class="fcard"><p class="flabel">Invitation</p><p class="g-note" style="margin:0">Indiquez l\'adresse e-mail à laquelle votre club vous a invité. Nous vous envoyons un code pour la confirmer.</p></div>'
       +'<div class="fcard"><p class="flabel">E-mail</p><input class="g-inp" id="gJEmail" type="email" maxlength="160" placeholder="prenom@exemple.fr" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></div><div class="g-err" id="gJErr"></div>',
@@ -436,26 +515,14 @@
       authApi('/verify',{ type:'email', email:em, token:code }).then(function(j){
         emailAt=j&&j.access_token; if(!emailAt) throw new Error('token');
         return A.callFunction('team-join',{ emailToken:emailAt });
-      }).then(function(r){
-        // La session e-mail ne sert qu'à prouver l'adresse : on la ferme aussitôt.
-        try{ fetch(A.config.url+'/auth/v1/logout',{ method:'POST', headers:{ 'apikey':A.config.publishableKey, 'Authorization':'Bearer '+emailAt } }).catch(function(){}); }catch(_){ }
-        if(!(r && r.ok && r.body && r.body.ok)){ var er=new Error((r&&r.body&&r.body.error)||'http'); er.code=er.message; throw er; }
-        var c=r.body.club||{}, changed=false;
-        try{
-          if(c.slug && c.slug!==localStorage.getItem('matsafe_club_slug')){ localStorage.setItem('matsafe_club_slug', c.slug); changed=true; }
-          if(c.name) localStorage.setItem('matsafe_club_name', c.name);
-          localStorage.setItem('matsafe_club_chosen','1');
-        }catch(_){ }
-        toast('Bienvenue'+(r.body.member&&r.body.member.name?(' '+r.body.member.name):'')+' — appareil relié au club');
-        if(changed){ setTimeout(function(){ location.reload(); }, 900); return; }
-        A.context().then(function(){ refreshHub(); var f=pendingAfterAuth; pendingAfterAuth=null; if(f) f(); else closePanel(); }).catch(function(){ refreshHub(); closePanel(); });
+      }).then(function(r){ joinOk(r, emailAt); 
       }).catch(function(x){
         btn.disabled=false;
         var msg=joinErr(x);
         // Le code a déjà été utilisé : il ne resservira pas.
         if(emailAt){
           var c=String((x&&(x.code||x.message))||'').toLowerCase();
-          if(c.indexOf('no_invitation')>=0){ openJoin(); var ie=$('gJEmail'); if(ie) ie.value=em; $('gJErr').textContent=msg; return; }
+          if(c.indexOf('no_invitation')>=0){ openLogin(null, em); $('gLErr').textContent=msg; return; }
           var ci=$('gJCode'); if(ci) ci.value='';
           msg+=' Demandez un nouveau code.';
         }
@@ -677,6 +744,7 @@
      ==================================================================== */
   var ICONS={
     report:'<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></svg>',
+    user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
     key:'<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',
     mail:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6 8.5-6"/></svg>',
     building:'<svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"/><path d="M15 9h4a1 1 0 0 1 1 1v11"/><path d="M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>',

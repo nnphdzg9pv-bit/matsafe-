@@ -1,4 +1,5 @@
-// MatSafe — team-join : rejoindre l'équipe d'un club grâce à une invitation par e-mail.
+// MatSafe — team-join : rejoindre l'équipe d'un club grâce à une invitation par e-mail,
+// ou se reconnecter avec un compte déjà rattaché à un membre actif du club.
 // Appelé par l'app avec :
 //   - Authorization : la session anonyme de l'appareil (celle qui sera reliée au club) ;
 //   - body.emailToken : le jeton obtenu juste avant en vérifiant le code reçu par e-mail
@@ -36,6 +37,13 @@ Deno.serve(async (req) => {
     const { data: m } = await svc.from("club_members").select("id, display_name, role_in_club, role_label, active, club_id").eq("id", (i as any).member_id).eq("active", true).maybeSingle();
     if (m) { inv = i; member = m; break; }
   }
+  // Sans invitation : un compte déjà rattaché à un membre actif d'un club (gérant qui se reconnecte).
+  if (!inv) {
+    let mq = svc.from("club_members").select("id, display_name, role_in_club, role_label, active, club_id").eq("user_id", who.id).eq("active", true).order("created_at", { ascending: false });
+    if (b.clubId) mq = mq.eq("club_id", String(b.clubId));
+    const { data: ms } = await mq;
+    if (ms && ms.length) { member = ms[0]; inv = { id: null, club_id: (member as any).club_id, member_id: (member as any).id }; }
+  }
   if (!inv) return json({ error: "no_invitation" }, 404);
 
   const { data: club } = await svc.from("clubs").select("id, name, public_slug, active").eq("id", inv.club_id).maybeSingle();
@@ -46,7 +54,7 @@ Deno.serve(async (req) => {
   await svc.from("device_bindings").update({ active: false, revoked_at: nowIso }).eq("auth_user_id", dev.user.id).eq("active", true);
   const { data: binding, error: bErr } = await svc.from("device_bindings").insert({ club_id: inv.club_id, member_id: member.id, auth_user_id: dev.user.id, user_agent: req.headers.get("User-Agent") ?? null, last_seen_at: nowIso }).select("id").single();
   if (bErr) return json({ error: "binding_failed", detail: bErr.message }, 500);
-  await svc.from("team_invitations").update({ accepted_at: nowIso, accepted_user_id: who.id }).eq("id", inv.id).is("accepted_at", null);
+  if (inv.id) await svc.from("team_invitations").update({ accepted_at: nowIso, accepted_user_id: who.id }).eq("id", inv.id).is("accepted_at", null);
 
   return json({ ok: true, binding: { id: (binding as any).id },
     club: { id: (club as any).id, name: (club as any).name, slug: (club as any).public_slug },
