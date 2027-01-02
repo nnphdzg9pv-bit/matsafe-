@@ -151,9 +151,8 @@
       + '<p class="g-note" style="margin:4px 2px 6px;font-size:16px">Comment souhaitez-vous accéder à l\'espace gérant ?</p>'
       + accOpt('gOptLogin', ICONS.user, 'Se connecter', 'Avec votre adresse e-mail')
       + accOpt('gOptSalle', ICONS.building, 'Créer le compte de ma salle', 'Pour une salle qui rejoint MATSAFE')
-      + '<button class="g-link" type="button" id="gOptCode" style="margin:22px auto 0">J\'ai un code d\'activation</button>', '');
+      , '');
     $('gOptLogin').addEventListener('click', function(){ openLogin(reason); });
-    $('gOptCode').addEventListener('click', function(){ openCode(reason); });
     $('gOptSalle').addEventListener('click', function(){ openSalle1(); });
   }
   function openCode(reason){
@@ -185,7 +184,7 @@
     });
   }
   /* Toute action passe par ici : sans appareil activé → écran « Accès gérant » d'abord. */
-  function gate(fn){ if(enrolled()) return fn(); pendingAfterAuth=fn; openAccess("Pour agir sur le club, active d'abord cet appareil avec le code du club."); }
+  function gate(fn){ if(enrolled()) return fn(); pendingAfterAuth=fn; openAccess("Pour agir sur le club, connectez-vous d'abord avec votre compte."); }
 
   /* ====================================================================
      2. ANNULER / RÉTABLIR UN COURS (14 prochains jours)
@@ -793,7 +792,7 @@
       +'<div class="lrow"><span class="lt">Rôle</span><span class="g-row-sub" id="gMeRole">—</span></div>'
       +'<div class="lrow"><span class="lt">Club</span><span class="g-row-sub">'+e(typeof CLUB_NAME!=='undefined'?CLUB_NAME:'')+'</span></div></div>'
       +(m ? '<div class="fcard"><p class="flabel">Modifier mon prénom</p><input class="g-inp" id="gMeInp" maxlength="40" value="'+e(m.name||'')+'"><div class="g-err" id="gMeErr"></div></div>'
-          : '<p class="g-note">Activez cet appareil avec le code du club pour afficher votre prénom et votre rôle.</p>');
+          : '<p class="g-note">Connectez-vous avec votre compte pour afficher votre prénom et votre rôle.</p>');
     openPanel('Détails personnels', html, m ? '<button class="fsend" id="gMeSave" type="button">Enregistrer</button>' : '<button class="fsend" id="gMeAct" type="button">Activer cet appareil</button>');
     if(!m){ $('gMeAct').addEventListener('click', function(){ openAccess(); }); return; }
     team('list').then(function(ms){ var me=ms.filter(function(x){ return x.id===m.id; })[0]; var r=$('gMeRole'); if(r) r.textContent=(me&&me.role)||'Membre'; }).catch(function(){});
@@ -830,7 +829,7 @@
   function openLogout(){
     var m=member();
     openPanel('Déconnexion', '<div class="fcard"><p class="flabel">Quitter l\'espace gérant</p><p class="g-note" style="margin:0">'
-      +(enrolled() ? ('Cet appareil ne sera plus relié au club'+(m&&m.name?' pour '+e(m.name):'')+'. Pour revenir, il faudra de nouveau le code du club.') : 'Vous revenez à l\'écran d\'accueil de l\'app.')
+      +(enrolled() ? ('Cet appareil ne sera plus relié au club'+(m&&m.name?' pour '+e(m.name):'')+'. Pour revenir, il suffira de vous reconnecter avec votre compte.') : 'Vous revenez à l\'écran d\'accueil de l\'app.')
       +'</p></div>', '<button class="fsend" id="gOut" type="button">Me déconnecter</button>');
     $('gOut').addEventListener('click', function(){ twoTap(this, 'Confirmer la déconnexion', function(){
       try{ A && A.reset && A.reset(); }catch(_){ }

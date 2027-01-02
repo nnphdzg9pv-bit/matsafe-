@@ -65,7 +65,7 @@
     <div id="devBox" hidden style="margin-top:22px; text-align:left">
       <p style="text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:12px; color:var(--muted); margin:0 0 7px">Cet appareil</p>
       <button id="dissocBtn" type="button" style="appearance:none; width:100%; border:0; background:var(--panel); color:var(--ink); border-radius:999px; padding:13px 16px; font-weight:700; font-size:15px; cursor:pointer; font-family:inherit">Dissocier cet appareil</button>
-      <p style="font-size:12.5px; color:var(--muted); margin:8px 0 0; line-height:1.5">Retire la liaison de cet appareil avec votre club (utile si vous changez de téléphone ou prêtez l'appareil). Vous pourrez le relier à nouveau avec un code d'activation.</p>
+      <p style="font-size:12.5px; color:var(--muted); margin:8px 0 0; line-height:1.5">Retire la liaison de cet appareil avec votre club (utile si vous changez de téléphone ou prêtez l'appareil). Vous pourrez le relier à nouveau en vous reconnectant avec votre compte.</p>
       <div id="dissocMsg" style="font-size:13.5px; margin-top:10px; min-height:1px"></div>
     </div>
 
@@ -103,7 +103,7 @@
       return s.access_token;
     }
     if(btn) btn.addEventListener('click', async function(){
-      if(!confirm('Dissocier cet appareil de votre club ?\n\nIl ne sera plus relié à un membre. Vous pourrez le relier à nouveau avec un code d’activation.')) return;
+      if(!confirm('Dissocier cet appareil de votre club ?\n\nIl ne sera plus relié à un membre. Vous pourrez le relier à nouveau en vous reconnectant avec votre compte.')) return;
       haptic('warning'); msg.style.color='var(--muted)'; msg.textContent='Dissociation en cours…';
       var s=readSession();
       if(s){
